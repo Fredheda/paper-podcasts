@@ -605,21 +605,22 @@ files = [
 
 [[package]]
 name = "fastapi"
-version = "0.162.0"
+version = "0.165.0"
 description = "FastAPI framework, high performance, easy to learn, fast to code, ready for production"
 optional = false
-python-versions = ">=3.10"
+python-versions = ">=3.11"
 groups = ["backend"]
 files = [
-    {file = "fastapi-0.162.0-py3-none-any.whl", hash = "sha256:3785963de305dd09912426cb81f2d230fce98ab3521cdfe97265c8d14983128c"},
-    {file = "fastapi-0.162.0.tar.gz", hash = "sha256:6a22c1e2e6e32e0633ee7e170f00009a29b8228b16feb219ee42f32fd8d88a8f"},
+    {file = "fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b"},
+    {file = "fastapi-0.165.0.tar.gz", hash = "sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab"},
 ]
 
 [package.dependencies]
 annotated-doc = ">=0.0.2"
+anyio = ">=4.1.0"
 opentelemetry-api = ">=1.44.0"
 pydantic = ">=2.9.0"
-starlette = ">=0.46.0"
+starlette = ">=1.6.0"
 typing-extensions = ">=4.8.0"
 typing-inspection = ">=0.4.2"
 
@@ -782,14 +783,14 @@ files = [
 
 [[package]]
 name = "httpx"
-version = "0.28.1"
+version = "0.29.0"
 description = "The next generation HTTP client."
 optional = false
-python-versions = ">=3.8"
+python-versions = ">=3.10"
 groups = ["main", "dev"]
 files = [
-    {file = "httpx-0.28.1-py3-none-any.whl", hash = "sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad"},
-    {file = "httpx-0.28.1.tar.gz", hash = "sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc"},
+    {file = "httpx-0.29.0-py3-none-any.whl", hash = "sha256:6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1"},
+    {file = "httpx-0.29.0.tar.gz", hash = "sha256:700928ee6c1f4213795e67c47eba8f8553639069fea89199f71d654e38edc593"},
 ]
 
 [package.dependencies]
@@ -800,7 +801,7 @@ idna = "*"
 
 [package.extras]
 brotli = ["brotli ; platform_python_implementation == \"CPython\"", "brotlicffi ; platform_python_implementation != \"CPython\""]
-cli = ["click (==8.*)", "pygments (==2.*)", "rich (>=10,<14)"]
+cli = ["click (==8.*)", "pygments (==2.*)", "rich (>=10,<15)"]
 http2 = ["h2 (>=3,<5)"]
 socks = ["socksio (==1.*)"]
 zstd = ["zstandard (>=0.18.0)"]
@@ -1283,59 +1284,59 @@ portalocker = ["portalocker (>=1.4,<4)"]
 
 [[package]]
 name = "mssql-python"
-version = "1.17.0"
+version = "1.19.0"
 description = "A Python library for interacting with Microsoft SQL Server"
 optional = false
 python-versions = ">=3.10"
 groups = ["backend"]
 files = [
-    {file = "mssql_python-1.17.0-cp310-cp310-macosx_15_0_universal2.whl", hash = "sha256:6b44fecfcb421c42cb263740b0b1a8c904bd145ad4bfba4e0b98555f9b295efc"},
-    {file = "mssql_python-1.17.0-cp310-cp310-manylinux_2_28_aarch64.whl", hash = "sha256:f9033744dc918844f027cfb86ad205a5d4c0de7f883596a79c884403ed3649b6"},
-    {file = "mssql_python-1.17.0-cp310-cp310-manylinux_2_28_x86_64.whl", hash = "sha256:f650cebd6b8a4006e5be6e9c4f24090b3625cd96dc386f7467f6fa0846aed1d4"},
-    {file = "mssql_python-1.17.0-cp310-cp310-musllinux_1_2_aarch64.whl", hash = "sha256:740e1eadaa2b58687d6317bf79375f7bdc354b4f3dc27f17a8ff34a003eddc7d"},
-    {file = "mssql_python-1.17.0-cp310-cp310-musllinux_1_2_x86_64.whl", hash = "sha256:f8c451dd6370a9c9642df931fd4cd6b6191a74386ac8a8442df3470101db9f20"},
-    {file = "mssql_python-1.17.0-cp310-cp310-win_amd64.whl", hash = "sha256:6a09e3e889432ea88580dde2be76cf39884139ab1a0653f97c82ade92e17dd73"},
-    {file = "mssql_python-1.17.0-cp311-cp311-macosx_15_0_universal2.whl", hash = "sha256:0a03ca28461c45b7ec652f9110649d22c3a0c78ae947b388d05481e7bca754cc"},
-    {file = "mssql_python-1.17.0-cp311-cp311-manylinux_2_28_aarch64.whl", hash = "sha256:c6b51be3c78d0ce1b6aada3388441b06b264c3be5c6a4367edb8a4f771d6fc4d"},
-    {file = "mssql_python-1.17.0-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:4aa4def3b3516e9dc9517943ab57b524be41eb62faea3eaa27c29aea2f27180c"},
-    {file = "mssql_python-1.17.0-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:d201b8da877786f89d924a2f0ae316ecd81b8dcbe13efc4c22d42e84bccc31f2"},
-    {file = "mssql_python-1.17.0-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:b6c100661ae13a0378204de52013db7cb390e7157d831d5d605fafdf0e4ea95d"},
-    {file = "mssql_python-1.17.0-cp311-cp311-win_amd64.whl", hash = "sha256:61ecdd9c869208c9ab202dfe9a8fbfa75c93926eee1430dd2203a70687c9a49d"},
-    {file = "mssql_python-1.17.0-cp311-cp311-win_arm64.whl", hash = "sha256:6766ac3f96776eada4b849c0fc9ec0414ce1108d0e3af241a23e42ec8fa4139c"},
-    {file = "mssql_python-1.17.0-cp312-cp312-macosx_15_0_universal2.whl", hash = "sha256:8e9d0d48e969ec58b36ecd5d228f18efa36fdc64cb1bb902c75ecf470b1466e8"},
-    {file = "mssql_python-1.17.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:85a2001ba7623f542be9811cd1d3a72582de6cbf9db9b9dd1ec18ba41e933f8f"},
-    {file = "mssql_python-1.17.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:a52475f332e09ebca2ca5823aaa26ab957d6ef65009f95dc3be20bef6ac52b22"},
-    {file = "mssql_python-1.17.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:662e06f25f603c3dafd905369ad0550b4760a6346c2a3217c15ba441593f9212"},
-    {file = "mssql_python-1.17.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:28b797a7496641600be270b3ca6c97452866113b70bc7e73f370a67cd4b90602"},
-    {file = "mssql_python-1.17.0-cp312-cp312-win_amd64.whl", hash = "sha256:8fe1f95381437e0760e85262319f6da7f3f0081a88a01094b490aed72d50e0c8"},
-    {file = "mssql_python-1.17.0-cp312-cp312-win_arm64.whl", hash = "sha256:a5bd44cda04bc9d8bdc988870311411867292f3524b59b29c074608cd58b6d13"},
-    {file = "mssql_python-1.17.0-cp313-cp313-macosx_15_0_universal2.whl", hash = "sha256:c3d8bf7a8aa58ff244e40d890944669939bb7d5ac79be2b93df7ead3463705bf"},
-    {file = "mssql_python-1.17.0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:960d3f1817cc94b811473530580ae5bf975d530f7e6607a3ef8715754c39638d"},
-    {file = "mssql_python-1.17.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:c618542c3d841092a54ea01ea2f3b76792f9fbc2aba9f99f2daf3783b9a4e22c"},
-    {file = "mssql_python-1.17.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:850d8b33e63b24c7dff215b230a6f9b92c92f83531e5235e3cf67fb09184543c"},
-    {file = "mssql_python-1.17.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:bc3e0d4ad1bc8392642ec12abaec7c9a71197ef1ca8eab5d7fcd16be3def2c48"},
-    {file = "mssql_python-1.17.0-cp313-cp313-win_amd64.whl", hash = "sha256:fec6a9e67bc227c8d69245c4a7f14678789cdd8bd78a512d86731d214c9e736c"},
-    {file = "mssql_python-1.17.0-cp313-cp313-win_arm64.whl", hash = "sha256:055c13fced124e9a589ab44a532bb6eff3e2bf0d2ace8834b2939c274ed1525c"},
-    {file = "mssql_python-1.17.0-cp314-cp314-macosx_15_0_universal2.whl", hash = "sha256:c8fe20a20c37c131c0155d881cad1fc509d97bd685b8010106584632a65348a9"},
-    {file = "mssql_python-1.17.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:3dae7938653824f2097bc5fc18f3840c1406b49ec2b4d07ea15fd539ff2b9da1"},
-    {file = "mssql_python-1.17.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:0a4d38be0964f5e293da1a424474fdce01d6d40a6540c6295cab96085c924b62"},
-    {file = "mssql_python-1.17.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:f0d83b383d14aa4b302a5951a04eb3b69a631f92ed46f185fd26c05047aab0cd"},
-    {file = "mssql_python-1.17.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:7ff6416ae1c2216723a21c2b32e4f34731dcca4d67d991ecbfcfccd138a3720e"},
-    {file = "mssql_python-1.17.0-cp314-cp314-win_amd64.whl", hash = "sha256:a0649e0c1eaedd1f1917bf3f0da25cfe23a93f1aab359a148d601d43602def2f"},
-    {file = "mssql_python-1.17.0-cp314-cp314-win_arm64.whl", hash = "sha256:220f810239fccd37fe179bddd689bdad156ea43ce217b9d9df19271ec84629f6"},
-    {file = "mssql_python-1.17.0-cp315-cp315-macosx_15_0_universal2.whl", hash = "sha256:9f4ebb3153db99c4b9febfd9e1a7022c04f5b12587690b57e6e9fca31fba4820"},
-    {file = "mssql_python-1.17.0-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:1684d76e3cc548d4520e6fd8fea3387e95590c7315df29300f62c06c50edc424"},
-    {file = "mssql_python-1.17.0-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:d973fa551d8ccbfca4cc083a9dbb993dba8c57962aed4f45fc91724ac11bb00c"},
-    {file = "mssql_python-1.17.0-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:6c14c7379b99a9fcdacc745407f43e22250cbd53477d24faffddd0245370122a"},
-    {file = "mssql_python-1.17.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:4101a88f8f3c8177259a0c8490ae57f8eb6bd927cc8edce6c9dab21053160a81"},
-    {file = "mssql_python-1.17.0-cp315-cp315-win_amd64.whl", hash = "sha256:622be53a5111384d33f83e9bac069b16e6653881710cfab2097d9f00b7496e71"},
-    {file = "mssql_python-1.17.0-cp315-cp315-win_arm64.whl", hash = "sha256:93bae4ef548fdf097884db1d961641abfb9a5fbd9f559d443b4843a5a3395269"},
+    {file = "mssql_python-1.19.0-cp310-cp310-macosx_15_0_universal2.whl", hash = "sha256:3145e21f0c72f27b325dd6323dc168aa47eca14b616e9af0b337cfee4af1dcfb"},
+    {file = "mssql_python-1.19.0-cp310-cp310-manylinux_2_28_aarch64.whl", hash = "sha256:e40c7477990b17c8e350bff40d8a8901eac4e676721a942ed01f6c112f985ee4"},
+    {file = "mssql_python-1.19.0-cp310-cp310-manylinux_2_28_x86_64.whl", hash = "sha256:954437282d4f1490077103c1e6d3696c8eee767a25d420c9989dd06090384e63"},
+    {file = "mssql_python-1.19.0-cp310-cp310-musllinux_1_2_aarch64.whl", hash = "sha256:c534d738a7dd283dc99b5e035e9957de9284ed7a2603524eeff966bf94e28558"},
+    {file = "mssql_python-1.19.0-cp310-cp310-musllinux_1_2_x86_64.whl", hash = "sha256:bb4558bf159ad1a4d0c266653852218455bdfd8c8a65ab088e2cafc73f9622f0"},
+    {file = "mssql_python-1.19.0-cp310-cp310-win_amd64.whl", hash = "sha256:e3c908a6f3e68900dadbd1600b6818c23f24493d955f50f59d0efeef4c30c33a"},
+    {file = "mssql_python-1.19.0-cp311-cp311-macosx_15_0_universal2.whl", hash = "sha256:a48f4fb87d0c109e045a3424d053c68b82bd1709065f1183a89867cc1b3905de"},
+    {file = "mssql_python-1.19.0-cp311-cp311-manylinux_2_28_aarch64.whl", hash = "sha256:6a592cbfaa87ff9e4cbf8e44aed99fa458477fe1dc8da29d324ae3c20f6dbdef"},
+    {file = "mssql_python-1.19.0-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:19dac0944bd2f9876ee4bcc87ee71317cefc4b3ff9f93bd1d7009a6bb43428a9"},
+    {file = "mssql_python-1.19.0-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:d724fd8e313efd76592eea2ef95a769b3f251ff34f929e3d18d60fe186d116cd"},
+    {file = "mssql_python-1.19.0-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:f55cc3e6358af9b66516b0f5c45963fa6a59ac937d996926b5316c3b5b269679"},
+    {file = "mssql_python-1.19.0-cp311-cp311-win_amd64.whl", hash = "sha256:9cf978b492aa57d9d182a70cd027d012b1e56be8166849c17c752d08ef0d4b95"},
+    {file = "mssql_python-1.19.0-cp311-cp311-win_arm64.whl", hash = "sha256:8e06f59ca57984e432bc6b25da803132b3fadc2e81d1830072a562dd84e69f85"},
+    {file = "mssql_python-1.19.0-cp312-cp312-macosx_15_0_universal2.whl", hash = "sha256:8fe69ea8a445ad66a5343995af48ca1bb614817ab40f966e73d06e4b8c69ac53"},
+    {file = "mssql_python-1.19.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:d64634a4935667e93caf4cf52bfaf730913c1288306ca0a69d7acf74db41f6f2"},
+    {file = "mssql_python-1.19.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:4e824f5fa151cebfe00a5d0a302874820a8be9ed78dcdc1f4181397fc190018d"},
+    {file = "mssql_python-1.19.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:e1156219b83c4942c64cd70f256270fb6cebaca32898becc7363a7f18eecd375"},
+    {file = "mssql_python-1.19.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:ccca0bde5e2af3be9c5eb3e1e3700a07fffe00f1f3e5dc7d35b8f98f1e998f7e"},
+    {file = "mssql_python-1.19.0-cp312-cp312-win_amd64.whl", hash = "sha256:629d4977e64af402303e3f0d1b5254afc8e61ea03ddb623e71379a6068594620"},
+    {file = "mssql_python-1.19.0-cp312-cp312-win_arm64.whl", hash = "sha256:ad32828933f0cf8ae35019c9bb5d49de981b077b14094f256d1212e07005609e"},
+    {file = "mssql_python-1.19.0-cp313-cp313-macosx_15_0_universal2.whl", hash = "sha256:aa8023a6221a65950b3442fea156fd2f55bfef10cf038eb5b167b0c8b4f58ef0"},
+    {file = "mssql_python-1.19.0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:ba358216166cf9f1e34e1154bf71bf6197e73c136a61f2a2756f74e6f3ff329d"},
+    {file = "mssql_python-1.19.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:1b710641238e11bc749d6de2aa5858db47423515d2c904b871ec1e4eafd41c40"},
+    {file = "mssql_python-1.19.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:03f1c338b898668a0450ef35bb305611afe26cdc7d2bb8951f59a14db2536b4f"},
+    {file = "mssql_python-1.19.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:977eb281a8a12de07c6df596192767ae4a45cfe9bab7dce42fdbd1b82149d4d4"},
+    {file = "mssql_python-1.19.0-cp313-cp313-win_amd64.whl", hash = "sha256:dcec78528976020cfe0aef89beab12021eda14a35dc1269e7e8fb0ffd341b247"},
+    {file = "mssql_python-1.19.0-cp313-cp313-win_arm64.whl", hash = "sha256:0195445d83980027ea918ca200bf16b608124cc1619c6aac26159426b35392a7"},
+    {file = "mssql_python-1.19.0-cp314-cp314-macosx_15_0_universal2.whl", hash = "sha256:230f823be47056e510b4fca2e961476b2be013eb4a8754a5412b913b97ce4edf"},
+    {file = "mssql_python-1.19.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:f07d900171b7e3ac36567d866d150c0797a6d881eb566489c08792b1699295ab"},
+    {file = "mssql_python-1.19.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:27da58feb40af48e1c3e40d4b5a079e51f9f0a1e80a22ecea011826d2332ca04"},
+    {file = "mssql_python-1.19.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:daabaf3aef2f2acca1a4c1e11bc1b01116f8ac845e6e99ad19439ef773b43ed2"},
+    {file = "mssql_python-1.19.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:7e4310eb4758d762b22fe5e8d5d4a5b019467ce723dddf87ec13c45d39a77881"},
+    {file = "mssql_python-1.19.0-cp314-cp314-win_amd64.whl", hash = "sha256:63fa9432ee8c0bf039f6cff3d2a3ff083d75513561cb16eec51e950e64ec7761"},
+    {file = "mssql_python-1.19.0-cp314-cp314-win_arm64.whl", hash = "sha256:c1c82a143b1e7b156f1cfc6003c083f19413c35d6f74ac86408eaa932270e501"},
+    {file = "mssql_python-1.19.0-cp315-cp315-macosx_15_0_universal2.whl", hash = "sha256:91a2d0f6a22b6c5363ca6bfe3a329eaddfe6c9798e22484e6939119f60724ab8"},
+    {file = "mssql_python-1.19.0-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:6244880b9c3ca63b01338a0ba4f102fe395ee33f90924dbb48bcf8bc9e537997"},
+    {file = "mssql_python-1.19.0-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:6a419e11af16b21cc879bba45773a9a210324e4495af4512107ce07ada7e75b1"},
+    {file = "mssql_python-1.19.0-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:6ae56aa354c115c75337d910862aaaa9066b8b2c3fd0e58bc310562fa186aa3e"},
+    {file = "mssql_python-1.19.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:c6023fab1d9d1e8aceffcc19c936d7d578cb8ae3da83a7bbb727a8eae781a6f3"},
+    {file = "mssql_python-1.19.0-cp315-cp315-win_amd64.whl", hash = "sha256:e3c58a9be3d6cd2dbcb47a8c0047af2280c3544881718e8c8008aece0ee9bca5"},
+    {file = "mssql_python-1.19.0-cp315-cp315-win_arm64.whl", hash = "sha256:bbca15cccb5facffbcf2bd88aa66e873b101e77c278f78653a3ee94282660cd1"},
 ]
 
 [package.dependencies]
 azure-identity = ">=1.12.0"
 mssql-python-odbc = "18.6.2.2"
-mssql-python-rs = "0.4.0"
+mssql-python-rs = "0.5.0"
 
 [package.extras]
 pyarrow = ["pyarrow (>=14.0.0)"]
@@ -1359,24 +1360,25 @@ files = [
 
 [[package]]
 name = "mssql-python-rs"
-version = "0.4.0"
+version = "0.5.0"
 description = "Rust-based native runtime (TDS core and ODBC driver) consumed by the mssql-python driver."
 optional = false
 python-versions = ">=3.10"
 groups = ["backend"]
 files = [
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-macosx_15_0_universal2.whl", hash = "sha256:08c4867ac4d760c45099b4a9f61555d006022c0dd3340984116f1ffd734ec65b"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:b02d7ab973e29354bab0d12c6b81545e9405984bb7026825a89162d9cb1352ac"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:e4a76b43e0bcd3f262cf0a98516228f847db3f196a78c094bd78ceff819f9fd0"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:8b4bc21c7c943db8bb30cd71e06b3292d876eb990a684db6ce8d32de65b346c0"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:ecc60cd3600e1a580b464924303cae46164a6ad4612526fb1619ffbc9e3360ed"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:4809e35bf988156fb86ba49ebd6db58a200d51ed58b89c5385db25b888b87f89"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:7eed5577ae7a7fe98ce19d9f74a6d67256dc321d008538658106c2b8387cc1d6"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-win_amd64.whl", hash = "sha256:05e45ea4720472d9d5b03e2f2ee3196e7ab493ea91e2de3398751dcb1383eebb"},
-    {file = "mssql_python_rs-0.4.0-cp310-abi3-win_arm64.whl", hash = "sha256:4bc8cd7ee7ffe765cda7fd54c24446df6873fc02f3029ddc61035b045611c9fb"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-macosx_15_0_universal2.whl", hash = "sha256:f1d2bcf8cae7031257819ea2249aa4703522ff7d4d8aacac5db6e53e845c5cc5"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:04b344dfca8fe27034541bbba1fb783f0a0f5e031d36dd142f17eb4a49e1bc49"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:fe63801d3b05c4c4b52ae890dcab96dc9c3fa826c148fd4adf40d853a53b4354"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:68bd5099ae964e73d5b55af598c346f12e4b587a8e6a5a0e50c97366d57741ea"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:8fa92e1dcaeb5eb32b645aea4b6c33db39b0650df9c890c14aaa2126dde29f32"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:2c3011657df08b50f7a10f1cd892c32a6afb7009b73bf920da2abfffeb4495fa"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:ca5d60e2f2fcbed11eb22bb560667ef6566ec5a78b1df14053588ca2bb73a39c"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-win_amd64.whl", hash = "sha256:d9d1a7b1e3496edce97275cf5a6b821ef107c1fa65c746889ff15487b9c91727"},
+    {file = "mssql_python_rs-0.5.0-cp310-abi3-win_arm64.whl", hash = "sha256:52c9398398408740dc72eab631a92d2f09223bb004b22866bba8773d852ea44c"},
 ]
 
 [package.extras]
+azure-async = ["aiohttp (>=3.12)", "azure-identity (>=1.25.3)"]
 dev = ["maturin (>=1.0,<2.0)", "pytest (>=7.0)", "pytest-asyncio (>=0.21.0)", "python-dotenv (>=1.0.0)"]
 
 [[package]]
@@ -2279,30 +2281,30 @@ use-chardet-on-py3 = ["chardet (>=3.0.2,<6)"]
 
 [[package]]
 name = "ruff"
-version = "0.17.4"
+version = "0.17.6"
 description = "An extremely fast Python linter and code formatter, written in Rust."
 optional = false
 python-versions = ">=3.7"
 groups = ["dev"]
 files = [
-    {file = "ruff-0.17.4-py3-none-linux_armv6l.whl", hash = "sha256:2b08c4ff98dc234f4a3871a3105353b922fa875ea1073ca31001eb8c06bb4d89"},
-    {file = "ruff-0.17.4-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:13e781c3c5f663e7fba737eaaeb70dd943dd55171daf316afb25cd5268cfe0c7"},
-    {file = "ruff-0.17.4-py3-none-macosx_11_0_arm64.whl", hash = "sha256:7ed2f416349944f908f9574215994602242b0836844eba48eec61473033afca0"},
-    {file = "ruff-0.17.4-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:8ea6e0017c785f7282092b11e46338e4ebed1b9e575ebf2e55a8a1eda968241a"},
-    {file = "ruff-0.17.4-py3-none-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:7e061dcc0933c7031a616ac8d66ac540309b2aa21ab558101a8f53e9ac7a1185"},
-    {file = "ruff-0.17.4-py3-none-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:f99e95a1515161138be3cbd1b06c06e739d8feb38ade35564556999fffc3686e"},
-    {file = "ruff-0.17.4-py3-none-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:5f28cf0dd37cb172fa5a8d2e92e6ada3a9dbd0609f094ed24039929eef0b7524"},
-    {file = "ruff-0.17.4-py3-none-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:6b21c771b296888e8a35c6f48555f4b44e4483f61675d6ed51810a5203469ce6"},
-    {file = "ruff-0.17.4-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:2cd025509b2e15721b426fc70fd946d71f43b3db3b08e946dfec2d696d911690"},
-    {file = "ruff-0.17.4-py3-none-manylinux_2_31_riscv64.whl", hash = "sha256:49b77f7b3921669466882a4881168801bdb06ec2cd83fb936049016cf5fdece1"},
-    {file = "ruff-0.17.4-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:e3b84eb74f260d1c2dbd236fd9d4c011d4fdd0a52bdf8aea57a10e3a1b71fca5"},
-    {file = "ruff-0.17.4-py3-none-musllinux_1_2_armv7l.whl", hash = "sha256:20e43d7a08e712e33067ba887e6574546c79bd4831596ce8f16803ac7ff9ad90"},
-    {file = "ruff-0.17.4-py3-none-musllinux_1_2_i686.whl", hash = "sha256:0d1f4848fd2ec0499be4046db9b7dfcc952666885f00233cc7033515282556a8"},
-    {file = "ruff-0.17.4-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:6007e7f3a0e55b0fbdb947af69cf24c21b4928df6be8ef3e767c69b5ccccf496"},
-    {file = "ruff-0.17.4-py3-none-win32.whl", hash = "sha256:3971a78cba76298b284c8321e6d40d93045ed348bec5c369d85099efc97fb7cf"},
-    {file = "ruff-0.17.4-py3-none-win_amd64.whl", hash = "sha256:67c5a894fc054cf41f75f7afa24815de5a74329d97634126c2a1015740ff4e8c"},
-    {file = "ruff-0.17.4-py3-none-win_arm64.whl", hash = "sha256:181ae38a9a8fb94925bf7d0794327b48d7fd7f4b50cfd84c0e999cc09ef8d131"},
-    {file = "ruff-0.17.4.tar.gz", hash = "sha256:f32d178b50e826e00f6c6c1be3f56333068acb9b67fe167143527fa9b81e890d"},
+    {file = "ruff-0.17.6-py3-none-linux_armv6l.whl", hash = "sha256:084d9c8f5ec718e7eba007dba339e7cb4f7571d2f267558ae080bf428fb6a69b"},
+    {file = "ruff-0.17.6-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:9d44ef2140402043fd6f689ef541858b80883a8b0a02e38539ef0614ebe57d0c"},
+    {file = "ruff-0.17.6-py3-none-macosx_11_0_arm64.whl", hash = "sha256:9fbddc08577592e283c265d865e0182de6e33db185494db7b06290d989d888e5"},
+    {file = "ruff-0.17.6-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:435241c61af5909a022f76219d3d1bf24730dc1bf0acabb5ddf4b569ab3cbb30"},
+    {file = "ruff-0.17.6-py3-none-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:d006bbb2945edb17b0ce6a0c1b5f5a8d81ba11dbac294a0a925effa22ce34feb"},
+    {file = "ruff-0.17.6-py3-none-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:fd661702202a89c00a4c9d0339008805fa5876bfa1c57e165495c2e62230dfbf"},
+    {file = "ruff-0.17.6-py3-none-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:6a12c50a33936dc00db2be21ba25fb168a8b95c55eda2a3ac85005af69885e4b"},
+    {file = "ruff-0.17.6-py3-none-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:b5aba93b3db4b70c5697e4fee6e0d5b9c8452a9a3a03679611cadc25915a2173"},
+    {file = "ruff-0.17.6-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:aa3b08254a732acba246891089a152c47c5733dc36b8ecb76ce8602f8326e5e4"},
+    {file = "ruff-0.17.6-py3-none-manylinux_2_31_riscv64.whl", hash = "sha256:0692088e6b33455572fb18465e891b443f196e98dc1986825685c77ff6f4c5ac"},
+    {file = "ruff-0.17.6-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:fb589e032806bb942e4fb526f30b80a1a64112147ed9f1d38cc3de2e255b6f45"},
+    {file = "ruff-0.17.6-py3-none-musllinux_1_2_armv7l.whl", hash = "sha256:1939b3d701c7b6981b7cf93473de5bf88b129b9ba84efaed5154cc517c44634d"},
+    {file = "ruff-0.17.6-py3-none-musllinux_1_2_i686.whl", hash = "sha256:1a0bea6aa1216e0ec4cd35d3dbccec0d772a7c2aad28ec9c6e82571dff2c20b0"},
+    {file = "ruff-0.17.6-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:3db61f5015600543a581b07fa7f6f64afa0eeedefe16034cadd88c4074087582"},
+    {file = "ruff-0.17.6-py3-none-win32.whl", hash = "sha256:c2f4af6670b7a0501904e881bb3f1f24bd0d964dec1eedbd85f0eb73786e1128"},
+    {file = "ruff-0.17.6-py3-none-win_amd64.whl", hash = "sha256:9cd2fd9923e9806b8b6b67a3469e2258e84bd4d21e45d5a1a690afdfb9c8e57d"},
+    {file = "ruff-0.17.6-py3-none-win_arm64.whl", hash = "sha256:d8b14e1473dc86ab9069cf7a2ba5041dc012f59110201844ed04cfddf07055a0"},
+    {file = "ruff-0.17.6.tar.gz", hash = "sha256:2b04276561331300325040bdca21460770029ec574d4c479099e39e8ad1ed43c"},
 ]
 
 [[package]]
@@ -2890,4 +2892,4 @@ requests = "*"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<3.14"
-content-hash = "ee58110f2a8cac66577358251c152854bd7d5cd8633a731e9401d70435474ef4"
+content-hash = "5438e7cb25c5cf5f477ae765546d009cd94409197cfe37d2aef934608502a359"
