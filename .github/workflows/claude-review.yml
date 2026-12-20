@@ -94,12 +94,29 @@ jobs:
             summary line and suggest how to split it. Otherwise say
             "Size: OK". Never fail the review for size alone.
 
-            **Tests check (every PR, advisory).** If the PR changes behavior,
-            check that it adds or updates tests for that behavior, and that
-            the commits suggest the tests came first (a test commit before or
-            with the code, not after it). Flag a behavior change with no
-            tests, or tests that only duplicate existing coverage. Otherwise
-            say "Tests: OK" (or "Tests: n/a" for docs or config only).
+            **Test check (every PR).** The bar for a test is high and the
+            default is no test: see "Test value" and "No test for" in
+            CLAUDE.md. Put every test function and every row of bad inputs
+            the PR adds or changes through three questions: which realistic
+            mistake in the product code makes it fail; what harm follows (a
+            user gets a wrong result or is stuck, data is lost or changed,
+            private data is exposed, money is spent, an access right goes
+            wrong); which other test, type check, lint rule or build fails
+            for that same mistake. Report as a finding, with file and line
+            and "remove" or "merge into <test>", every test without such a
+            mistake, without such a harm, or with another catcher. Name the
+            other test only after you opened it and walked the mistake
+            through it. "Core", "contract", "cheap" and "more coverage" are
+            not harms.
+            Never report the only catcher of: another person's data seen or
+            changed; saved data lost, half saved, revived, or changed after
+            the user was told it failed; a delete or edit that touches more
+            than its target; a repeated paid call; a missing sign-in. Rare
+            or timing-dependent is no reason there.
+            Report old tests that the PR makes redundant in the files it
+            touches. Ask for a new test only when the PR leaves one of the
+            harms in that list uncaught. If nothing is wrong, say so in one
+            line ("Tests: ok, N added, all needed" or "Tests: none added").
 
             Check security first:
             - committed .env files, key files, or .pem files
