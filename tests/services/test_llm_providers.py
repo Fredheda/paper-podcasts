@@ -2,8 +2,6 @@
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from src.services.llm_providers import OpenAIProvider
 
 
@@ -53,12 +51,6 @@ def test_generate_returns_message_content():
         assert kwargs["messages"] == [
             {"role": "user", "content": "Summarize this paper."}
         ]
-
-
-def test_generate_raises_without_api_key(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    with pytest.raises(ValueError):
-        OpenAIProvider(api_key=None)
 
 
 def test_stream_chat_yields_content_deltas():

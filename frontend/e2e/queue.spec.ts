@@ -70,9 +70,7 @@ test('queueing a paper that is already active is skipped', async ({ page, reques
   await tab(page, 'Search').click();
   await expect(queueMessage(page, 'Queued 0, skipped 1 already active/queued.')).toBeVisible();
 
-  // Let the held job finish inside this test, so no worker outlives it (the
-  // reset race is also covered by a pytest, but a single-file run or a CI retry
-  // must not depend on file order).
+  // Let the held job finish inside this test, so no worker outlives it.
   await releaseGate(request);
   await tab(page, 'Queue').click();
   await expect(badge(card(page, held), 'Completed')).toBeVisible({ timeout: 30_000 });

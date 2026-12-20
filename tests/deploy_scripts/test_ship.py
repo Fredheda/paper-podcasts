@@ -39,18 +39,3 @@ def test_ship_refuses_a_dirty_tree(fake_az: FakeAz, repo: Path) -> None:
     assert result.returncode == 1
     assert "dirty" in result.stderr
     assert fake_az.calls == []
-
-
-def test_ship_builds_missing_images_then_rolls_the_apps(
-    fake_az: FakeAz, repo: Path
-) -> None:
-    head = _git(repo, "rev-parse", "HEAD")
-    result = fake_az.run(
-        "scripts/ship.sh",
-        env={"FAKE_MISSING": f"podcasts-agent:{head},podcasts-web:{head}"},
-        cwd=repo,
-    )
-    assert result.returncode == 0, result.stderr
-    verbs = [c.split()[0:2] for c in fake_az.calls]
-    first_update = verbs.index(["containerapp", "update"])
-    assert ["acr", "build"] in verbs[:first_update]

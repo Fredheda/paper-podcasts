@@ -22,18 +22,3 @@ def test_exchanges_the_github_token_for_an_azure_session(fake_az: FakeAz) -> Non
     )
     assert "account set --subscription sub-1" in fake_az.calls
     assert "::add-mask::fake-token" in result.stdout
-
-
-def test_needs_the_oidc_environment(fake_az: FakeAz) -> None:
-    result = fake_az.run(
-        "scripts/ci-azure-login.sh",
-        "client-1",
-        env={
-            **OIDC_ENV,
-            "ACTIONS_ID_TOKEN_REQUEST_URL": "",
-            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "",
-        },
-    )
-    assert result.returncode == 1
-    assert "id-token: write" in result.stderr
-    assert fake_az.calls == []

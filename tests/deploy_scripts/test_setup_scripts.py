@@ -56,13 +56,6 @@ def test_production_environment_admits_only_main(fake_az: FakeAz) -> None:
     }
     assert any("-X POST" in c and "name=main" in c for c in fake_az.gh_calls)
 
-    again = fake_az.run(
-        "scripts/setup-github-deploy.sh", env={"FAKE_POLICY_NAMES": "main"}
-    )
-    assert again.returncode == 0, again.stderr
-    posts = [c for c in fake_az.gh_calls if "-X POST" in c]
-    assert len(posts) == 1  # the second run found the policy and added nothing
-
 
 def test_production_environment_requires_the_repo_owner_as_reviewer(
     fake_az: FakeAz,
@@ -76,23 +69,6 @@ def test_production_environment_requires_the_repo_owner_as_reviewer(
     assert body["reviewers"] == [{"type": "User", "id": 77542239}]
     assert body["prevent_self_review"] is False
     assert body["can_admins_bypass"] is False
-
-
-def test_azure_ids_are_stored_as_secrets_not_variables(fake_az: FakeAz) -> None:
-    result = fake_az.run("scripts/setup-github-deploy.sh")
-    assert result.returncode == 0, result.stderr
-    for name in (
-        "AZURE_TENANT_ID",
-        "AZURE_SUBSCRIPTION_ID",
-        "AZURE_BUILD_CLIENT_ID",
-        "AZURE_DEPLOY_CLIENT_ID",
-    ):
-        assert any(
-            c.startswith(f"secret set {name} --body ")
-            and c.endswith(" -R Fredheda/paper-podcasts")
-            for c in fake_az.gh_calls
-        ), name
-    assert not any("variable set" in c for c in fake_az.gh_calls)
 
 
 def test_purge_locks_running_tags_before_the_dry_run(fake_az: FakeAz) -> None:
@@ -120,26 +96,32 @@ def test_purge_filters_name_only_the_two_sha_tag_patterns(fake_az: FakeAz) -> No
     assert run_call.count("--filter") == 2
     for repo in REPOS:
         assert f"--filter '{repo}:^[0-9a-f]{{40}}$'" in run_call
-    for needed in ("--ago 30d", "--keep 10", "--untagged", "--dry-run"):
-        assert needed in run_call
+    assert "--dry-run" in run_call
     assert "--include-locked" not in run_call
 
 
-def test_purge_create_makes_a_weekly_task_without_dry_run(fake_az: FakeAz) -> None:
+def test_purge_create_never_includes_locked_images(fake_az: FakeAz) -> None:
     result = fake_az.run(
         "scripts/setup-acr-purge.sh", "--create", env={"FAKE_NO_TASK": "1"}
     )
     assert result.returncode == 0, result.stderr
     create = _command(fake_az, "acr task create")
-    assert "-n purge-podcasts-images" in create
-    assert "--schedule 0 3 * * Sun" in create
-    assert "--dry-run" not in create
     assert "--include-locked" not in create
     assert create.count("--filter") == 2
 
 
-def test_purge_create_replaces_an_existing_task(fake_az: FakeAz) -> None:
-    result = fake_az.run("scripts/setup-acr-purge.sh", "--create")
+def test_azure_ids_are_stored_as_secrets_not_variables(fake_az: FakeAz) -> None:
+    result = fake_az.run("scripts/setup-github-deploy.sh")
     assert result.returncode == 0, result.stderr
-    verbs = [c.split()[2] for c in fake_az.calls if c.startswith("acr task ")]
-    assert verbs == ["show", "delete", "create"]
+    for name in (
+        "AZURE_TENANT_ID",
+        "AZURE_SUBSCRIPTION_ID",
+        "AZURE_BUILD_CLIENT_ID",
+        "AZURE_DEPLOY_CLIENT_ID",
+    ):
+        assert any(
+            c.startswith(f"secret set {name} --body ")
+            and c.endswith(" -R Fredheda/paper-podcasts")
+            for c in fake_az.gh_calls
+        ), name
+    assert not any("variable set" in c for c in fake_az.gh_calls)

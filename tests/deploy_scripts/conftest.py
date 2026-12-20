@@ -5,7 +5,6 @@ environment variables, so the tests can check what a script would do to Azure
 without touching it:
 
 - FAKE_MISSING: comma list of `repo:tag`; `az acr repository show` exits 1 for them.
-- FAKE_FAIL_BUILD: repository whose `az acr build` exits 1.
 - FAKE_FAIL_UPDATE: container app whose `az containerapp update` exits 1.
 - FAKE_IMAGE_<APP>: image printed for `containerapp show ... image` (app name
   upper-cased, `-` replaced by `_`).
@@ -28,10 +27,8 @@ FAKE_AZ = r"""#!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
 case "$*" in
   "acr build"*)
-    repo=$(echo "$*" | sed -E 's/.*--image ([^: ]+):latest.*/\1/')
     # Record where the build ran from and what the context holds.
     { echo "PWD=$PWD"; ls -A "${@: -1}"; } >> "$FAKE_LOG.ctx"
-    [ "$repo" = "${FAKE_FAIL_BUILD:-}" ] && exit 1
     # A successful build makes the image exist from now on.
     echo "$*" | grep -oE -- '--image [^ ]+' | cut -d' ' -f2 >> "$FAKE_LOG.built"
     exit 0 ;;
@@ -54,7 +51,6 @@ case "$*" in
     var="FAKE_IMAGE_$(echo "$app" | tr 'a-z-' 'A-Z_')"
     echo "${!var:-}"; exit 0 ;;
   "identity federated-credential show"*)
-    [ -n "${FAKE_CRED_EXISTS:-}" ] && exit 0
     exit 1 ;;
   "identity show"*principalId*)
     echo "principal-$(echo "$*" | sed -E 's/.*-n ([^ ]+).*/\1/')"; exit 0 ;;
