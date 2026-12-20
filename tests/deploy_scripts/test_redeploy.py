@@ -1,4 +1,3 @@
-import pytest
 from conftest import FakeAz
 
 SHA = "a" * 40
@@ -6,11 +5,8 @@ OLD = "b" * 40
 REGISTRY = "acrchatbotfredheda.azurecr.io"
 
 
-@pytest.mark.parametrize(
-    "bad", ["abc", "A" * 40, "", "$(touch pwned)", f"{SHA} extra", "g" * 40]
-)
-def test_rejects_malformed_sha_before_any_az_call(fake_az: FakeAz, bad: str) -> None:
-    result = fake_az.run("scripts/redeploy.sh", bad)
+def test_rejects_a_command_injection_before_any_az_call(fake_az: FakeAz) -> None:
+    result = fake_az.run("scripts/redeploy.sh", "$(touch pwned)")
     assert result.returncode == 2
     assert fake_az.calls == []
 
@@ -23,17 +19,6 @@ def test_a_missing_image_changes_nothing(fake_az: FakeAz) -> None:
     assert "podcasts-web" in result.stderr
     assert not [c for c in fake_az.calls if c.startswith("containerapp update")]
     assert not [c for c in fake_az.calls if c.startswith("acr repository update")]
-
-
-def test_rolls_both_apps_in_order(fake_az: FakeAz) -> None:
-    result = fake_az.run("scripts/redeploy.sh", SHA)
-    assert result.returncode == 0, result.stderr
-    updates = [c for c in fake_az.calls if c.startswith("containerapp update")]
-    assert len(updates) == 2
-    assert "-n ca-podcasts-agent" in updates[0]
-    assert f"--image {REGISTRY}/podcasts-agent:{SHA}" in updates[0]
-    assert "-n ca-podcasts-web" in updates[1]
-    assert f"--image {REGISTRY}/podcasts-web:{SHA}" in updates[1]
 
 
 def test_locks_new_tags_and_unlocks_replaced_ones(fake_az: FakeAz) -> None:

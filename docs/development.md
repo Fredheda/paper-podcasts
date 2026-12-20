@@ -100,7 +100,7 @@ npm run build     # tsc -b && vite build, which is also the type check
 - **A security fix younger than 14 days** is taken only on the owner's yes for that package and version, with a one-off command and no committed exclusion: `npm install <package>@<version> --min-release-age-exclude=<package>` or `POETRY_SOLVER_MIN_RELEASE_AGE_EXCLUDE=<package> poetry update <package>`.
 - **Exact pins:** Poetry and pip are pinned in `.github/workflows/ci.yml`, `.github/workflows/security.yml` and `backend/Dockerfile`; bump every place together. GitHub Actions are pinned by commit with the release as a comment; Dependabot updates them. The `pip-audit` job also pins `poetry-plugin-export` and `pip-audit` exactly in `.github/workflows/security.yml`.
 - **Docker images** (both `FROM` stages of each Dockerfile, and the two `docker run` images in `security.yml`) carry `@sha256:<digest>` after the tag; the digest decides what runs. Dependabot updates the `FROM` digests. The two `docker run` images are bumped by hand in `security.yml`: set the new tag, resolve its index digest (`docker buildx imagetools inspect <image>:<tag> --format '{{.Manifest.Digest}}'`, or the registry API), and change both in one edit.
-- `tests/test_supply_chain.py` fails the PR when one of these rules is broken.
+- `tests/test_supply_chain.py` fails the PR when a GitHub Action is not pinned by commit. The other rules are not tested.
 
 ## Making a change
 

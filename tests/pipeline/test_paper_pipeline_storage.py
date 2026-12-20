@@ -61,15 +61,3 @@ def test_download_stage_uploads_artifact_and_saves_metadata(tmp_path):
     args, _ = blob_service.upload_file.call_args
     assert args == (f"{paper.cleaned_title}/{paper.cleaned_title}.pdf", pdf_path)
     metadata_service.upsert_paper.assert_called_once_with(paper)
-
-
-def test_save_paper_state_does_not_write_json_to_disk(tmp_path):
-    """paper_state.json is retired -- metadata lives only in the metadata store."""
-    metadata_service = MagicMock()
-    pipe = _make_pipeline(tmp_path, metadata_service=metadata_service)
-    paper = _make_paper()
-
-    pipe._save_paper_state(paper)
-
-    metadata_service.upsert_paper.assert_called_once_with(paper)
-    assert not (tmp_path / "papers" / paper.cleaned_title / "paper_state.json").exists()

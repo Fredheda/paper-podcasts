@@ -1,17 +1,4 @@
-import type { JobsResponse, LibraryItem, Paper } from '../types';
-
-export const paper = (overrides: Partial<Paper> = {}): Paper => ({
-  arxiv_id: '2301.00001',
-  title: 'Attention Is Enough',
-  authors: [{ name: 'Ada Lovelace' }],
-  abstract: 'A short abstract about attention.',
-  published: '2023-01-01T00:00:00',
-  updated: '2023-01-01T00:00:00',
-  categories: ['cs.AI'],
-  primary_category: 'cs.AI',
-  pdf_url: 'https://arxiv.org/pdf/2301.00001',
-  ...overrides
-});
+import type { JobsResponse, LibraryItem } from '../types';
 
 export const libraryItem = (overrides: Partial<LibraryItem> = {}): LibraryItem => ({
   title: 'Alpha Paper',
