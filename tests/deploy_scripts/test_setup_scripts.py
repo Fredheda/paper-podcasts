@@ -108,3 +108,20 @@ def test_purge_create_never_includes_locked_images(fake_az: FakeAz) -> None:
     create = _command(fake_az, "acr task create")
     assert "--include-locked" not in create
     assert create.count("--filter") == 2
+
+
+def test_azure_ids_are_stored_as_secrets_not_variables(fake_az: FakeAz) -> None:
+    result = fake_az.run("scripts/setup-github-deploy.sh")
+    assert result.returncode == 0, result.stderr
+    for name in (
+        "AZURE_TENANT_ID",
+        "AZURE_SUBSCRIPTION_ID",
+        "AZURE_BUILD_CLIENT_ID",
+        "AZURE_DEPLOY_CLIENT_ID",
+    ):
+        assert any(
+            c.startswith(f"secret set {name} --body ")
+            and c.endswith(" -R Fredheda/paper-podcasts")
+            for c in fake_az.gh_calls
+        ), name
+    assert not any("variable set" in c for c in fake_az.gh_calls)

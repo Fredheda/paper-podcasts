@@ -3,11 +3,13 @@
 from backend.app.safe_errors import describe, redact
 
 
-def test_redact_replaces_credential_headers():
-    assert (
-        redact("x-functions-key: PLANTEDFUNCKEY")
-        == "x-functions-key [redacted-credential]"
+def test_redact_removes_keys_tokens_and_urls():
+    text = redact(
+        "key sk-proj-PLANTEDKEY1234 x-functions-key: PLANTEDFUNCKEY "
+        "Authorization: Bearer PLANTEDTOKEN at https://planted.invalid/?code=PLANTED"
     )
+    assert "PLANTED" not in text
+    assert "planted.invalid" not in text
 
 
 def test_describe_flattens_exception_groups():
