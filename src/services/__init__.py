@@ -5,7 +5,7 @@ from .audio_service import AudioService
 from .llm_providers import ClaudeProvider, LLMProvider, OpenAIProvider
 from .llm_service import LLMService
 from .pdf_service import PdfService
-from .tts_providers import OpenAITTSProvider, TTSProvider
+from .tts_providers import ElevenLabsTTSProvider, TTSProvider
 
 __all__ = [
     "ArxivService",
@@ -15,6 +15,6 @@ __all__ = [
     "ClaudeProvider",
     "OpenAIProvider",
     "TTSProvider",
-    "OpenAITTSProvider",
+    "ElevenLabsTTSProvider",
     "AudioService",
 ]

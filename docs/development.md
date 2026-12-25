@@ -6,15 +6,16 @@ How to run Paper Podcasts locally, run the checks, and make a change.
 
 - Python 3.13 (pinned by `.python-version`), managed with Poetry (`pyproject.toml` and `poetry.lock`). There is no `requirements.txt`.
 - Node 24 (what `frontend/Dockerfile` and CI use)
-- An Anthropic API key (Claude writes the paper summaries) and an OpenAI API key (paper chat and text-to-speech).
+- An Anthropic API key (summaries), an OpenAI API key (chat) and an ElevenLabs API key (audio). The ElevenLabs account needs a paid plan: the free tier cannot use voice library voices through the API.
 
 ## Environment variables
 
-Create a `.env` file in the repo root. Only the two API keys are required locally.
+Create a `.env` file in the repo root. All three keys are required locally.
 
 ```bash
 ANTHROPIC_API_KEY=your_key
 OPENAI_API_KEY=your_key
+ELEVENLABS_API_KEY=your_key
 ```
 
 Optional settings, all read by the backend:
@@ -60,7 +61,7 @@ There is no CORS middleware, because the browser never talks to the backend dire
 poetry run python -m tests.e2e_backend.launcher   # 127.0.0.1:8100
 ```
 
-Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary call, the OpenAI chat calls, and OpenAI text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__requests`, `POST /__gate/release`; they exist only on this app, never on `backend.app.main:app`. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
+Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary call, the OpenAI chat calls, and ElevenLabs text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__requests`, `POST /__gate/release`; they exist only on this app, never on `backend.app.main:app`. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
 
 ## Browser tests
 

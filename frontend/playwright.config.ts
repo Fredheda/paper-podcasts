@@ -6,8 +6,8 @@ const backendUrl = `http://127.0.0.1:${backendPort}`;
 const webUrl = `http://127.0.0.1:${webPort}`;
 
 // The real production frontend (server.js + dist) against the real backend with
-// scripted arXiv, Claude and OpenAI (tests/e2e_backend). One worker: the backend holds
-// state that every test resets.
+// scripted arXiv, Claude, OpenAI and ElevenLabs (tests/e2e_backend). One worker:
+// the backend holds state that every test resets.
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.spec.ts',

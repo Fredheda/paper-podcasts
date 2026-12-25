@@ -71,6 +71,9 @@ param anthropicApiKey string
 @secure()
 param openaiApiKey string
 
+@secure()
+param elevenlabsApiKey string
+
 // Built-in role definition IDs (constant across all tenants).
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 var loginServer = '${acrName}.azurecr.io'
@@ -144,6 +147,7 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
       secrets: [
         { name: 'anthropic-api-key', value: anthropicApiKey }
         { name: 'openai-api-key', value: openaiApiKey }
+        { name: 'elevenlabs-api-key', value: elevenlabsApiKey }
       ]
     }
     template: {
@@ -158,6 +162,7 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
           env: [
             { name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }
             { name: 'OPENAI_API_KEY', secretRef: 'openai-api-key' }
+            { name: 'ELEVENLABS_API_KEY', secretRef: 'elevenlabs-api-key' }
             { name: 'STORAGE_BACKEND', value: 'azure' }
             { name: 'AZURE_STORAGE_ACCOUNT', value: storageAccountName }
             { name: 'AZURE_SQL_SERVER', value: '${sqlServerName}.database.windows.net' }
