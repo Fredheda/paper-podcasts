@@ -14,6 +14,8 @@ type Props = {
   onBack: () => void;
   onTogglePlay: () => void;
   onToggleListenStatus: () => void;
+  canAsk: boolean;
+  onAsk: () => void;
 };
 
 export function SummaryReader({
@@ -24,7 +26,9 @@ export function SummaryReader({
   playing,
   onBack,
   onTogglePlay,
-  onToggleListenStatus
+  onToggleListenStatus,
+  canAsk,
+  onAsk
 }: Props): JSX.Element {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -72,6 +76,12 @@ export function SummaryReader({
               <Icon name="external" className="size-[1.0625rem]" />
               arXiv
             </a>
+          )}
+          {canAsk && (
+            <button type="button" onClick={onAsk} className="soft-btn max-md:px-3">
+              <Icon name="chat" className="size-[1.0625rem]" />
+              Ask
+            </button>
           )}
         </div>
         <RichSummaryBlock summaryText={content?.summary_text ?? ''} isLoading={isLoadingContent} />

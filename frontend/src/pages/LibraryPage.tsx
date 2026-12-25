@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
 import { ChatPanel } from '../ChatPanel';
 import { Alert } from '../components/Alert';
 import { EmptyState } from '../components/EmptyState';
@@ -68,6 +68,8 @@ export function LibraryPage({
   onOpenSummary,
   onCloseSummary
 }: Props): JSX.Element {
+  const [chatOpen, setChatOpen] = useState(false);
+
   const selectedForChatPapers = useMemo(
     () => library.filter((item) => selectedForChat.has(item.arxiv_id)),
     [library, selectedForChat]
@@ -95,6 +97,11 @@ export function LibraryPage({
   const isPlaying = (item: LibraryItem): boolean =>
     player.playing && player.loadedPaper?.arxiv_id === item.arxiv_id;
 
+  function askAbout(item: LibraryItem): void {
+    if (!selectedForChat.has(item.arxiv_id)) onToggleChat(item.arxiv_id);
+    setChatOpen(true);
+  }
+
   return (
     <>
       {error && <Alert tone="error" message={error} className="mb-5" />}
@@ -109,6 +116,11 @@ export function LibraryPage({
           onBack={onCloseSummary}
           onTogglePlay={() => player.toggle(reading)}
           onToggleListenStatus={() => onToggleListenStatus(reading)}
+          canAsk={
+            reading.status === 'completed' &&
+            (selectedForChat.has(reading.arxiv_id) || selectedForChat.size < MAX_CHAT_PAPERS)
+          }
+          onAsk={() => askAbout(reading)}
         />
       ) : (
         <>
@@ -128,8 +140,17 @@ export function LibraryPage({
 
           <section className={featured ? 'mt-7 md:mt-8.5' : ''}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-              <h1 className="text-[26px] md:text-3xl">Library</h1>
-              <div role="group" aria-label="Filter library" className="-mx-1 flex flex-1 overflow-x-auto px-1">
+              <h1 className="text-[26px] max-md:flex-1 md:text-3xl">Library</h1>
+              <button
+                type="button"
+                aria-label="Open chat"
+                onClick={() => setChatOpen(true)}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-bar px-[18px] text-sm font-semibold text-on-bar md:hidden"
+              >
+                <Icon name="chat" className="size-[1.0625rem]" />
+                Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
+              </button>
+              <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">
                 {FILTERS.map(({ id, label }) => (
                   <button
                     key={id}
@@ -183,7 +204,13 @@ export function LibraryPage({
         </>
       )}
 
-      <ChatPanel selectedPapers={selectedForChatPapers} onClearSelection={onClearChat} onDeselect={onToggleChat} />
+      <ChatPanel
+        isOpen={chatOpen}
+        onOpenChange={setChatOpen}
+        selectedPapers={selectedForChatPapers}
+        onClearSelection={onClearChat}
+        onDeselect={onToggleChat}
+      />
     </>
   );
 }
