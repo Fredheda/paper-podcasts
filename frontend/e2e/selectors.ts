@@ -6,8 +6,8 @@ import type { Locator, Page } from '@playwright/test';
 export type TabName = 'Search' | 'Queue' | 'Library';
 
 export const tab = (page: Page, name: TabName): Locator =>
-  page.locator('.tab-btn').filter({ hasText: new RegExp(`^${name}$`) });
-export const backendOnline = (page: Page): Locator => page.getByText('Backend online');
+  page.getByRole('navigation').getByRole('button', { name });
+export const backendOnline = (page: Page): Locator => page.getByText('Online', { exact: true });
 
 // Search tab
 export const searchBox = (page: Page): Locator =>
@@ -15,9 +15,9 @@ export const searchBox = (page: Page): Locator =>
 export const searchSubmit = (page: Page): Locator =>
   page.locator('form').getByRole('button', { name: /^Search/ });
 export const queueSelected = (page: Page): Locator =>
-  page.getByRole('button', { name: 'Queue selected papers' });
+  page.getByRole('button', { name: /^Queue \d+ papers?$/ });
 export const resultsCounter = (page: Page, count: number): Locator =>
-  page.getByText(`Results: ${count}`);
+  page.getByText(`${count} papers found`);
 export const queueMessage = (page: Page, text: string): Locator => page.getByText(text);
 export const selectBox = (card: Locator): Locator => card.getByRole('checkbox', { name: 'Select' });
 

@@ -1,7 +1,7 @@
+import { ActiveJob } from '../components/ActiveJob';
 import { Alert } from '../components/Alert';
 import { EmptyState } from '../components/EmptyState';
-import { JobCard } from '../components/JobCard';
-import { MetricCard } from '../components/MetricCard';
+import { JobRow } from '../components/JobRow';
 import type { Job, JobCounts } from '../types';
 
 type Props = {
@@ -11,35 +11,50 @@ type Props = {
 };
 
 export function QueuePage({ counts, jobs, error }: Props): JSX.Element {
+  const active = jobs.filter((job) => job.is_active);
+  const upNext = jobs.filter((job) => !job.is_active && job.stage === 'queued');
+  const finished = jobs.filter((job) => !job.is_active && job.stage !== 'queued');
+
   return (
-    <section className="glass-card p-5 md:p-6">
-      <div className="mb-5 flex flex-col gap-2">
-        <h2 className="text-xl font-bold text-ink-950">Queue monitor</h2>
-        <p className="text-sm text-slate-600">Live throughput and per-paper progress from the background workers.</p>
+    <>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h1 className="page-title">Queue</h1>
+        <p className="text-[0.9375rem] text-muted">
+          {counts.active} active, {counts.queued} waiting, {counts.completed} done, {counts.failed} failed
+        </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Active" value={counts.active} accent="mint" />
-        <MetricCard label="Queued" value={counts.queued} accent="slate" />
-        <MetricCard label="Completed" value={counts.completed} accent="emerald" />
-        <MetricCard label="Failed" value={counts.failed} accent="rose" />
-      </div>
+      {error && <Alert tone="error" message={error} className="mt-5" />}
 
-      {error && <Alert tone="error" message={error} className="mt-4" />}
+      {!jobs.length && (
+        <EmptyState title="Nothing in the queue" description="Pick papers in Search to turn them into audio." className="mt-6" />
+      )}
 
-      {!jobs.length ? (
-        <EmptyState
-          title="No jobs yet"
-          description="Select papers from Search and enqueue them to see progress here."
-          className="mt-6"
-        />
-      ) : (
-        <div className="mt-6 grid gap-3">
-          {jobs.map((job, index) => (
-            <JobCard key={job.arxiv_id} job={job} index={index} />
+      {active.length > 0 && (
+        <div className="mt-5 grid gap-3">
+          {active.map((job) => (
+            <ActiveJob key={job.arxiv_id} job={job} />
           ))}
         </div>
       )}
+
+      <div className="mt-6 grid gap-x-7 gap-y-6 md:mt-8 md:grid-cols-2">
+        <JobList title="Up next" jobs={upNext} />
+        <JobList title="Finished" jobs={finished} />
+      </div>
+    </>
+  );
+}
+
+function JobList({ title, jobs }: { title: string; jobs: Job[] }): JSX.Element | null {
+  if (!jobs.length) return null;
+
+  return (
+    <section className="flex flex-col gap-2.5">
+      <h2 className="mb-1 text-xl md:text-[1.5625rem]">{title}</h2>
+      {jobs.map((job) => (
+        <JobRow key={job.arxiv_id} job={job} />
+      ))}
     </section>
   );
 }

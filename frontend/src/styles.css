@@ -1,20 +1,115 @@
 @import "tailwindcss";
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
 
+/* Colours are named by role. The light values are here; dark mode replaces the
+   ones that change in the media query below. An "on-*" colour is the text
+   colour for the background of the same name. */
 @theme {
-  --color-ink-950: #0a111d;
-  --color-ink-900: #121b2c;
-  --color-ink-700: #2f4260;
-  --color-mint-500: #16b891;
-  --color-coral-500: #ff6f59;
-  --color-sand-100: #f9f8f3;
+  --font-sans: "Onest Variable", "Segoe UI", Arial, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Onest Variable", Arial, sans-serif;
+
+  --color-canvas: #e6ecea;
+  --color-surface: #ffffff;
+  --color-ink: #10302b;
+  --color-on-ink: #ffffff;
+  --color-muted: #4b635d;
+  --color-line: #6e837d;
+  --color-good: #17614f;
+  --color-bad: #a52a12;
+
+  --color-bar: #10302b;
+  --color-on-bar: #ffffff;
+  --color-on-bar-muted: #b9cdc7;
+  --color-bar-track: #48635d;
+
+  --color-tomato: #f2603c;
+  --color-on-tomato: #2b0a03;
+  --color-marigold: #f5bb3d;
+  --color-on-marigold: #2e1a00;
+  --color-pink: #f0a9c2;
+  --color-on-pink: #3d0a20;
+  --color-pink-soft: #f7cbda;
+  --color-plum: #8c2650;
+  --color-on-plum: #ffffff;
+
+  --radius-cover: 0.875rem;
+  --radius-row: 1.25rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+
+  --shadow-float: 0 18px 50px -12px rgb(16 48 43 / 0.35);
+
+  --animate-fade-in: fade-in 320ms ease-out both;
+  --animate-slide-up: slide-up 220ms ease-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
 }
 
 @layer base {
-  body {
-    @apply min-h-screen bg-[radial-gradient(circle_at_15%_15%,rgba(22,184,145,0.16),transparent_35%),radial-gradient(circle_at_85%_0%,rgba(255,111,89,0.22),transparent_32%),linear-gradient(180deg,#f7f8fb_0%,#eef2f7_100%)] text-ink-900 antialiased;
-    font-family: "Manrope", "SF Pro Display", "Segoe UI", sans-serif;
+  :root {
+    color-scheme: light dark;
+
+    /* Space that fixed bars take at the bottom of the screen. Whatever floats
+       above them adds these up instead of repeating a height. */
+    --tab-bar-space: calc(4rem + max(1.125rem, env(safe-area-inset-bottom, 0px)));
+    --player-space: 0px;
+
+    @variant md {
+      --tab-bar-space: 0px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      --color-canvas: #0b1d1a;
+      --color-surface: #16302b;
+      --color-ink: #e6f0ed;
+      --color-on-ink: #10302b;
+      --color-muted: #a5bbb5;
+      --color-line: #7f978f;
+      --color-good: #86d6bf;
+      --color-bad: #ff9f88;
+      --color-bar: #24493f;
+      --color-bar-track: #58756d;
+      --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.7);
+    }
   }
 
+  body {
+    @apply min-h-screen bg-canvas font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-[680] tracking-[-0.03em];
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  /* Safari on iPhone zooms the page when a focused field is under 16px. */
   @media (max-width: 768px) {
     input,
     textarea,
@@ -23,41 +118,54 @@
     }
   }
 
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
   }
 }
 
 @layer components {
-  .glass-card {
-    @apply rounded-2xl border border-white/60 bg-white/80 shadow-[0_20px_40px_-26px_rgba(10,17,29,0.45)] backdrop-blur;
-  }
-
-  .pill {
-    @apply inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700;
+  .page-title {
+    @apply text-[2.375rem] leading-none tracking-[-0.045em] md:text-6xl;
   }
 
   .tab-btn {
-    @apply rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900;
+    @apply inline-flex h-13 items-center justify-center gap-2 rounded-full px-1 text-sm font-semibold text-ink transition-colors md:h-11 md:px-5 md:text-[0.9375rem];
   }
 
   .tab-btn-active {
-    @apply border-transparent bg-ink-900 text-white shadow hover:border-transparent hover:bg-ink-700 hover:text-white;
+    @apply bg-ink text-on-ink;
   }
 
   .field {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-mint-500 focus:ring-4 focus:ring-mint-500/15;
+    @apply w-full rounded-full border border-line bg-surface px-5 py-2.5 text-ink;
   }
 
   .primary-btn {
-    @apply inline-flex items-center justify-center rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-tomato px-6 font-[680] text-on-tomato transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .highlight-btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-marigold px-6 text-[0.9375rem] font-[680] text-on-marigold transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .soft-btn {
-    @apply inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-canvas px-4 text-sm font-semibold text-ink transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:brightness-125;
+  }
+
+  .check {
+    @apply grid size-7 flex-none cursor-pointer appearance-none place-items-center rounded-full border-2 border-line bg-surface checked:border-ink checked:bg-ink disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .check:checked::before {
+    @apply size-4 bg-on-ink;
+    content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 10 17.5 19.5 7'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 
   .chat-markdown > :first-child {
@@ -70,14 +178,14 @@
     @apply my-2;
   }
   .chat-markdown h1 {
-    @apply mt-3 mb-2 text-base font-bold text-ink-950;
+    @apply mt-3 mb-2 text-base font-bold text-ink;
   }
   .chat-markdown h2 {
-    @apply mt-3 mb-2 text-sm font-bold text-ink-950;
+    @apply mt-3 mb-2 text-sm font-bold text-ink;
   }
   .chat-markdown h3,
   .chat-markdown h4 {
-    @apply mt-2 mb-1 text-sm font-semibold text-ink-950;
+    @apply mt-2 mb-1 text-sm font-semibold text-ink;
   }
   .chat-markdown ul {
     @apply my-2 list-disc pl-5;
@@ -92,34 +200,34 @@
     @apply my-0;
   }
   .chat-markdown a {
-    @apply text-mint-500 underline underline-offset-2 hover:text-ink-900;
+    @apply underline underline-offset-2 hover:no-underline;
   }
   .chat-markdown strong {
-    @apply font-semibold text-ink-950;
+    @apply font-semibold text-ink;
   }
   .chat-markdown em {
     @apply italic;
   }
   .chat-markdown code {
-    @apply rounded bg-slate-100 px-1 py-0.5 text-[0.85em] font-mono text-ink-900;
+    @apply rounded bg-surface px-1 py-0.5 text-[0.85em] font-mono;
   }
   .chat-markdown pre {
-    @apply my-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100;
+    @apply my-2 overflow-x-auto rounded-lg bg-bar p-3 text-xs text-on-bar;
   }
   .chat-markdown pre code {
-    @apply bg-transparent p-0 text-slate-100;
+    @apply bg-transparent p-0 text-on-bar;
   }
   .chat-markdown blockquote {
-    @apply my-2 border-l-2 border-slate-300 pl-3 text-slate-600;
+    @apply my-2 border-l-2 border-line pl-3 text-muted;
   }
   .chat-markdown table {
     @apply my-2 w-full border-collapse text-xs;
   }
   .chat-markdown th,
   .chat-markdown td {
-    @apply border border-slate-200 px-2 py-1 text-left;
+    @apply border border-line px-2 py-1 text-left;
   }
   .chat-markdown th {
-    @apply bg-slate-50 font-semibold;
+    @apply bg-surface font-semibold;
   }
 }
