@@ -106,7 +106,7 @@ export function NowPlaying({
                 onClick={() => player.skip(-15)}
                 className="grid h-11 w-11 place-items-center disabled:opacity-50"
               >
-                <Icon name="back" size={25} />
+                <Icon name="back" className="size-6.25" />
               </button>
               <button
                 type="button"
@@ -115,7 +115,7 @@ export function NowPlaying({
                 className="grid h-[68px] w-[68px] place-items-center rounded-full"
                 style={{ background: palette.ink, color: palette.onInk }}
               >
-                <Icon name={playing ? 'pause' : 'play'} size={30} />
+                <Icon name={playing ? 'pause' : 'play'} className="size-7.5" />
               </button>
               <button
                 type="button"
@@ -124,7 +124,7 @@ export function NowPlaying({
                 onClick={() => player.skip(15)}
                 className="grid h-11 w-11 place-items-center disabled:opacity-50"
               >
-                <Icon name="forward" size={25} />
+                <Icon name="forward" className="size-6.25" />
               </button>
             </div>
             <button
@@ -139,7 +139,7 @@ export function NowPlaying({
                 ...(listened && { background: palette.ink, color: palette.onInk })
               }}
             >
-              <Icon name="check" size={20} />
+              <Icon name="check" className="size-5" />
             </button>
           </div>
         </div>
@@ -150,12 +150,12 @@ export function NowPlaying({
           <h3 className="flex-1 text-[23px]">Summary</h3>
           {paper.arxiv_url && (
             <a href={paper.arxiv_url} target="_blank" rel="noreferrer" className="soft-btn">
-              <Icon name="external" size={17} />
+              <Icon name="external" className="size-[1.0625rem]" />
               arXiv
             </a>
           )}
         </div>
-        <div className={`overflow-hidden ${expanded ? 'max-h-12 lg:max-h-none' : 'max-h-12 lg:max-h-[232px]'}`}>
+        <div className={`overflow-hidden max-h-[3.36rem] max-lg:[&_:is(h1,h2,h3,h4)]:hidden ${expanded ? 'lg:max-h-none' : 'lg:max-h-[232px]'}`}>
           <RichSummaryBlock summaryText={content?.summary_text ?? ''} isLoading={isLoadingContent} />
         </div>
         {content?.summary_text && (
@@ -166,7 +166,7 @@ export function NowPlaying({
               className="mt-1 flex min-h-11 items-center gap-2 text-[15px] font-semibold lg:hidden"
             >
               Read the summary
-              <Icon name="chevronDown" size={16} />
+              <Icon name="chevronDown" className="size-4" />
             </button>
             <button
               type="button"
@@ -175,7 +175,7 @@ export function NowPlaying({
               className="mt-2 hidden min-h-11 items-center gap-2 text-[15px] font-semibold lg:flex"
             >
               {expanded ? 'Show less' : 'Keep reading'}
-              <Icon name="chevronDown" size={16} className={expanded ? 'rotate-180' : ''} />
+              <Icon name="chevronDown" className={`size-4 ${expanded ? 'rotate-180' : ''}`} />
             </button>
           </>
         )}

@@ -1,5 +1,5 @@
 import { MAX_CHAT_PAPERS } from '../lib/constants';
-import { formatAuthors, formatStage } from '../lib/format';
+import { formatLeadAuthor, formatStage } from '../lib/format';
 import type { LibraryItem } from '../types';
 import { Icon } from './Icon';
 import { PaperCover } from './PaperCover';
@@ -44,19 +44,19 @@ export function LibraryCard({
             onClick={onTogglePlay}
             className="absolute bottom-3 right-3 z-10 grid h-[52px] w-[52px] place-items-center rounded-full bg-surface text-ink"
           >
-            <Icon name={playing ? 'pause' : 'play'} size={22} />
+            <Icon name={playing ? 'pause' : 'play'} className="size-5.5" />
           </button>
         )}
       </div>
       <div className="flex items-start gap-1.5">
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-sans font-semibold tracking-normal leading-snug">
+          <h2 className="font-sans font-semibold tracking-normal leading-snug">
             {/* The ::after makes the whole card open the summary. */}
-            <button type="button" onClick={onOpen} className="text-left after:absolute after:inset-0 after:rounded-row">
+            <button type="button" onClick={onOpen} className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-row">
               {item.title}
             </button>
-          </h3>
-          <p className="mt-1 text-[13px] text-muted">{formatAuthors(item.authors, 1)}</p>
+          </h2>
+          <p className="mt-1 text-[13px] text-muted">{formatLeadAuthor(item.authors)}</p>
         </div>
         {completed && (
           <span
@@ -79,7 +79,7 @@ export function LibraryCard({
               onChange={onToggleChat}
               className="absolute inset-0 cursor-pointer appearance-none rounded-full disabled:cursor-not-allowed"
             />
-            <Icon name={inChat ? 'check' : 'chat'} className="pointer-events-none" />
+            <Icon name={inChat ? 'check' : 'chat'} className="pointer-events-none size-4.5" />
           </span>
         )}
       </div>

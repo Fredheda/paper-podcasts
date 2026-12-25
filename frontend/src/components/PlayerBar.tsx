@@ -41,7 +41,7 @@ export function PlayerBar({ audioRef, paper, playing, onToggle, onOpen }: Props)
         onClick={onToggle}
         className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-on-bar text-bar"
       >
-        <Icon name={playing ? 'pause' : 'play'} size={22} />
+        <Icon name={playing ? 'pause' : 'play'} className="size-5.5" />
       </button>
     </section>
   );

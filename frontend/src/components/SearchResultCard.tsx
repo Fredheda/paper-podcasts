@@ -1,5 +1,6 @@
-import { formatAuthors } from '../lib/format';
+import { formatAuthors, formatDay } from '../lib/format';
 import type { Paper } from '../types';
+import { PaperCover } from './PaperCover';
 
 type Props = {
   paper: Paper;
@@ -11,27 +12,23 @@ type Props = {
 export function SearchResultCard({ paper, index, selected, onToggle }: Props): JSX.Element {
   return (
     <article
-      className={`animate-[fade-in_320ms_ease-out_both] rounded-2xl border bg-white p-4 shadow-sm transition ${
-        selected ? 'border-mint-500 ring-4 ring-mint-500/15' : 'border-slate-200 hover:border-slate-300'
+      className={`relative flex animate-fade-in items-start gap-3.5 rounded-card bg-surface p-3.5 md:gap-5.5 md:p-4.5 ${
+        selected ? 'inset-ring-3 inset-ring-ink' : ''
       }`}
       style={{ animationDelay: `${Math.min(index * 45, 260)}ms` }}
     >
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-slate-300"
-            checked={selected}
-            onChange={onToggle}
-          />
-          Select
-        </label>
-        <span className="pill">{paper.arxiv_id}</span>
+      <PaperCover arxivId={paper.arxiv_id} className="w-16 rounded-cover md:w-29" />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-lg leading-[1.15] md:text-[1.375rem]">{paper.title}</h2>
+        <p className="mt-1.5 text-[0.8125rem] leading-[1.4] text-muted">
+          {formatAuthors(paper.authors)} · {formatDay(paper.published)} · {paper.arxiv_id}
+        </p>
+        <p className="mt-2 hidden max-w-[86ch] text-[0.9375rem] md:line-clamp-2">{paper.abstract}</p>
       </div>
-
-      <h3 className="line-clamp-2 text-base font-bold text-ink-950">{paper.title}</h3>
-      <p className="mt-1 text-xs text-slate-500">{formatAuthors(paper.authors)}</p>
-      <p className="mt-3 line-clamp-5 text-sm leading-relaxed text-slate-700">{paper.abstract}</p>
+      <label className="cursor-pointer after:absolute after:inset-0">
+        <span className="sr-only">Select {paper.title}</span>
+        <input type="checkbox" className="check relative z-10" checked={selected} onChange={onToggle} />
+      </label>
     </article>
   );
 }

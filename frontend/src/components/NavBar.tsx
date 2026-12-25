@@ -1,38 +1,45 @@
-import { NavButton } from './NavButton';
+import { Icon } from './Icon';
 
 export type Tab = 'search' | 'queue' | 'library';
+
+const TABS: { id: Tab; label: string; shortcut: string }[] = [
+  { id: 'search', label: 'Search', shortcut: '1' },
+  { id: 'queue', label: 'Queue', shortcut: '2' },
+  { id: 'library', label: 'Library', shortcut: '3' }
+];
 
 type Props = {
   tab: Tab;
   onTabChange: (tab: Tab) => void;
-  backendOnline: boolean | null;
+  unfinishedCount: number;
 };
 
-export function NavBar({ tab, onTabChange, backendOnline }: Props): JSX.Element {
+export function NavBar({ tab, onTabChange, unfinishedCount }: Props): JSX.Element {
   return (
-    <div className="glass-card p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <NavButton active={tab === 'search'} onClick={() => onTabChange('search')} label="Search" />
-        <NavButton active={tab === 'queue'} onClick={() => onTabChange('queue')} label="Queue" />
-        <NavButton active={tab === 'library'} onClick={() => onTabChange('library')} label="Library" />
-        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-500">
-          Shortcuts: `/` focus, `1/2/3` tabs
-        </span>
-        <div className="ml-auto inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold">
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${
-              backendOnline === true
-                ? 'bg-emerald-500'
-                : backendOnline === false
-                ? 'bg-rose-500'
-                : 'bg-amber-500'
-            }`}
-          />
-          {backendOnline === null && 'Checking backend'}
-          {backendOnline === true && 'Backend online'}
-          {backendOnline === false && 'Backend offline'}
-        </div>
-      </div>
-    </div>
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-3 bottom-[calc(var(--tab-bar-space)-4rem)] z-40 grid grid-cols-3 gap-1 rounded-full bg-surface p-1.5 max-md:shadow-float md:static md:flex md:gap-0.5 md:p-[5px]"
+    >
+      {TABS.map(({ id, label, shortcut }) => (
+        <button
+          key={id}
+          type="button"
+          className={`tab-btn ${tab === id ? 'tab-btn-active' : ''}`}
+          aria-current={tab === id ? 'page' : undefined}
+          aria-keyshortcuts={shortcut}
+          title={`Shortcut: ${shortcut}`}
+          onClick={() => onTabChange(id)}
+        >
+          <Icon name={id} className="size-[1.1875rem] max-[380px]:hidden md:hidden" />
+          {label}
+          {id === 'queue' && unfinishedCount > 0 && (
+            <span className="rounded-full bg-tomato px-[7px] py-0.5 text-xs leading-tight text-on-tomato">
+              {unfinishedCount}
+              <span className="sr-only"> unfinished</span>
+            </span>
+          )}
+        </button>
+      ))}
+    </nav>
   );
 }

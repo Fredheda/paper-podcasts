@@ -136,7 +136,7 @@
   }
 
   .tab-btn {
-    @apply inline-flex h-13 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-ink transition-colors md:h-11 md:px-5 md:text-[0.9375rem];
+    @apply inline-flex h-13 items-center justify-center gap-2 rounded-full px-1 text-sm font-semibold text-ink transition-colors md:h-11 md:px-5 md:text-[0.9375rem];
   }
 
   .tab-btn-active {
@@ -206,6 +206,13 @@
     @apply text-[1.0625rem] leading-[1.58] [overflow-wrap:anywhere];
   }
   .summary > :first-child {
+    @apply mt-0;
+  }
+  /* Summary HTML often starts with an empty paragraph. */
+  .summary > p:empty {
+    @apply hidden;
+  }
+  .summary > p:empty:first-child + * {
     @apply mt-0;
   }
   .summary :is(h1, h2, h3, h4, h5, h6) {

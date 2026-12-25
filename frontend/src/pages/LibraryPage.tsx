@@ -97,7 +97,7 @@ export function LibraryPage({
 
   return (
     <>
-      {error && <Alert tone="error" message={error} />}
+      {error && <Alert tone="error" message={error} className="mb-5" />}
 
       {reading ? (
         <SummaryReader
@@ -126,9 +126,9 @@ export function LibraryPage({
             />
           )}
 
-          <section>
+          <section className={featured ? 'mt-7 md:mt-8.5' : ''}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-              <h2 className="text-[26px] md:text-3xl">Library</h2>
+              <h1 className="text-[26px] md:text-3xl">Library</h1>
               <div role="group" aria-label="Filter library" className="-mx-1 flex flex-1 overflow-x-auto px-1">
                 {FILTERS.map(({ id, label }) => (
                   <button
@@ -145,7 +145,7 @@ export function LibraryPage({
                 ))}
               </div>
               <label className="flex h-[46px] w-full items-center gap-2.5 rounded-full bg-surface px-[18px] text-muted focus-within:outline-2 focus-within:outline-ink md:w-[280px]">
-                <Icon name="search" size={17} />
+                <Icon name="search" className="size-[1.0625rem]" />
                 <input
                   type="search"
                   aria-label="Filter by title, author or arXiv ID"

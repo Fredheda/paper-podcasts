@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamChat } from './api';
+import { Icon } from './components/Icon';
 import type { ChatMessage, LibraryItem } from './types';
 
 type Props = {
@@ -121,99 +122,85 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
 
   const panelSizeClass = isFullscreen
     ? 'bottom-0 right-0 w-screen h-[100dvh] rounded-none'
-    : 'bottom-20 right-5 w-[400px] max-w-[calc(100vw-2.5rem)] h-[550px] max-h-[calc(100dvh-6rem)]';
+    : 'bottom-(--chat-bottom) right-7 w-[420px] max-w-[calc(100vw-3.5rem)] h-[660px] max-h-[calc(100dvh-var(--chat-bottom)-1.75rem)] rounded-[1.75rem]';
+  const headerButtonClass =
+    'inline-flex h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold hover:bg-on-bar/15 focus-visible:outline-on-bar';
 
   return (
-    <>
+    <div className="[--chat-bottom:calc(var(--tab-bar-space)+var(--player-space)+1.25rem)]">
       <div
-        className={`fixed z-50 flex flex-col glass-card p-4 origin-bottom-right transition-[transform,opacity,width,height,bottom,right,border-radius] duration-300 ease-out
+        className={`fixed z-50 flex flex-col overflow-hidden bg-surface shadow-float origin-bottom-right transition-[transform,opacity,width,height,bottom,right,border-radius] duration-300 ease-out
           ${panelSizeClass}
           ${isOpen ? 'scale-100 opacity-100 visible' : 'scale-0 opacity-0 invisible pointer-events-none'}`}
-        style={
-          isFullscreen
-            ? {
-                paddingTop: 'calc(env(safe-area-inset-top, 0px) + 1rem)',
-                paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)'
-              }
-            : undefined
-        }
       >
-        <header className="mb-3 flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-bold text-ink-950">
-              Chat {hasSelection ? `(${selectedPapers.length} paper${selectedPapers.length > 1 ? 's' : ''})` : ''}
-            </h3>
-            <p className="hidden truncate text-xs text-slate-500 sm:block">Grounded in selected papers.</p>
-          </div>
-          <div className="flex flex-shrink-0 gap-1">
-            <button
-              type="button"
-              className="soft-btn !px-2 !py-1 text-xs hidden md:inline-flex"
-              onClick={() => setIsFullscreen((v) => !v)}
-              title={isFullscreen ? 'Exit fullscreen' : 'Expand'}
-            >
-              {isFullscreen ? '⤡' : '⤢'}
+        <header
+          className={`flex items-center gap-1 bg-bar pr-2.5 pb-3.5 pl-5.5 text-on-bar ${
+            isFullscreen ? 'pt-[calc(env(safe-area-inset-top,0px)+0.875rem)]' : 'pt-3.5'
+          }`}
+        >
+          <h2 className="min-w-0 flex-1 truncate text-[1.375rem]">
+            {hasSelection ? `Chat with ${selectedPapers.length} paper${selectedPapers.length > 1 ? 's' : ''}` : 'Chat'}
+          </h2>
+          {messages.length > 0 && (
+            <button type="button" className={headerButtonClass} onClick={handleClearChat}>
+              New
             </button>
-            {messages.length > 0 && (
-              <button type="button" className="soft-btn !px-2 !py-1 text-xs" onClick={handleClearChat}>
-                New
-              </button>
-            )}
-            {hasSelection && (
-              <button type="button" className="soft-btn !px-2 !py-1 text-xs" onClick={onClearSelection}>
-                Clear
-              </button>
-            )}
-            <button
-              type="button"
-              className="soft-btn !px-2 !py-1 text-xs"
-              onClick={handleClose}
-              title="Close"
-              aria-label="Close chat"
-            >
-              ×
+          )}
+          {hasSelection && (
+            <button type="button" className={headerButtonClass} onClick={onClearSelection}>
+              Clear
             </button>
-          </div>
+          )}
+          <button
+            type="button"
+            className={`${headerButtonClass} max-md:hidden`}
+            onClick={() => setIsFullscreen((v) => !v)}
+            title={isFullscreen ? 'Exit fullscreen' : 'Expand'}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Expand chat'}
+          >
+            <Icon name={isFullscreen ? 'collapse' : 'expand'} />
+          </button>
+          <button type="button" className={headerButtonClass} onClick={handleClose} title="Close" aria-label="Close chat">
+            <Icon name="close" />
+          </button>
         </header>
 
         {hasSelection && (
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2 px-5 pt-4">
             {selectedPapers.map((p) => (
               <button
                 key={p.arxiv_id}
+                type="button"
                 onClick={() => onDeselect(p.arxiv_id)}
                 title="Remove from chat"
-                className="inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700 hover:border-rose-300 hover:text-rose-600"
+                className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-cover bg-canvas px-3 text-[0.8125rem] font-semibold hover:text-bad"
               >
-                <span className="line-clamp-1 max-w-[14ch]">{p.title}</span>
-                <span aria-hidden>×</span>
+                <span className="max-w-[14ch] truncate">{p.title}</span>
+                <Icon name="close" className="size-3.5" />
               </button>
             ))}
           </div>
         )}
 
-        <div
-          ref={scrollRef}
-          className="flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-3"
-        >
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4">
           {!hasSelection && (
-            <p className="text-xs text-slate-500">
+            <p className="text-[0.9375rem] text-muted">
               Select up to 5 completed papers from the library to start chatting.
             </p>
           )}
           {hasSelection && messages.length === 0 && (
-            <p className="text-xs text-slate-500">
+            <p className="text-[0.9375rem] text-muted">
               Ask a question about the selected paper{selectedPapers.length > 1 ? 's' : ''}.
             </p>
           )}
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                  className={`min-w-0 rounded-row text-[0.9375rem] ${
                     m.role === 'user'
-                      ? 'whitespace-pre-wrap bg-ink-900 text-white'
-                      : 'border border-slate-200 bg-white text-slate-800'
+                      ? 'max-w-[85%] whitespace-pre-wrap rounded-br-[5px] bg-marigold px-4 py-3 leading-[1.4] font-medium text-on-marigold'
+                      : 'max-w-full rounded-bl-[5px] bg-canvas px-4.5 py-4 leading-[1.55]'
                   }`}
                 >
                   {m.role === 'user' ? (
@@ -233,12 +220,18 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
           </div>
         </div>
 
-        {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+        {error && <p className="px-5 py-2 text-sm font-medium text-bad">{error}</p>}
 
-        <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
+        <form
+          onSubmit={handleSubmit}
+          className={`mx-4 mt-2 flex items-end rounded-[1.6875rem] border-[1.5px] border-line py-1 pr-1 pl-5 outline-offset-2 outline-ink has-[textarea:focus-visible]:outline-2 ${
+            isFullscreen ? 'mb-[calc(env(safe-area-inset-bottom,0px)+1.125rem)]' : 'mb-4.5'
+          }`}
+        >
           <textarea
-            className="field resize-none"
-            rows={2}
+            className="field-sizing-content max-h-32 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base outline-none"
+            rows={1}
+            aria-label="Ask a question"
             placeholder={hasSelection ? 'Ask a question…' : 'Select papers first'}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -250,8 +243,13 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
             }}
             disabled={!hasSelection || streaming}
           />
-          <button type="submit" className="primary-btn" disabled={!canSend}>
-            {streaming ? '…' : 'Send'}
+          <button
+            type="submit"
+            aria-label="Send"
+            className="grid size-11 flex-none place-items-center rounded-full bg-ink text-on-ink disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!canSend}
+          >
+            {streaming ? '…' : <Icon name="send" />}
           </button>
         </form>
       </div>
@@ -259,26 +257,13 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
       <button
         type="button"
         onClick={handleOpen}
-        className={`fixed bottom-5 right-5 z-50 primary-btn !rounded-full !px-5 !py-3 flex items-center gap-2 shadow-lg transition-all duration-300
+        className={`fixed right-4 bottom-(--chat-bottom) z-40 inline-flex h-14 items-center gap-2.5 rounded-full bg-bar px-6 font-semibold text-on-bar transition-all duration-300 md:right-7
           ${isOpen ? 'opacity-0 invisible pointer-events-none scale-90' : 'opacity-100 visible scale-100'}`}
         aria-label="Open chat"
       >
-        <span className="pointer-events-none absolute inset-0 rounded-full bg-ink-900/20 animate-ping" />
-        <svg
-          className="relative h-4 w-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-        <span className="relative text-sm font-semibold">
-          Chat{selectedPapers.length > 0 ? ` (${selectedPapers.length})` : ''}
-        </span>
+        <Icon name="chat" />
+        Chat{selectedPapers.length > 0 ? ` (${selectedPapers.length})` : ''}
       </button>
-    </>
+    </div>
   );
 }

@@ -12,7 +12,7 @@ Private deployment behind authentication, not publicly accessible.
 - Watch each job move through download, text extraction, summary and audio generation, with live stage and progress updates.
 - Browse a library of processed papers, filtered by processing status and by listened or unlistened.
 - Read an audio-friendly summary for each paper, rendered in the app. The full paper opens on arXiv.
-- Play the generated audio and mark papers as listened.
+- Play the generated audio while you move around the app, change its speed, and mark papers as listened.
 - Chat with one or more papers from the library; answers stream in and are grounded in the extracted paper text.
 
 ## How it works

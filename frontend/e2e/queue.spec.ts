@@ -39,8 +39,9 @@ test('a failed job is visible and does not block the queue', async ({ page }) =>
   await searchAndQueue(page, failing);
 
   const job = card(page, failing);
-  await expect(badge(job, 'Failed')).toBeVisible({ timeout: 30_000 });
-  await expect(text(job, 'Processing failed. Check server logs for details.')).toBeVisible();
+  await expect(text(job, 'Processing failed. Check server logs for details.')).toBeVisible({
+    timeout: 30_000
+  });
 
   // It is listed in the library as failed, with nothing to play or chat about.
   await tab(page, 'Library').click();
@@ -53,7 +54,7 @@ test('a failed job is visible and does not block the queue', async ({ page }) =>
   await tab(page, 'Search').click();
   await selectBox(card(page, 'Scripted Paper One')).check();
   await queueSelected(page).click();
-  await expect(badge(card(page, 'Scripted Paper One'), 'Completed')).toBeVisible({
+  await expect(badge(card(page, 'Scripted Paper One'), 'Ready to play')).toBeVisible({
     timeout: 30_000
   });
 });
@@ -63,7 +64,7 @@ test('queueing a paper that is already active is skipped', async ({ page, reques
   await page.goto('/');
   await searchAndQueue(page, held);
   // The scripted summary waits for the gate, so the job stays active.
-  await expect(badge(card(page, held), 'Summarizing')).toBeVisible();
+  await expect(badge(card(page, held), 'Making this one now')).toBeVisible();
 
   await tab(page, 'Search').click();
   await selectBox(card(page, held)).check();
@@ -74,5 +75,5 @@ test('queueing a paper that is already active is skipped', async ({ page, reques
   // Let the held job finish inside this test, so no worker outlives it.
   await releaseGate(request);
   await tab(page, 'Queue').click();
-  await expect(badge(card(page, held), 'Completed')).toBeVisible({ timeout: 30_000 });
+  await expect(badge(card(page, held), 'Ready to play')).toBeVisible({ timeout: 30_000 });
 });

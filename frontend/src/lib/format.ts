@@ -6,10 +6,6 @@ export function formatAuthors(authors: { name?: string }[], max = 3): string {
     : names.join(', ');
 }
 
-export function formatStage(stage: string): string {
-  return stage.replace(/_/g, ' ').replace(/\b\w/g, (letter: string) => letter.toUpperCase());
-}
-
 export function formatDateLabel(isoDate: string | null): string {
   if (!isoDate) return 'N/A';
   const parsed = new Date(isoDate);
@@ -17,11 +13,26 @@ export function formatDateLabel(isoDate: string | null): string {
   return parsed.toLocaleString();
 }
 
-export function stageTone(stage: string): string {
-  if (stage === 'completed') return 'bg-emerald-50 text-emerald-700 ring-emerald-200';
-  if (stage === 'failed') return 'bg-rose-50 text-rose-700 ring-rose-200';
-  if (stage === 'queued') return 'bg-amber-50 text-amber-700 ring-amber-200';
-  return 'bg-sky-50 text-sky-700 ring-sky-200';
+export function formatPaperCount(count: number): string {
+  return `${count} ${count === 1 ? 'paper' : 'papers'}`;
+}
+
+export function formatDay(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return 'N/A';
+  return parsed.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export function formatLeadAuthor(authors: { name?: string }[]): string {
+  const lead = authors[0]?.name;
+  if (!lead) return 'Unknown authors';
+  return authors.length > 1 ? `${lead} et al.` : lead;
+}
+
+/** `generating_audio` as "Generating audio". */
+export function formatStage(stage: string): string {
+  const words = stage.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function formatClock(seconds: number | null): string {
