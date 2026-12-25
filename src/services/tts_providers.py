@@ -1,10 +1,11 @@
 """Text-to-Speech provider implementations."""
 
 import logging
-import os
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Optional
+
+from elevenlabs.client import ElevenLabs
 
 logger = logging.getLogger(__name__)
 
@@ -33,84 +34,63 @@ class TTSProvider(ABC):
         pass
 
 
-class OpenAITTSProvider(TTSProvider):
-    """OpenAI Text-to-Speech provider."""
+class ElevenLabsTTSProvider(TTSProvider):
+    """ElevenLabs Text-to-Speech provider."""
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        model: str = "gpt-4o-mini-tts",
-        voice: str = "alloy",
+        api_key: str,
+        model: str = "eleven_v4",
+        voice: str = "WQP7cQUF5aAS6Axh5yaa",
     ):
         """
-        Initialize OpenAI TTS provider.
+        Initialize ElevenLabs TTS provider.
 
         Args:
-            api_key: OpenAI API key (reads from OPENAI_API_KEY env var if None)
-            model: TTS model (gpt-4o-mini-tts)
-            voice: Default voice (alloy, echo, fable, onyx, nova, shimmer)
+            api_key: ElevenLabs API key
+            model: TTS model ID
+            voice: Default voice ID ("Elara", a narrator)
         """
-        self.api_key = api_key or os.getenv("OPENAI_API_KEY")
-        if not self.api_key:
-            raise ValueError(
-                "OpenAI API key required. Set OPENAI_API_KEY environment variable."
-            )
-
         self.model = model
         self.voice = voice
+        self.client = ElevenLabs(api_key=api_key)
 
-        try:
-            from openai import OpenAI
-
-            self.client = OpenAI(api_key=self.api_key)
-        except ImportError:
-            raise ImportError(
-                "OpenAI package not installed. Install: pip install openai"
-            )
-
-        logger.info(f"Initialized OpenAI TTS: model={model}, voice={voice}")
+        logger.info(f"Initialized ElevenLabs TTS: model={model}, voice={voice}")
 
     def generate_audio(
         self,
         text: str,
-        voice: Optional[str] = None,
-        output_path: Optional[str | Path] = None,
+        voice: Optional[str],
+        output_path: str | Path,
     ) -> str:
         """
-        Generate audio using OpenAI TTS.
+        Generate an MP3 using ElevenLabs TTS.
 
         Args:
             text: Text to convert to speech
-            voice: Voice to use (uses default if None)
+            voice: Voice ID to use (uses default if None)
             output_path: Where to save audio
 
         Returns:
             Path to generated audio file
         """
         voice = voice or self.voice
-
         logger.info(f"Generating audio: model={self.model}, voice={voice}")
 
-        try:
-            # Generate output path if not provided
-            if output_path is None:
-                output_path = f"output_{voice}.mp3"
+        # Read the whole stream before writing: a stored partial MP3 would later
+        # be loaded as finished audio.
+        audio = b"".join(
+            self.client.text_to_speech.convert(
+                voice_id=voice,
+                text=text,
+                model_id=self.model,
+                output_format="mp3_44100_128",
+            )
+        )
 
-            output_file = Path(output_path)
-            output_file.parent.mkdir(parents=True, exist_ok=True)
+        output_file = Path(output_path)
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        output_file.write_bytes(audio)
 
-            # Stream audio to file
-            with self.client.audio.speech.with_streaming_response.create(
-                model=self.model,
-                voice=voice,
-                input=text,
-                instructions="The text includes markdown and/or html formatting tags which should be treated as such.",
-            ) as response:
-                response.stream_to_file(str(output_file))
-
-            logger.info(f"Audio saved to: {output_file}")
-            return str(output_file)
-
-        except Exception as e:
-            logger.error(f"Error generating audio: {e}")
-            raise
+        logger.info(f"Audio saved to: {output_file}")
+        return str(output_file)

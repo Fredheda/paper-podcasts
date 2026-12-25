@@ -592,6 +592,29 @@ files = [
 ]
 
 [[package]]
+name = "elevenlabs"
+version = "2.82.0"
+description = ""
+optional = false
+python-versions = "<4.0,>=3.8"
+groups = ["main"]
+files = [
+    {file = "elevenlabs-2.82.0-py3-none-any.whl", hash = "sha256:cf7f1db5583147099634d267e1c1dc3fe2e69549e58dc449d4e20a6d3c594d50"},
+    {file = "elevenlabs-2.82.0.tar.gz", hash = "sha256:126f04e57632ef823a0240a24308797b46b51ac1d2bfce258c1fdd16f4c6905e"},
+]
+
+[package.dependencies]
+httpx = ">=0.21.2"
+pydantic = ">=1.9.2"
+pydantic-core = ">=2.18.2"
+requests = ">=2.20"
+typing_extensions = ">=4.0.0"
+websockets = ">=13.0"
+
+[package.extras]
+pyaudio = ["pyaudio (>=0.2.14)"]
+
+[[package]]
 name = "et-xmlfile"
 version = "2.0.0"
 description = "An implementation of lxml.xmlfile for the standard library"
@@ -2732,7 +2755,7 @@ version = "17.0.1"
 description = "An implementation of the WebSocket Protocol (RFC 6455 & 7692)"
 optional = false
 python-versions = ">=3.11"
-groups = ["backend"]
+groups = ["main", "backend"]
 files = [
     {file = "websockets-17.0.1-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:c38515cb54902f7e97d0239e81ef46c4444f9475f4807fb9bbdb789b4089abcf"},
     {file = "websockets-17.0.1-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:70d438268e49f1a4bd096b6b6f7010f3ab48b5db2574dbf7d8c864c46ce7a06a"},
@@ -2892,4 +2915,4 @@ requests = "*"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<3.14"
-content-hash = "21b34e2051f6bde6d41b4f714daa223fefe4f8290db7080d77640a416935fb76"
+content-hash = "47aed7463028f84dbc5a6734532d237b5542fd1ce3c45a71044a2a149bc8fafc"

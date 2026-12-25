@@ -32,6 +32,7 @@ az ad app credential list \
 | Item | Notes |
 |------|-------|
 | **OpenAI API key** | Lives only as the `openai-api-key` Container Apps secret. Rotate via `./infra/deploy.sh` (prompts for/sources it) or `az containerapp secret set`. |
+| **ElevenLabs API key** | Lives only as the `elevenlabs-api-key` Container Apps secret. Rotate the same way as the OpenAI key. |
 | **Entra B2B guest access** | Revoke anyone: Entra portal → Enterprise applications → `podcasts-easyauth` → Users and groups → remove. |
 
 ## Recurring (not an expiry, but a monthly clock)

@@ -27,7 +27,7 @@
 // in Bicep, so all of auth stays in scripts/setup-easyauth.sh (CLI), same
 // reasoning as copilot-kit-exp's main.bicep.
 //
-// Deploy with infra/deploy.sh (sources the repo-root .env for the OpenAI key).
+// Deploy with infra/deploy.sh (sources the repo-root .env for the API keys).
 
 @description('Region for all resources. Defaults to the resource group location.')
 param location string = resourceGroup().location
@@ -67,6 +67,9 @@ param imageTag string
 
 @secure()
 param openaiApiKey string
+
+@secure()
+param elevenlabsApiKey string
 
 // Built-in role definition IDs (constant across all tenants).
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
@@ -140,6 +143,7 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
       ]
       secrets: [
         { name: 'openai-api-key', value: openaiApiKey }
+        { name: 'elevenlabs-api-key', value: elevenlabsApiKey }
       ]
     }
     template: {
@@ -153,6 +157,7 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
           }
           env: [
             { name: 'OPENAI_API_KEY', secretRef: 'openai-api-key' }
+            { name: 'ELEVENLABS_API_KEY', secretRef: 'elevenlabs-api-key' }
             { name: 'STORAGE_BACKEND', value: 'azure' }
             { name: 'AZURE_STORAGE_ACCOUNT', value: storageAccountName }
             { name: 'AZURE_SQL_SERVER', value: '${sqlServerName}.database.windows.net' }

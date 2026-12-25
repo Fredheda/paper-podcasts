@@ -3,6 +3,7 @@
 import logging
 import re
 from datetime import datetime
+from html import unescape
 from pathlib import Path
 from typing import Optional
 
@@ -20,8 +21,12 @@ def clean_text_for_tts(text: str) -> str:
     Returns:
         Clean text suitable for text-to-speech
     """
-    # Remove HTML tags
+    # End headings, paragraphs and list items with a break, so they are not read
+    # as one sentence, then remove the remaining tags
+    text = re.sub(r"</(?:h[1-6]|p|li)>|<br\s*/?>", "\n\n", text, flags=re.IGNORECASE)
     text = re.sub(r"<[^>]+>", "", text)
+    # After the tags, so an escaped "<" in the text is not taken for one
+    text = unescape(text)
     # Remove markdown headers (# ## ### etc.)
     text = re.sub(r"^#{1,6}\s+", "", text, flags=re.MULTILINE)
     return text
@@ -60,12 +65,11 @@ class AudioService:
             AudioResult with audio path and metadata
 
         Example:
-            service = AudioService(provider=OpenAITTSProvider())
+            service = AudioService(provider=ElevenLabsTTSProvider(api_key=...))
             result = service.generate_audio(
                 text="This is a summary of the paper.",
                 output_dir="output/audio",
                 base_filename="paper_summary",
-                voice="alloy"
             )
             print(f"Audio saved to: {result.audio_path}")
         """
