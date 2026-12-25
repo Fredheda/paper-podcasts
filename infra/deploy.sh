@@ -2,7 +2,7 @@
 # Provision (or update) the Container Apps environment + both apps from
 # infra/main.bicep. Idempotent -- re-run to roll config changes.
 #
-# Sources the repo-root .env for the OpenAI key. Storage/SQL access is
+# Sources the repo-root .env for the API keys. Storage/SQL access is
 # passwordless (Entra ID via the identity Bicep creates) -- the storage
 # account and SQL server/database names are Bicep param defaults (already
 # match the existing fhstorageportfolio/fhdbplayground Playground resources),
@@ -23,12 +23,14 @@ source .env
 set +a
 
 [ -n "${OPENAI_API_KEY:-}" ] || { echo "ERROR: OPENAI_API_KEY is empty in .env" >&2; exit 1; }
+[ -n "${ELEVENLABS_API_KEY:-}" ] || { echo "ERROR: ELEVENLABS_API_KEY is empty in .env" >&2; exit 1; }
 
 echo "Deploying image tag $TAG to resource group $RG..."
 az deployment group create \
   --resource-group "$RG" \
   --template-file infra/main.bicep \
   --parameters imageTag="$TAG" openaiApiKey="$OPENAI_API_KEY" \
+  elevenlabsApiKey="$ELEVENLABS_API_KEY" \
   --query "properties.provisioningState" -o tsv
 
 FQDN=$(az containerapp show -n ca-podcasts-web -g "$RG" \

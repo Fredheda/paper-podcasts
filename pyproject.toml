@@ -11,6 +11,7 @@ dependencies = [
     "openai==2.13.0",
     "python-dotenv==1.2.2",
     "pydantic==2.12.5",
+    "elevenlabs==2.82.0",
 ]
 
 [tool.poetry]

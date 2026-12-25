@@ -101,6 +101,7 @@ def e2e_backend(data_dir: Path) -> Iterator[FastAPI]:
 def main() -> None:
     # Before the first backend import: security.py reads these at import time.
     os.environ["OPENAI_API_KEY"] = "e2e-not-a-key"
+    os.environ["ELEVENLABS_API_KEY"] = "e2e-not-a-key"
     os.environ["STORAGE_BACKEND"] = "local"
     os.environ["RATE_LIMIT_PER_MINUTE"] = "100000"
     for name in ("BACKEND_API_KEY", "FORCE_HTTPS", "TRUST_PROXY_HEADERS"):

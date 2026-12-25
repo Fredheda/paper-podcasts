@@ -25,7 +25,7 @@ flowchart LR
     P --> A["arXiv<br/>download"]
     P --> X["PDF to markdown<br/>(markitdown)"]
     P --> L["LLM summary<br/>(OpenAI)"]
-    P --> T["Text-to-speech<br/>(OpenAI)"]
+    P --> T["Text-to-speech<br/>(ElevenLabs)"]
     API --> S[("Artifacts + metadata<br/>local, or Blob Storage + Azure SQL")]
     P --> S
     API -->|"SSE stream"| C["Paper chat (LLM)"]
@@ -47,7 +47,8 @@ The browser only ever talks to the web server that serves the React app, which p
 
 - **Python 3.13, FastAPI, uvicorn**: API, job queue and chat streaming (server-sent events).
 - **python-statemachine**: the paper-processing state machine.
-- **OpenAI API**: paper summaries, paper chat and text-to-speech audio.
+- **OpenAI API**: paper summaries and paper chat.
+- **ElevenLabs API**: text-to-speech audio.
 - **markitdown**: PDF to markdown extraction.
 - **React, TypeScript, Vite, Tailwind CSS**: the web UI.
 - **SQLite and the local filesystem / Azure SQL and Blob Storage**: storage, chosen with `STORAGE_BACKEND`.

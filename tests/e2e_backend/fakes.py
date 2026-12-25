@@ -16,7 +16,7 @@ from src.models.download_result import DownloadResult
 from src.models.paper import Author, Paper
 from src.services.arxiv_service import ArxivService
 from src.services.llm_providers import ChatTurn, OpenAIProvider
-from src.services.tts_providers import OpenAITTSProvider
+from src.services.tts_providers import ElevenLabsTTSProvider
 
 from .media import make_mp3, make_pdf
 
@@ -157,14 +157,12 @@ def _stream_chat(recorder: Recorder) -> Callable[..., Iterator[str]]:
 
 def _generate_audio(recorder: Recorder) -> Callable[..., str]:
     def generate_audio(
-        self: OpenAITTSProvider,
+        self: ElevenLabsTTSProvider,
         text: str,
-        voice: Optional[str] = None,
-        output_path: Optional[str | Path] = None,
+        voice: Optional[str],
+        output_path: str | Path,
     ) -> str:
         recorder.record("tts", text=text)
-        if output_path is None:
-            raise ValueError("output_path is required")
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(make_mp3())
@@ -180,7 +178,7 @@ def install_fakes(recorder: Recorder) -> Callable[[], None]:
         (ArxivService, "download_paper", _download_paper(recorder)),
         (OpenAIProvider, "generate", _generate(recorder)),
         (OpenAIProvider, "stream_chat", _stream_chat(recorder)),
-        (OpenAITTSProvider, "generate_audio", _generate_audio(recorder)),
+        (ElevenLabsTTSProvider, "generate_audio", _generate_audio(recorder)),
     ]
     originals = [(cls, name, getattr(cls, name)) for cls, name, _ in targets]
     for cls, name, fake in targets:
