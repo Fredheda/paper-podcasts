@@ -23,10 +23,10 @@ One app (`backend/` FastAPI + `frontend/` React/Vite) wraps the shared pipeline 
 poetry install --with backend,dev && (cd frontend && npm install)
 poetry run honcho start                       # backend :8000 + frontend :5173 (use localhost, not 127.0.0.1)
 poetry run pytest -v                          # offline
-poetry run python -m tests.e2e_backend.launcher   # real app on :8100, arXiv/Claude/OpenAI faked, temp storage (browser suite backend)
+poetry run python -m tests.e2e_backend.launcher   # real app on :8100, arXiv/Claude/ElevenLabs faked, temp storage (browser suite backend)
 poetry run ruff check . && poetry run ruff format --check . && poetry run pyright
 cd frontend && npm test && npm run lint && npm run build
-cd frontend && npm run e2e:install && npm run e2e   # browser suite: real server.js + backend, scripted arXiv/Claude/OpenAI
+cd frontend && npm run e2e:install && npm run e2e   # browser suite: real server.js + backend, scripted arXiv/Claude/ElevenLabs
 ```
 
 Tests: unit tests for logic, offline integration tests at the factory seams (`backend/app/state.py`), one e2e per user-visible flow.
@@ -44,11 +44,11 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs labelled `dependencies` f
 
 Security (`.github/workflows/security.yml`, each job commented) runs on pull requests, weekly and on demand (`gh workflow run security.yml --ref main`), never on a merge to `main`. Required on `main` (ruleset id 11380504, file `.github/rulesets/main-protect.json`): `backend`, `frontend`, `frontend-build`, `gitleaks`, `workflow-lint`, `bandit`. Rename no job without changing the file and the ruleset: a missing required check blocks every merge. Apply a ruleset change only on the owner's yes (a repo setting): `gh api -X PUT repos/Fredheda/paper-podcasts/rulesets/11380504 --input .github/rulesets/main-protect.json`. `gitleaks`, `workflow-lint` and `bandit` block. `pip-audit` and `npm-audit` are advisory on PRs and fail the weekly run. `codeql` reports to the Security tab. Locally: `gitleaks git . --redact`, `actionlint`, `pipx run bandit==1.9.4 -r src backend scripts -lll`, `pipx run pip-audit==2.10.1 --path "$(poetry run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" --ignore-vuln PYSEC-2026-2275` after `poetry install --with backend,dev` (audits the installed environment; CI audits the exported lock; dated ignore, see `deployment/expirations.md`), `cd frontend && npm audit --audit-level=high`.
 
-Env vars: `ANTHROPIC_API_KEY` (required, paper summaries and chat) and `OPENAI_API_KEY` (required, text-to-speech); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `BACKEND_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `FORCE_HTTPS`, `TRUST_PROXY_HEADERS`. Defaults in `docs/development.md`.
+Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `BACKEND_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `FORCE_HTTPS`, `TRUST_PROXY_HEADERS`. Defaults in `docs/development.md`. Anthropic (summaries and chat) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure (`deployment/infra.md`).
 
 ## Pipeline
 
-`PaperPipeline` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `LLMService`, `AudioService`. LLM and TTS go through `LLMProvider` / `TTSProvider` abstract classes (implementations: `ClaudeProvider` for summaries, `OpenAITTSProvider` for audio); paper chat does not use them (see "Paper chat"). To add a provider: subclass in `src/services/llm_providers.py` or `tts_providers.py`, implement `generate()` / `generate_audio()`, and wire it in `backend/app/state.py`.
+`PaperPipeline` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `LLMService`, `AudioService`. LLM and TTS go through `LLMProvider` / `TTSProvider` abstract classes (one implementation each: Claude and ElevenLabs); paper chat does not use them (see "Paper chat"). To add a provider: subclass in `src/services/llm_providers.py` or `tts_providers.py`, implement `generate()` / `generate_audio()`, and wire it in `backend/app/state.py`.
 
 The status state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes `new → downloading → downloaded → extracting → extracted → summarizing → summarized → generating_audio → audio_generated → completed`, and any stage can go to `failed`. When changing the pipeline:
 
@@ -78,6 +78,6 @@ The status state machine (`python-statemachine`, `src/pipeline/paper_workflow.py
 - No CORS middleware, on purpose: the browser only talks to its own origin, and `frontend/server.js` (prod) or `server.proxy` in `frontend/vite.config.ts` (dev) proxies `/api` and `/health`. Prod backend has internal ingress only.
 - `frontend/server.js` listens on `127.0.0.1` unless `HOST` is set; `frontend/Dockerfile` sets `HOST=0.0.0.0` so the container is reachable. Every local server binds loopback only.
 - Chat errors: the stream's `error` event carries only `GENERIC_CHAT_ERROR` (`backend/app/safe_errors.py`); the real error is logged through `redact(describe(exc))`, without a traceback. Never put `str(exc)` or a raw event in a response.
-- Prompts in `prompts/` use `.format()` placeholders (`summarize_paper.txt`: `{paper_content}`, `{title}`, `{authors}`, `{published}`). The summary prompt asks for HTML, which `frontend/src/App.tsx` renders.
+- Prompts in `prompts/` use `.format()` placeholders (`summarize_paper.txt`: `{paper_content}`, `{title}`, `{authors}`, `{published}`). The summary prompt asks for HTML, which `frontend/src/components/RichSummaryBlock.tsx` sanitises (`frontend/src/lib/summaryHtml.ts`) and renders.
 - Frontend polling pauses after `IDLE_PAUSE_MS` (60s) with no active job so the container apps can scale to zero. Do not remove it.
 - Deploy: production changes only when the owner presses the **Deploy** workflow (main only, builds the chosen SHA's images if missing, rollback = an older SHA; see `deployment/github.md`). Every run waits in GitHub for the owner's approval (`production` requires the owner as reviewer). `scripts/ship.sh` is the laptop fallback and refuses a dirty tree on purpose. The deploy scripts have offline tests in `tests/deploy_scripts/` (a fake `az`). First request after idle is slow, and the shared serverless SQL DB can return transient 500s after a pause. Both explained in `deployment/local.md` and `deployment/operations.md`.

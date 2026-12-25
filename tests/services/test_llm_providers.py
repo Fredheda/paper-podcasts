@@ -10,9 +10,9 @@ from src.services.llm_providers import ClaudeProvider
 
 def _claude_reply(stop_reason: str, *blocks: SimpleNamespace):
     """A ClaudeProvider whose client returns one scripted final message."""
-    provider = ClaudeProvider(api_key="sk-ant-test")
-    provider.client = MagicMock()
-    stream = provider.client.beta.messages.stream.return_value.__enter__.return_value
+    client = MagicMock()
+    provider = ClaudeProvider(client=client)
+    stream = client.beta.messages.stream.return_value.__enter__.return_value
     stream.get_final_message.return_value = SimpleNamespace(
         stop_reason=stop_reason, content=list(blocks), model=provider.model
     )

@@ -3,7 +3,7 @@
 # Usage: ./scripts/redeploy.sh [git-sha]   (defaults to current HEAD). The SHA
 # must be the full 40-character commit hash.
 #
-# Image-only: no Bicep re-run, no API-key prompt, so secrets and storage
+# Image-only: no Bicep re-run, no API keys needed, so secrets and storage
 # access stay as `infra/deploy.sh` set them. Use after build-push.sh to promote
 # built images. SHA tags (not `latest`) so every deploy creates a distinct
 # revision; rollback is `./scripts/redeploy.sh <old-sha>`.

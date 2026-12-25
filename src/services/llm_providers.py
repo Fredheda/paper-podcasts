@@ -31,9 +31,9 @@ class LLMProvider(ABC):
 class ClaudeProvider(LLMProvider):
     """Claude provider for one-shot generation (paper summaries)."""
 
-    def __init__(self, api_key: str, model: str = "claude-opus-5-6"):
+    def __init__(self, client: Anthropic, model: str = "claude-opus-5-6"):
         self.model = model
-        self.client = Anthropic(api_key=api_key)
+        self.client = client
         logger.info(f"Initialized Claude provider with model: {self.model}")
 
     def generate(self, prompt: str, max_tokens: int) -> str:

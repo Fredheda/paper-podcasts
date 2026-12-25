@@ -12,10 +12,10 @@ import os
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from anthropic import Anthropic
 from fastapi import HTTPException
 
 from src.pipeline.paper_pipeline import PaperPipeline
+from src.services.anthropic_client import build_anthropic_client
 from src.services.artifact_store import ArtifactStore
 from src.services.arxiv_service import ArxivService
 from src.services.audio_service import AudioService
@@ -29,7 +29,7 @@ from src.services.paper_chat_agent import PaperChatAgent
 from src.services.pdf_service import PdfService
 from src.services.processing_manager import ProcessingManager
 from src.services.sqlite_metadata_service import SqliteMetadataService
-from src.services.tts_providers import OpenAITTSProvider
+from src.services.tts_providers import ElevenLabsTTSProvider
 
 from .config import (
     AGENT_LOCK_FILE,
@@ -78,21 +78,19 @@ def require_storage() -> tuple[MetadataStore, ArtifactStore]:
 @asynccontextmanager
 async def lifespan(_: object):
     """Build all shared services once on startup and tear down on shutdown."""
-    anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
-    openai_api_key = os.getenv("OPENAI_API_KEY")
+    elevenlabs_api_key = os.getenv("ELEVENLABS_API_KEY")
 
     # Fail startup early if a required secret is missing.
-    if not anthropic_api_key:
-        raise RuntimeError("Missing API key. Set ANTHROPIC_API_KEY.")
-    if not openai_api_key:
-        raise RuntimeError("Missing API key. Set OPENAI_API_KEY.")
+    if not elevenlabs_api_key:
+        raise RuntimeError("Missing API key. Set ELEVENLABS_API_KEY.")
 
+    anthropic_client = build_anthropic_client()
     arxiv_service = ArxivService()
     pdf_service = PdfService()
     llm_service = LLMService(
-        provider=ClaudeProvider(api_key=anthropic_api_key), prompts_dir=str(PROMPTS_DIR)
+        provider=ClaudeProvider(client=anthropic_client), prompts_dir=str(PROMPTS_DIR)
     )
-    tts_provider = OpenAITTSProvider(api_key=openai_api_key)
+    tts_provider = ElevenLabsTTSProvider(api_key=elevenlabs_api_key)
     audio_service = AudioService(provider=tts_provider)
 
     blob_service: ArtifactStore
@@ -106,9 +104,7 @@ async def lifespan(_: object):
         blob_service = LocalFileStorageService(root_dir=DATA_DIR / "papers")
         metadata_service = SqliteMetadataService(db_path=DATA_DIR / "podcasts.db")
 
-    chat_agent = PaperChatAgent.from_lock_file(
-        Anthropic(api_key=anthropic_api_key), AGENT_LOCK_FILE
-    )
+    chat_agent = PaperChatAgent.from_lock_file(anthropic_client, AGENT_LOCK_FILE)
     if chat_agent is None:
         logger.warning("Paper chat is off: %s has no chat agent", AGENT_LOCK_FILE.name)
 

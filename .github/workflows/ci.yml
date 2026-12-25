@@ -103,8 +103,8 @@ jobs:
       - run: npm run build
 
   # Heavy: the real production frontend (server.js + dist) against the real
-  # backend with scripted arXiv, Claude and OpenAI (tests/e2e_backend). No key, no
-  # network beyond localhost. Skipped on drafts, like frontend-build.
+  # backend with scripted arXiv, Claude and ElevenLabs (tests/e2e_backend).
+  # No key, no network beyond localhost. Skipped on drafts, like frontend-build.
   e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true' && github.event.pull_request.draft == false
