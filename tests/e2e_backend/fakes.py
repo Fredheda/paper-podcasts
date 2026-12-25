@@ -7,15 +7,24 @@ keywords in its input, so a browser test needs no per-test wiring.
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any, List, Optional
 
+from anthropic import Anthropic
+
 from src.models.download_result import DownloadResult
 from src.models.paper import Author, Paper
 from src.services.arxiv_service import ArxivService
-from src.services.llm_providers import ChatTurn, ClaudeProvider, OpenAIProvider
+from src.services.llm_providers import ClaudeProvider
+from src.services.paper_chat_agent import (
+    ChatPaper,
+    ChatTurn,
+    PaperChatAgent,
+    SessionStarted,
+)
 from src.services.tts_providers import OpenAITTSProvider
 
 from .media import make_mp3, make_pdf
@@ -27,6 +36,7 @@ SUMMARY_HTML = (
     "<script>window.__summary_script_ran = true</script>"
 )
 CHAT_CHUNKS = ("First chunk. ", "Second chunk. ", "Third chunk.")
+CHAT_SESSION_ID = "sesn_e2e"
 GATE_TIMEOUT_SECONDS = 30.0
 
 
@@ -126,28 +136,38 @@ def _generate(recorder: Recorder) -> Callable[..., str]:
     return generate
 
 
-def _stream_chat(recorder: Recorder) -> Callable[..., Iterator[str]]:
-    def stream_chat(
-        self: OpenAIProvider,
-        messages: List[ChatTurn],
-        system: Optional[str] = None,
-        max_tokens: int = 2048,
-        temperature: float = 0.7,
-    ) -> Iterator[str]:
-        recorder.record("chat", system=system, messages=[dict(m) for m in messages])
-        question = messages[-1]["content"] if messages else ""
+def _chat_agent_from_lock_file(client: Anthropic, lock_file: Path) -> PaperChatAgent:
+    return PaperChatAgent(client, agent_id="agent_e2e", environment_id="env_e2e")
+
+
+def _stream_answer(recorder: Recorder) -> Callable[..., Iterator[SessionStarted | str]]:
+    def stream_answer(
+        self: PaperChatAgent,
+        papers: Sequence[ChatPaper],
+        messages: Sequence[ChatTurn],
+        session_id: Optional[str] = None,
+    ) -> Iterator[SessionStarted | str]:
+        recorder.record(
+            "chat",
+            papers=[asdict(paper) for paper in papers],
+            messages=[dict(m) for m in messages],
+            session_id=session_id,
+        )
+        question = messages[-1]["content"]
+        if session_id is None:
+            yield SessionStarted(CHAT_SESSION_ID)
         yield CHAT_CHUNKS[0]
         if "slow" in question:
             recorder.gate.wait(timeout=GATE_TIMEOUT_SECONDS)
         if "boom" in question:
             raise RuntimeError(
-                "scripted stream failure: key sk-proj-PLANTEDKEY1234 "
+                "scripted stream failure: key sk-ant-PLANTEDKEY1234 "
                 "at https://planted.invalid/v1/chat"
             )
         yield CHAT_CHUNKS[1]
         yield CHAT_CHUNKS[2]
 
-    return stream_chat
+    return stream_answer
 
 
 def _generate_audio(recorder: Recorder) -> Callable[..., str]:
@@ -169,15 +189,16 @@ def _generate_audio(recorder: Recorder) -> Callable[..., str]:
 
 
 def install_fakes(recorder: Recorder) -> Callable[[], None]:
-    """Patch the five methods in place; return a function that undoes it."""
-    targets: list[tuple[type, str, Callable[..., Any]]] = [
+    """Patch the methods in place; return a function that undoes it."""
+    targets: list[tuple[type, str, Any]] = [
         (ArxivService, "search_by_topic", _search_by_topic(recorder)),
         (ArxivService, "download_paper", _download_paper(recorder)),
         (ClaudeProvider, "generate", _generate(recorder)),
-        (OpenAIProvider, "stream_chat", _stream_chat(recorder)),
+        (PaperChatAgent, "from_lock_file", staticmethod(_chat_agent_from_lock_file)),
+        (PaperChatAgent, "stream_answer", _stream_answer(recorder)),
         (OpenAITTSProvider, "generate_audio", _generate_audio(recorder)),
     ]
-    originals = [(cls, name, getattr(cls, name)) for cls, name, _ in targets]
+    originals = [(cls, name, vars(cls)[name]) for cls, name, _ in targets]
     for cls, name, fake in targets:
         setattr(cls, name, fake)
 

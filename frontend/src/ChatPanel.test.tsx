@@ -16,7 +16,7 @@ beforeEach(() => {
 describe('ChatPanel', () => {
   it('starts a new chat with the New button', async () => {
     const user = userEvent.setup();
-    vi.mocked(streamChat).mockImplementation(async (_ids, _messages, handlers) => {
+    vi.mocked(streamChat).mockImplementation(async (_ids, _messages, _sessionId, handlers) => {
       handlers.onToken('An answer');
       handlers.onDone();
     });

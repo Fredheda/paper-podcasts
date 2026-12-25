@@ -1,4 +1,4 @@
-"""Chat route: stream LLM answers grounded in selected library papers."""
+"""Chat route: stream agent answers grounded in selected library papers."""
 
 from __future__ import annotations
 
@@ -10,10 +10,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from src.models.api_schemas import ChatStreamRequest
-from src.services.llm_providers import ChatTurn
+from src.services.paper_chat_agent import ChatPaper, ChatTurn, SessionStarted
 
 from ..arxiv_ids import normalize_arxiv_id
-from ..config import PROMPTS_DIR
 from ..safe_errors import GENERIC_CHAT_ERROR, describe, redact
 from ..state import require_storage, state
 
@@ -22,8 +21,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 
-def _load_extract(arxiv_id: str) -> tuple[str, str]:
-    """Return (title, extracted markdown) for a paper; raises 404 if missing."""
+def _load_paper(arxiv_id: str) -> ChatPaper:
+    """Load a paper's title and extracted markdown; raises 404 if missing."""
     normalized = normalize_arxiv_id(arxiv_id)
     metadata_service, blob_service = require_storage()
     metadata = metadata_service.get_paper(normalized)
@@ -36,18 +35,7 @@ def _load_extract(arxiv_id: str) -> tuple[str, str]:
         raise HTTPException(status_code=404, detail=f"No extracted text for {arxiv_id}")
 
     text = blob_service.download(extract_path).decode("utf-8")
-    return str(metadata["title"]), text
-
-
-def _build_system_prompt(arxiv_ids: list[str]) -> str:
-    template_path = PROMPTS_DIR / "chat_system.txt"
-    template = template_path.read_text(encoding="utf-8")
-
-    blocks: list[str] = []
-    for aid in arxiv_ids:
-        title, text = _load_extract(aid)
-        blocks.append(f"=== Paper: {title} ({aid}) ===\n{text}")
-    return template.format(papers_block="\n\n".join(blocks))
+    return ChatPaper(arxiv_id=normalized, title=str(metadata["title"]), text=text)
 
 
 def _sse(event: str, data: dict) -> str:
@@ -56,25 +44,22 @@ def _sse(event: str, data: dict) -> str:
 
 @router.post("/stream")
 def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
-    if state.llm_provider is None:
-        raise HTTPException(status_code=503, detail="LLM provider not initialized")
+    chat_agent = state.chat_agent
+    if chat_agent is None:
+        raise HTTPException(status_code=503, detail="Chat is not configured")
 
-    system_prompt = _build_system_prompt(payload.arxiv_ids)
+    papers = [_load_paper(arxiv_id) for arxiv_id in payload.arxiv_ids]
     messages: list[ChatTurn] = [
         {"role": m.role, "content": m.content} for m in payload.messages
     ]
-    provider = state.llm_provider
 
     def event_stream() -> Iterator[str]:
         try:
-            for chunk in provider.stream_chat(
-                messages=messages,
-                system=system_prompt,
-                max_tokens=2048,
-                temperature=0.5,
-            ):
-                if chunk:
-                    yield _sse("token", {"text": chunk})
+            for item in chat_agent.stream_answer(papers, messages, payload.session_id):
+                if isinstance(item, SessionStarted):
+                    yield _sse("session", {"session_id": item.session_id})
+                elif item:
+                    yield _sse("token", {"text": item})
             yield _sse("done", {})
         except Exception as exc:
             logger.error("Chat stream failed: %s", redact(describe(exc)))

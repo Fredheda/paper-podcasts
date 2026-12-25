@@ -6,7 +6,7 @@ How to run Paper Podcasts locally, run the checks, and make a change.
 
 - Python 3.13 (pinned by `.python-version`), managed with Poetry (`pyproject.toml` and `poetry.lock`). There is no `requirements.txt`.
 - Node 24 (what `frontend/Dockerfile` and CI use)
-- An Anthropic API key (Claude writes the paper summaries) and an OpenAI API key (paper chat and text-to-speech).
+- An Anthropic API key (paper summaries and chat) and an OpenAI API key (text-to-speech). Chat also needs the agent in `claude-lock.json`, and the Anthropic key must belong to the workspace that holds it: see [infra.md](../deployment/infra.md#paper-chat-agent). Without it, only chat is off.
 
 ## Environment variables
 
@@ -60,13 +60,13 @@ There is no CORS middleware, because the browser never talks to the backend dire
 poetry run python -m tests.e2e_backend.launcher   # 127.0.0.1:8100
 ```
 
-Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary call, the OpenAI chat calls, and OpenAI text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__requests`, `POST /__gate/release`; they exist only on this app, never on `backend.app.main:app`. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
+Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary and chat calls, and OpenAI text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__requests`, `POST /__gate/release`; they exist only on this app, never on `backend.app.main:app`. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
 
 ## Browser tests
 
 ```bash
 cd frontend && npm run e2e:install   # once: Chromium
-cd frontend && npm run e2e           # builds the bundle, starts the backend (:8100) and server.js (:3100), runs 6 tests
+cd frontend && npm run e2e           # builds the bundle, starts the backend (:8100) and server.js (:3100), runs 7 tests
 ```
 
 Playwright (`frontend/playwright.config.ts`) drives the production bundle through `server.js` against the scripted backend. Locators live in `frontend/e2e/selectors.ts`; specs never call `.locator()`. Ports: `E2E_BACKEND_PORT`, `E2E_WEB_PORT`. Both servers bind 127.0.0.1; `server.js` does so by default. After a failure, open `frontend/playwright-report/index.html` (CI uploads it as an artifact). If a server does not start, run `DEBUG=pw:webserver npm run e2e`.

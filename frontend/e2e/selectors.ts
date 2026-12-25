@@ -43,6 +43,7 @@ export const addToChat = (item: Locator): Locator =>
 // Chat panel
 export const openChat = (page: Page): Locator => page.getByRole('button', { name: 'Open chat' });
 export const chatInput = (page: Page): Locator => page.getByPlaceholder('Ask a question…');
+export const chatNew = (page: Page): Locator => page.getByRole('button', { name: 'New', exact: true });
 export const chatSend = (page: Page): Locator => page.getByRole('button', { name: 'Send' });
 export const chatAnswer = (page: Page, value: string): Locator =>
   page.locator('.chat-markdown').getByText(value);

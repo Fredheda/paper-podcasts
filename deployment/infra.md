@@ -22,3 +22,16 @@ Only users assigned to the app can sign in. To grant access, see [operations.md]
 ## Design
 
 The full design is in the workspace-level spec `docs/paper-podcasts/specs/2026-08-15-paper-podcasts-deployment.md` and plan `docs/paper-podcasts/plans/2026-08-15-paper-podcasts-deployment.md`.
+
+## Paper chat agent
+
+Paper chat runs on Claude Managed Agents. Two files define it: `agents/paper-chat.md` (model and system prompt) and `environments/paper-chat.yaml`. Create or change them from the repo root with the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) (2.18.0 or later), signed in to the workspace that `ANTHROPIC_API_KEY` belongs to:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY
+ant apply agents/paper-chat.md environments/paper-chat.yaml   # shows the plan, then asks
+```
+
+Commit the `claude-lock.json` it writes: it holds the two IDs (not secrets), and the backend reads them from the image. After the first run, press **Deploy** to turn chat on. A later change to a file needs only `ant apply`: new conversations use the new version.
+
+Anthropic keeps each conversation (questions, answers and the attached paper text) until its session is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**.

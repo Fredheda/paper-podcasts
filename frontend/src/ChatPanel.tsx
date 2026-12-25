@@ -23,6 +23,7 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const sessionRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -81,7 +82,11 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
     await streamChat(
       selectedPapers.map((p) => p.arxiv_id),
       [...messages, userMessage],
+      sessionRef.current,
       {
+        onSession: (sessionId) => {
+          sessionRef.current = sessionId;
+        },
         onToken: (text) => {
           setMessages((prev) => {
             const copy = prev.slice();
@@ -96,6 +101,7 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
           setStreaming(false);
         },
         onError: (message) => {
+          sessionRef.current = null;
           setError(message);
           setStreaming(false);
           setMessages((prev) => {
@@ -114,6 +120,7 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
 
   function handleClearChat(): void {
     abortRef.current?.abort();
+    sessionRef.current = null;
     setMessages([]);
     setError(null);
     setStreaming(false);

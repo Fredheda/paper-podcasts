@@ -83,6 +83,7 @@ export async function checkHealth(): Promise<void> {
 }
 
 export type ChatStreamHandlers = {
+  onSession: (sessionId: string) => void;
   onToken: (text: string) => void;
   onDone: () => void;
   onError: (message: string) => void;
@@ -92,12 +93,13 @@ export type ChatStreamHandlers = {
 export async function streamChat(
   arxivIds: string[],
   messages: ChatMessage[],
+  sessionId: string | null,
   handlers: ChatStreamHandlers
 ): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-    body: JSON.stringify({ arxiv_ids: arxivIds, messages }),
+    body: JSON.stringify({ arxiv_ids: arxivIds, messages, session_id: sessionId }),
     signal: handlers.signal
   });
 
@@ -131,7 +133,8 @@ export async function streamChat(
 
         try {
           const parsed = JSON.parse(data);
-          if (event === 'token') handlers.onToken(parsed.text ?? '');
+          if (event === 'session') handlers.onSession(parsed.session_id);
+          else if (event === 'token') handlers.onToken(parsed.text ?? '');
           else if (event === 'done') {
             handlers.onDone();
             return;

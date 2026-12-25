@@ -44,17 +44,24 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs labelled `dependencies` f
 
 Security (`.github/workflows/security.yml`, each job commented) runs on pull requests, weekly and on demand (`gh workflow run security.yml --ref main`), never on a merge to `main`. Required on `main` (ruleset id 11380504, file `.github/rulesets/main-protect.json`): `backend`, `frontend`, `frontend-build`, `gitleaks`, `workflow-lint`, `bandit`. Rename no job without changing the file and the ruleset: a missing required check blocks every merge. Apply a ruleset change only on the owner's yes (a repo setting): `gh api -X PUT repos/Fredheda/paper-podcasts/rulesets/11380504 --input .github/rulesets/main-protect.json`. `gitleaks`, `workflow-lint` and `bandit` block. `pip-audit` and `npm-audit` are advisory on PRs and fail the weekly run. `codeql` reports to the Security tab. Locally: `gitleaks git . --redact`, `actionlint`, `pipx run bandit==1.9.4 -r src backend scripts -lll`, `pipx run pip-audit==2.10.1 --path "$(poetry run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" --ignore-vuln PYSEC-2026-2275` after `poetry install --with backend,dev` (audits the installed environment; CI audits the exported lock; dated ignore, see `deployment/expirations.md`), `cd frontend && npm audit --audit-level=high`.
 
-Env vars: `ANTHROPIC_API_KEY` (required, paper summaries) and `OPENAI_API_KEY` (required, paper chat and text-to-speech); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `BACKEND_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `FORCE_HTTPS`, `TRUST_PROXY_HEADERS`. Defaults in `docs/development.md`.
+Env vars: `ANTHROPIC_API_KEY` (required, paper summaries and chat) and `OPENAI_API_KEY` (required, text-to-speech); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `BACKEND_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `FORCE_HTTPS`, `TRUST_PROXY_HEADERS`. Defaults in `docs/development.md`.
 
 ## Pipeline
 
-`PaperPipeline` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `LLMService`, `AudioService`. LLM and TTS go through `LLMProvider` / `TTSProvider` abstract classes (implementations: `ClaudeProvider` for summaries, `OpenAITTSProvider` for audio); paper chat calls `OpenAIProvider.stream_chat()` directly. To add a provider: subclass in `src/services/llm_providers.py` or `tts_providers.py`, implement `generate()` / `generate_audio()`, and wire it in `backend/app/state.py`.
+`PaperPipeline` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `LLMService`, `AudioService`. LLM and TTS go through `LLMProvider` / `TTSProvider` abstract classes (implementations: `ClaudeProvider` for summaries, `OpenAITTSProvider` for audio); paper chat does not use them (see "Paper chat"). To add a provider: subclass in `src/services/llm_providers.py` or `tts_providers.py`, implement `generate()` / `generate_audio()`, and wire it in `backend/app/state.py`.
 
 The status state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes `new → downloading → downloaded → extracting → extracted → summarizing → summarized → generating_audio → audio_generated → completed`, and any stage can go to `failed`. When changing the pipeline:
 
 - Move `paper.status` only through workflow transitions (e.g. `workflow.complete_download()`), and check `workflow.can_<action>()` first.
 - Call `_save_paper_state(paper)` after each stage.
 - Stages load earlier results lazily, so partial runs (audio only) and resuming from a stable state work.
+
+## Paper chat
+
+`PaperChatAgent` (`src/services/paper_chat_agent.py`) runs on Claude Managed Agents. The agent (`agents/paper-chat.md`: model and system prompt) and its environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json`; without it, chat answers 503 and everything else works. A change to either file takes effect only after `ant apply` (`deployment/infra.md`).
+
+- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent, has the same papers and is idle. Otherwise it starts a new one with the papers and the earlier messages.
+- The agent has no tools on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
 
 ## Storage
 

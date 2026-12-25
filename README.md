@@ -28,7 +28,7 @@ flowchart LR
     P --> T["Text-to-speech<br/>(OpenAI)"]
     API --> S[("Artifacts + metadata<br/>local, or Blob Storage + Azure SQL")]
     P --> S
-    API -->|"SSE stream"| C["Paper chat (LLM)"]
+    API -->|"SSE stream"| C["Paper chat<br/>(Claude Managed Agents)"]
 ```
 
 A shared pipeline in `src/` takes each paper through four stages. A state machine
@@ -47,8 +47,8 @@ The browser only ever talks to the web server that serves the React app, which p
 
 - **Python 3.13, FastAPI, uvicorn**: API, job queue and chat streaming (server-sent events).
 - **python-statemachine**: the paper-processing state machine.
-- **Claude API**: paper summaries.
-- **OpenAI API**: paper chat and text-to-speech audio.
+- **Claude API**: paper summaries, and paper chat on Claude Managed Agents.
+- **OpenAI API**: text-to-speech audio.
 - **markitdown**: PDF to markdown extraction.
 - **React, TypeScript, Vite, Tailwind CSS**: the web UI.
 - **SQLite and the local filesystem / Azure SQL and Blob Storage**: storage, chosen with `STORAGE_BACKEND`.
@@ -60,6 +60,7 @@ The browser only ever talks to the web server that serves the React app, which p
 - `src/`: shared domain models, services and pipeline
 - `backend/`: FastAPI API server
 - `frontend/`: React UI
+- `agents/`, `environments/`: the paper chat agent, applied with `ant apply`
 - `prompts/`: LLM prompt templates
 - `infra/`, `scripts/`: Azure infrastructure and deploy scripts
 

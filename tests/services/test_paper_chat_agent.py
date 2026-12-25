@@ -1,0 +1,161 @@
+"""Tests for the paper chat agent: the real SDK client over a scripted API."""
+
+import json
+from typing import Any
+
+import httpx2
+import pytest
+from anthropic import Anthropic
+
+from src.services.paper_chat_agent import (
+    ChatPaper,
+    ChatTurn,
+    PaperChatAgent,
+    SessionStarted,
+)
+
+NOW = "2026-12-25T00:00:00Z"
+PAPERS = [ChatPaper("2501.00001", "Paper One", "Body of paper one.")]
+FIRST: list[ChatTurn] = [{"role": "user", "content": "What is it about?"}]
+FOLLOW_UP: list[ChatTurn] = [
+    *FIRST,
+    {"role": "assistant", "content": "Testing."},
+    {"role": "user", "content": "Why?"},
+]
+
+
+def _idle(reason: str) -> dict[str, Any]:
+    return {
+        "type": "session.status_idle",
+        "id": "sevt_idle",
+        "processed_at": NOW,
+        "stop_reason": {"type": reason},
+    }
+
+
+def _delta(text: str) -> dict[str, Any]:
+    return {
+        "type": "event_delta",
+        "event_id": "sevt_msg",
+        "delta": {
+            "type": "content_delta",
+            "index": 0,
+            "content": {"type": "text", "text": text},
+        },
+    }
+
+
+def _message(text: str) -> dict[str, Any]:
+    return {
+        "type": "agent.message",
+        "id": "sevt_msg",
+        "processed_at": NOW,
+        "content": [{"type": "text", "text": text}],
+    }
+
+
+ANSWER = [_delta("Hel"), _delta("lo"), _message("Hello there"), _idle("end_turn")]
+
+
+class _ScriptedApi:
+    def __init__(
+        self, events: list[dict[str, Any]], session: dict[str, Any] | None = None
+    ) -> None:
+        self.events = events
+        self.session = {
+            "id": "sesn_old",
+            "status": "idle",
+            "archived_at": None,
+            "agent": {"id": "agent_1"},
+            "metadata": {"papers": "2501.00001"},
+            **(session or {}),
+        }
+        self.created: list[dict[str, Any]] = []
+        self.sent: list[tuple[str, list[dict[str, Any]]]] = []
+        self.calls: list[str] = []
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        path = request.url.path
+        if path.endswith("/events/stream"):
+            self.calls.append("stream")
+            body = "".join(
+                f"event: {event['type']}\ndata: {json.dumps(event)}\n\n"
+                for event in self.events
+            )
+            return httpx2.Response(
+                200, text=body, headers={"content-type": "text/event-stream"}
+            )
+        if path.endswith("/events"):
+            self.calls.append("send")
+            event = json.loads(request.content)["events"][0]
+            self.sent.append((path.split("/")[3], event["content"]))
+            return httpx2.Response(200, json={"data": []})
+        if request.method == "POST":
+            self.created.append(json.loads(request.content))
+            return httpx2.Response(200, json={**self.session, "id": "sesn_new"})
+        return httpx2.Response(200, json=self.session)
+
+
+def _agent(api: _ScriptedApi) -> PaperChatAgent:
+    client = Anthropic(
+        api_key="test",
+        http_client=httpx2.Client(transport=httpx2.MockTransport(api)),
+    )
+    return PaperChatAgent(client, agent_id="agent_1", environment_id="env_1")
+
+
+def test_first_question_sends_the_papers_and_streams_the_whole_answer():
+    api = _ScriptedApi(ANSWER)
+
+    items = list(_agent(api).stream_answer(PAPERS, FIRST))
+
+    assert items[0] == SessionStarted("sesn_new")
+    # The deltas stopped early; the rest comes from the complete message.
+    assert items[1:] == ["Hel", "lo", " there"]
+    assert api.calls == ["stream", "send"]
+    session_id, content = api.sent[0]
+    assert session_id == "sesn_new"
+    assert content[0]["source"]["data"] == "Body of paper one."
+    assert content[1] == {"type": "text", "text": "What is it about?"}
+
+
+def test_follow_up_sends_only_the_question_to_the_same_session():
+    api = _ScriptedApi(ANSWER)
+
+    items = list(_agent(api).stream_answer(PAPERS, FOLLOW_UP, "sesn_old"))
+
+    assert "".join(str(item) for item in items) == "Hello there"
+    assert api.created == []
+    assert api.sent == [("sesn_old", [{"type": "text", "text": "Why?"}])]
+
+
+@pytest.mark.parametrize(
+    "session",
+    [
+        {"agent": {"id": "agent_of_something_else"}},
+        {"metadata": {"papers": "2501.00002"}},
+        {"status": "running"},
+    ],
+    ids=["other-agent", "other-papers", "still-answering"],
+)
+def test_a_session_that_does_not_fit_is_replaced_with_the_history(session):
+    api = _ScriptedApi(ANSWER, session)
+
+    items = list(_agent(api).stream_answer(PAPERS, FOLLOW_UP, "sesn_old"))
+
+    assert items[0] == SessionStarted("sesn_new")
+    session_id, content = api.sent[0]
+    assert session_id == "sesn_new"
+    assert content[0]["type"] == "document"
+    assert "assistant: Testing." in content[1]["text"]
+    assert content[1]["text"].endswith("Why?")
+
+
+@pytest.mark.parametrize(
+    "events",
+    [[_delta("Hel")], [_idle("retries_exhausted")], [_idle("refusal")]],
+    ids=["dropped-stream", "retries-exhausted", "refusal"],
+)
+def test_an_unfinished_answer_is_an_error(events):
+    with pytest.raises(RuntimeError, match="Chat session"):
+        list(_agent(_ScriptedApi(events)).stream_answer(PAPERS, FIRST))
