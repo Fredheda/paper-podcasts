@@ -65,6 +65,15 @@ param sqlDatabaseName string = 'PlaygroundDB'
 @description('Image tag to deploy for both images (e.g. a git commit SHA).')
 param imageTag string
 
+@description('Identifier URI of the Entra app that names the audience of the identity token sent to Anthropic (scripts/setup-claude-wif.sh).')
+param anthropicTokenAudience string
+
+@description('Anthropic federation rule that trusts the backend identity (fdrl_...).')
+param anthropicFederationRuleId string
+
+@description('Anthropic organization UUID.')
+param anthropicOrganizationId string
+
 @secure()
 param openaiApiKey string
 
@@ -156,6 +165,11 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
             memory: '0.5Gi'
           }
           env: [
+            // No Anthropic key: src/services/anthropic_client.py signs in with
+            // this app's identity, and a set ANTHROPIC_TOKEN_AUDIENCE selects that.
+            { name: 'ANTHROPIC_TOKEN_AUDIENCE', value: anthropicTokenAudience }
+            { name: 'ANTHROPIC_FEDERATION_RULE_ID', value: anthropicFederationRuleId }
+            { name: 'ANTHROPIC_ORGANIZATION_ID', value: anthropicOrganizationId }
             { name: 'OPENAI_API_KEY', secretRef: 'openai-api-key' }
             { name: 'ELEVENLABS_API_KEY', secretRef: 'elevenlabs-api-key' }
             { name: 'STORAGE_BACKEND', value: 'azure' }

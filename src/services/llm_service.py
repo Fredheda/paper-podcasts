@@ -95,8 +95,7 @@ class LLMService:
         extracted_content: str,
         output_dir: str | Path,
         prompt_name: str = "summarize_paper",
-        max_tokens: int = 2000,
-        temperature: float = 0.7,
+        max_tokens: int = 16000,
     ) -> SummaryResult:
         """
         Summarize a paper using LLM and save to disk.
@@ -106,8 +105,7 @@ class LLMService:
             extracted_content: Extracted markdown content
             output_dir: Directory where summary should be saved
             prompt_name: Prompt template name
-            max_tokens: Maximum tokens to generate
-            temperature: Sampling temperature
+            max_tokens: Maximum tokens to generate, thinking included
 
         Returns:
             SummaryResult with summary and metadata
@@ -127,7 +125,6 @@ class LLMService:
         summary_text = self.provider.generate(
             prompt=formatted_prompt,
             max_tokens=max_tokens,
-            temperature=temperature,
         )
 
         # Save to disk

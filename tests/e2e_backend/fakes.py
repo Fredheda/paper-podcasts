@@ -15,7 +15,7 @@ from typing import Any, List, Optional
 from src.models.download_result import DownloadResult
 from src.models.paper import Author, Paper
 from src.services.arxiv_service import ArxivService
-from src.services.llm_providers import ChatTurn, OpenAIProvider
+from src.services.llm_providers import ChatTurn, ClaudeProvider, OpenAIProvider
 from src.services.tts_providers import ElevenLabsTTSProvider
 
 from .media import make_mp3, make_pdf
@@ -115,12 +115,7 @@ def _download_paper(recorder: Recorder) -> Callable[..., DownloadResult]:
 
 
 def _generate(recorder: Recorder) -> Callable[..., str]:
-    def generate(
-        self: OpenAIProvider,
-        prompt: str,
-        max_tokens: int = 4096,
-        temperature: float = 0.7,
-    ) -> str:
+    def generate(self: ClaudeProvider, prompt: str, max_tokens: int) -> str:
         recorder.record("summary", prompt=prompt)
         if "HOLD" in prompt:
             recorder.gate.wait(timeout=GATE_TIMEOUT_SECONDS)
@@ -176,7 +171,7 @@ def install_fakes(recorder: Recorder) -> Callable[[], None]:
     targets: list[tuple[type, str, Callable[..., Any]]] = [
         (ArxivService, "search_by_topic", _search_by_topic(recorder)),
         (ArxivService, "download_paper", _download_paper(recorder)),
-        (OpenAIProvider, "generate", _generate(recorder)),
+        (ClaudeProvider, "generate", _generate(recorder)),
         (OpenAIProvider, "stream_chat", _stream_chat(recorder)),
         (ElevenLabsTTSProvider, "generate_audio", _generate_audio(recorder)),
     ]

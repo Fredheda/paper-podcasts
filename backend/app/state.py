@@ -15,12 +15,13 @@ from typing import Optional
 from fastapi import HTTPException
 
 from src.pipeline.paper_pipeline import PaperPipeline
+from src.services.anthropic_client import build_anthropic_client
 from src.services.artifact_store import ArtifactStore
 from src.services.arxiv_service import ArxivService
 from src.services.audio_service import AudioService
 from src.services.azure_sql_metadata_service import AzureSqlMetadataService
 from src.services.blob_storage_service import BlobStorageService
-from src.services.llm_providers import OpenAIProvider
+from src.services.llm_providers import ClaudeProvider, OpenAIProvider
 from src.services.llm_service import LLMService
 from src.services.local_file_storage_service import LocalFileStorageService
 from src.services.metadata_store import MetadataStore
@@ -79,10 +80,13 @@ async def lifespan(_: object):
     if not elevenlabs_api_key:
         raise RuntimeError("Missing API key. Set ELEVENLABS_API_KEY.")
 
+    anthropic_client = build_anthropic_client()
     arxiv_service = ArxivService()
     pdf_service = PdfService()
     llm_provider = OpenAIProvider(api_key=openai_api_key)
-    llm_service = LLMService(provider=llm_provider, prompts_dir=str(PROMPTS_DIR))
+    llm_service = LLMService(
+        provider=ClaudeProvider(client=anthropic_client), prompts_dir=str(PROMPTS_DIR)
+    )
     tts_provider = ElevenLabsTTSProvider(api_key=elevenlabs_api_key)
     audio_service = AudioService(provider=tts_provider)
 
