@@ -23,10 +23,10 @@ One app (`backend/` FastAPI + `frontend/` React/Vite) wraps the shared pipeline 
 poetry install --with backend,dev && (cd frontend && npm install)
 poetry run honcho start                       # backend :8000 + frontend :5173 (use localhost, not 127.0.0.1)
 poetry run pytest -v                          # offline
-poetry run python -m tests.e2e_backend.launcher   # real app on :8100, arXiv/Claude/OpenAI/ElevenLabs faked, temp storage (browser suite backend)
+poetry run python -m tests.e2e_backend.launcher   # real app on :8100, arXiv/Claude/ElevenLabs faked, temp storage (browser suite backend)
 poetry run ruff check . && poetry run ruff format --check . && poetry run pyright
 cd frontend && npm test && npm run lint && npm run build
-cd frontend && npm run e2e:install && npm run e2e   # browser suite: real server.js + backend, scripted arXiv/Claude/OpenAI/ElevenLabs
+cd frontend && npm run e2e:install && npm run e2e   # browser suite: real server.js + backend, scripted arXiv/Claude/ElevenLabs
 ```
 
 Tests: unit tests for logic, offline integration tests at the factory seams (`backend/app/state.py`), one e2e per user-visible flow.
@@ -44,17 +44,24 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs labelled `dependencies` f
 
 Security (`.github/workflows/security.yml`, each job commented) runs on pull requests, weekly and on demand (`gh workflow run security.yml --ref main`), never on a merge to `main`. Required on `main` (ruleset id 11380504, file `.github/rulesets/main-protect.json`): `backend`, `frontend`, `frontend-build`, `gitleaks`, `workflow-lint`, `bandit`. Rename no job without changing the file and the ruleset: a missing required check blocks every merge. Apply a ruleset change only on the owner's yes (a repo setting): `gh api -X PUT repos/Fredheda/paper-podcasts/rulesets/11380504 --input .github/rulesets/main-protect.json`. `gitleaks`, `workflow-lint` and `bandit` block. `pip-audit` and `npm-audit` are advisory on PRs and fail the weekly run. `codeql` reports to the Security tab. Locally: `gitleaks git . --redact`, `actionlint`, `pipx run bandit==1.9.4 -r src backend scripts -lll`, `pipx run pip-audit==2.10.1 --path "$(poetry run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" --ignore-vuln PYSEC-2026-2275` after `poetry install --with backend,dev` (audits the installed environment; CI audits the exported lock; dated ignore, see `deployment/expirations.md`), `cd frontend && npm audit --audit-level=high`.
 
-Env vars: `OPENAI_API_KEY` (required, chat); `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `BACKEND_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `FORCE_HTTPS`, `TRUST_PROXY_HEADERS`. Defaults in `docs/development.md`. Anthropic (summaries) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
+Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `BACKEND_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `FORCE_HTTPS`, `TRUST_PROXY_HEADERS`. Defaults in `docs/development.md`. Anthropic (summaries and chat) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
 
 ## Pipeline
 
-`PaperPipeline` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `LLMService`, `AudioService`. LLM and TTS go through `LLMProvider` / `TTSProvider` abstract classes (one implementation each: Claude and ElevenLabs); paper chat calls `OpenAIProvider.stream_chat()` directly. To add a provider: subclass in `src/services/llm_providers.py` or `tts_providers.py`, implement `generate()` / `generate_audio()`, and wire it in `backend/app/state.py`.
+`PaperPipeline` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `LLMService`, `AudioService`. LLM and TTS go through `LLMProvider` / `TTSProvider` abstract classes (one implementation each: Claude and ElevenLabs); paper chat does not use them (see "Paper chat"). To add a provider: subclass in `src/services/llm_providers.py` or `tts_providers.py`, implement `generate()` / `generate_audio()`, and wire it in `backend/app/state.py`.
 
 The status state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes `new → downloading → downloaded → extracting → extracted → summarizing → summarized → generating_audio → audio_generated → completed`, and any stage can go to `failed`. When changing the pipeline:
 
 - Move `paper.status` only through workflow transitions (e.g. `workflow.complete_download()`), and check `workflow.can_<action>()` first.
 - Call `_save_paper_state(paper)` after each stage.
 - Stages load earlier results lazily, so partial runs (audio only) and resuming from a stable state work.
+
+## Paper chat
+
+`PaperChatAgent` (`src/services/paper_chat_agent.py`) runs on Claude Managed Agents. The agent (`agents/paper-chat.md`: model and system prompt) and its environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json`; without it, chat answers 503 and everything else works. A change to either file takes effect only after `ant apply` (`deployment/infra.md`).
+
+- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent, has the same papers and is idle. Otherwise it starts a new one with the papers and the earlier messages.
+- The agent has no tools on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
 
 ## Storage
 

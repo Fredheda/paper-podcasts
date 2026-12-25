@@ -6,15 +6,14 @@ How to run Paper Podcasts locally, run the checks, and make a change.
 
 - Python 3.13 (pinned by `.python-version`), managed with Poetry (`pyproject.toml` and `poetry.lock`). There is no `requirements.txt`.
 - Node 24 (what `frontend/Dockerfile` and CI use)
-- An Anthropic sign-in (summaries): install the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) and run `ant auth login`. No API key is needed; an `ANTHROPIC_API_KEY` would take priority, so leave it unset.
-- An OpenAI API key (chat) and an ElevenLabs API key (audio). The ElevenLabs account needs a paid plan: the free tier cannot use voice library voices through the API.
+- An Anthropic sign-in (summaries and chat): install the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) and run `ant auth login`. No API key is needed; an `ANTHROPIC_API_KEY` would take priority, so leave it unset. Chat also needs the agent in `claude-lock.json`, in the workspace you sign in to: see [infra.md](../deployment/infra.md#paper-chat-agent). Without it, only chat is off.
+- An ElevenLabs API key (audio). The account needs a paid plan: the free tier cannot use voice library voices through the API.
 
 ## Environment variables
 
-Create a `.env` file in the repo root. Both keys are required locally.
+Create a `.env` file in the repo root. Only `ELEVENLABS_API_KEY` is required locally.
 
 ```bash
-OPENAI_API_KEY=your_key
 ELEVENLABS_API_KEY=your_key
 ```
 
@@ -61,13 +60,13 @@ There is no CORS middleware, because the browser never talks to the backend dire
 poetry run python -m tests.e2e_backend.launcher   # 127.0.0.1:8100
 ```
 
-Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary call, the OpenAI chat calls, and ElevenLabs text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__requests`, `POST /__gate/release`; they exist only on this app, never on `backend.app.main:app`. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
+Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary and chat calls, and ElevenLabs text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__requests`, `POST /__gate/release`; they exist only on this app, never on `backend.app.main:app`. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
 
 ## Browser tests
 
 ```bash
 cd frontend && npm run e2e:install   # once: Chromium
-cd frontend && npm run e2e           # builds the bundle, starts the backend (:8100) and server.js (:3100), runs 6 tests
+cd frontend && npm run e2e           # builds the bundle, starts the backend (:8100) and server.js (:3100), runs 7 tests
 ```
 
 Playwright (`frontend/playwright.config.ts`) drives the production bundle through `server.js` against the scripted backend. Locators live in `frontend/e2e/selectors.ts`; specs never call `.locator()`. Ports: `E2E_BACKEND_PORT`, `E2E_WEB_PORT`. Both servers bind 127.0.0.1; `server.js` does so by default. After a failure, open `frontend/playwright-report/index.html` (CI uploads it as an artifact). If a server does not start, run `DEBUG=pw:webserver npm run e2e`.

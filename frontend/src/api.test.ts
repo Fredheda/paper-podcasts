@@ -38,6 +38,7 @@ describe('request helpers', () => {
 
 describe('streamChat', () => {
   const handlers = () => ({
+    onSession: vi.fn(),
     onToken: vi.fn(),
     onDone: vi.fn(),
     onError: vi.fn()
@@ -55,7 +56,7 @@ describe('streamChat', () => {
     );
     const h = handlers();
 
-    await streamChat([], [], h);
+    await streamChat([], [], null, h);
 
     expect(h.onToken).toHaveBeenCalledWith('split');
   });
@@ -64,7 +65,7 @@ describe('streamChat', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 502 })));
     const h = handlers();
 
-    await streamChat([], [], h);
+    await streamChat([], [], null, h);
 
     expect(h.onError).toHaveBeenCalledWith('Chat request failed (502).');
   });
