@@ -1,5 +1,3 @@
-import { Icon } from './Icon';
-
 export type Tab = 'search' | 'queue' | 'library';
 
 const TABS: { id: Tab; label: string; shortcut: string }[] = [
@@ -30,7 +28,6 @@ export function NavBar({ tab, onTabChange, unfinishedCount }: Props): JSX.Elemen
           title={`Shortcut: ${shortcut}`}
           onClick={() => onTabChange(id)}
         >
-          <Icon name={id} className="size-[1.1875rem] max-[380px]:hidden md:hidden" />
           {label}
           {id === 'queue' && unfinishedCount > 0 && (
             <span className="rounded-full bg-tomato px-[7px] py-0.5 text-xs leading-tight text-on-tomato">
