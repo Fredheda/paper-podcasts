@@ -23,7 +23,7 @@ az ad app credential list \
 
 | Item | Why it never expires |
 |------|----------------------|
-| **ACR image pulls / Blob & SQL access** | User-assigned managed identity (`id-podcasts-acrpull`) — Azure rotates its tokens automatically. |
+| **ACR image pulls / Blob & SQL access / Claude API** | User-assigned managed identity (`id-podcasts-acrpull`) — Azure rotates its tokens automatically. |
 | **Image builds** | Authenticated by your live `az login` session, not a stored key. |
 | **TLS certificates** (`*.azurecontainerapps.io` and `podcasts.frederikheda.com`) | Azure-managed and auto-renewed, as long as the `podcasts` CNAME keeps pointing directly at `ca-podcasts-web`'s FQDN. |
 
@@ -31,7 +31,7 @@ az ad app credential list \
 
 | Item | Notes |
 |------|-------|
-| **Anthropic, OpenAI and ElevenLabs API keys** | Live only as the `anthropic-api-key`, `openai-api-key` and `elevenlabs-api-key` Container Apps secrets. Rotate via `./infra/deploy.sh` (prompts for/sources it) or `az containerapp secret set`. |
+| **OpenAI and ElevenLabs API keys** | Live only as the `openai-api-key` and `elevenlabs-api-key` Container Apps secrets. Rotate via `./infra/deploy.sh` (prompts for/sources it) or `az containerapp secret set`. |
 | **Entra B2B guest access** | Revoke anyone: Entra portal → Enterprise applications → `podcasts-easyauth` → Users and groups → remove. |
 
 ## Recurring (not an expiry, but a monthly clock)

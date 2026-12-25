@@ -15,6 +15,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from src.pipeline.paper_pipeline import PaperPipeline
+from src.services.anthropic_client import build_anthropic_client
 from src.services.artifact_store import ArtifactStore
 from src.services.arxiv_service import ArxivService
 from src.services.audio_service import AudioService
@@ -70,23 +71,21 @@ def require_storage() -> tuple[MetadataStore, ArtifactStore]:
 @asynccontextmanager
 async def lifespan(_: object):
     """Build all shared services once on startup and tear down on shutdown."""
-    anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
     openai_api_key = os.getenv("OPENAI_API_KEY")
     elevenlabs_api_key = os.getenv("ELEVENLABS_API_KEY")
 
     # Fail startup early if a required secret is missing.
-    if not anthropic_api_key:
-        raise RuntimeError("Missing API key. Set ANTHROPIC_API_KEY.")
     if not openai_api_key:
         raise RuntimeError("Missing API key. Set OPENAI_API_KEY.")
     if not elevenlabs_api_key:
         raise RuntimeError("Missing API key. Set ELEVENLABS_API_KEY.")
 
+    anthropic_client = build_anthropic_client()
     arxiv_service = ArxivService()
     pdf_service = PdfService()
     llm_provider = OpenAIProvider(api_key=openai_api_key)
     llm_service = LLMService(
-        provider=ClaudeProvider(api_key=anthropic_api_key), prompts_dir=str(PROMPTS_DIR)
+        provider=ClaudeProvider(client=anthropic_client), prompts_dir=str(PROMPTS_DIR)
     )
     tts_provider = ElevenLabsTTSProvider(api_key=elevenlabs_api_key)
     audio_service = AudioService(provider=tts_provider)

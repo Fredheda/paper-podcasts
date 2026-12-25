@@ -6,14 +6,14 @@ How to run Paper Podcasts locally, run the checks, and make a change.
 
 - Python 3.13 (pinned by `.python-version`), managed with Poetry (`pyproject.toml` and `poetry.lock`). There is no `requirements.txt`.
 - Node 24 (what `frontend/Dockerfile` and CI use)
-- An Anthropic API key (summaries), an OpenAI API key (chat) and an ElevenLabs API key (audio). The ElevenLabs account needs a paid plan: the free tier cannot use voice library voices through the API.
+- An Anthropic sign-in (summaries): install the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) and run `ant auth login`. No API key is needed; an `ANTHROPIC_API_KEY` would take priority, so leave it unset.
+- An OpenAI API key (chat) and an ElevenLabs API key (audio). The ElevenLabs account needs a paid plan: the free tier cannot use voice library voices through the API.
 
 ## Environment variables
 
-Create a `.env` file in the repo root. All three keys are required locally.
+Create a `.env` file in the repo root. Both keys are required locally.
 
 ```bash
-ANTHROPIC_API_KEY=your_key
 OPENAI_API_KEY=your_key
 ELEVENLABS_API_KEY=your_key
 ```
