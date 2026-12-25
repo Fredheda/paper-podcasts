@@ -2,6 +2,7 @@ import type { FormEvent, RefObject } from 'react';
 import { Alert } from '../components/Alert';
 import { EmptyState } from '../components/EmptyState';
 import { SearchResultCard } from '../components/SearchResultCard';
+import { formatPaperCount } from '../lib/format';
 import type { Paper } from '../types';
 
 type Props = {
@@ -42,79 +43,88 @@ export function SearchPage({
   onToggleSelection
 }: Props): JSX.Element {
   return (
-    <section className="glass-card p-5 md:p-6">
-      <div className="mb-5 flex flex-col gap-2">
-        <h2 className="text-xl font-bold text-ink-950">Search papers</h2>
-        <p className="text-sm text-slate-600">Find papers, select multiple, and enqueue with one action.</p>
-      </div>
+    <>
+      <h1 className="page-title">What should we read you?</h1>
 
-      <form onSubmit={onSearch} className="grid gap-3 lg:grid-cols-[1fr_auto_auto_auto] lg:items-center">
-        <input
-          ref={searchInputRef}
-          className="field"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Try: retrieval augmented generation"
-          required
-        />
-
-        <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
+      <form
+        onSubmit={onSearch}
+        className="mt-4.5 flex flex-col gap-x-7 gap-y-2.5 md:mt-6 lg:flex-row lg:items-center"
+      >
+        <div className="flex h-14.5 flex-1 items-center gap-3 rounded-full bg-surface pr-[7px] pl-5 outline-offset-2 outline-ink has-[input:focus-visible]:outline-2 max-lg:flex-none md:h-18 md:pr-[9px] md:pl-7">
           <input
-            type="checkbox"
-            checked={exactMatch}
-            onChange={(event) => onExactMatchChange(event.target.checked)}
-            className="h-4 w-4 rounded border-slate-300"
+            ref={searchInputRef}
+            className="min-w-0 flex-1 bg-transparent text-[1.0625rem] font-medium outline-none md:text-[1.3125rem]"
+            aria-label="Search arXiv"
+            aria-keyshortcuts="/"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="Try: retrieval augmented generation"
+            required
           />
-          Exact match
-        </label>
+          <button type="submit" className="primary-btn max-md:px-4.5 md:h-13.5 md:px-7.5" disabled={searching}>
+            {searching ? 'Searching...' : 'Search'}
+          </button>
+        </div>
 
-        <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
-          <span>Max</span>
-          <input
-            className="w-14 rounded-md border border-slate-200 px-2 py-1 text-right"
-            type="number"
-            min={1}
-            max={20}
-            value={maxResults}
-            onChange={(event) => onMaxResultsChange(Number(event.target.value))}
-          />
-        </label>
+        <div className="flex items-center gap-4.5 px-1 text-[0.9375rem] font-medium">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={exactMatch}
+              onChange={(event) => onExactMatchChange(event.target.checked)}
+              className="check size-6"
+            />
+            Exact match
+          </label>
 
-        <button type="submit" className="primary-btn" disabled={searching}>
-          {searching ? 'Searching...' : 'Search'}
-        </button>
+          <label className="flex items-center gap-2">
+            Up to
+            <input
+              className="h-11 w-16 rounded-cover bg-surface text-center"
+              type="number"
+              min={1}
+              max={20}
+              value={maxResults}
+              onChange={(event) => onMaxResultsChange(Number(event.target.value))}
+            />
+          </label>
+        </div>
       </form>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-        <span className="pill">Results: {searchResults.length}</span>
-        <span className="pill">Selected: {selectedCount}</span>
-        <button className="primary-btn ml-auto" onClick={onEnqueue} disabled={!selectedCount}>
-          Queue selected papers
-        </button>
-      </div>
-
-      {searchError && <Alert tone="error" message={searchError} className="mt-4" />}
-      {queueMessage && <Alert tone="success" message={queueMessage} className="mt-4" />}
+      {searchError && <Alert tone="error" message={searchError} className="mt-3.5" />}
+      {queueMessage && <Alert tone="success" message={queueMessage} className="mt-3.5" />}
 
       {searchResults.length === 0 ? (
         <EmptyState
-          title="No search results yet"
-          description="Run a search to build your queue and start the pipeline."
+          title="No papers to show"
+          description="Search for a topic, then pick the papers you want to hear."
           className="mt-6"
         />
       ) : (
-        <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {searchResults.map((paper, index) => (
-            <SearchResultCard
-              key={paper.arxiv_id}
-              paper={paper}
-              index={index}
-              selected={selectedIds.has(paper.arxiv_id)}
-              onToggle={() => onToggleSelection(paper.arxiv_id)}
-            />
-          ))}
-        </div>
+        <>
+          <div className="my-3.5 flex items-center justify-between gap-3.5 rounded-card bg-bar p-2.5 pl-5 text-on-bar">
+            <p className="text-[0.9375rem] font-semibold">
+              {selectedCount
+                ? `${selectedCount} of ${searchResults.length} selected`
+                : `${formatPaperCount(searchResults.length)} found`}
+            </p>
+            <button type="button" className="highlight-btn max-md:px-4" onClick={onEnqueue} disabled={!selectedCount}>
+              {selectedCount ? `Queue ${formatPaperCount(selectedCount)}` : 'Queue papers'}
+            </button>
+          </div>
+          <div className="grid gap-2.5 md:gap-3">
+            {searchResults.map((paper, index) => (
+              <SearchResultCard
+                key={paper.arxiv_id}
+                paper={paper}
+                index={index}
+                selected={selectedIds.has(paper.arxiv_id)}
+                onToggle={() => onToggleSelection(paper.arxiv_id)}
+              />
+            ))}
+          </div>
+        </>
       )}
-    </section>
+    </>
   );
 }

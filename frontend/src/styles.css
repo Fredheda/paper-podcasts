@@ -136,7 +136,7 @@
   }
 
   .tab-btn {
-    @apply inline-flex h-13 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-ink transition-colors md:h-11 md:px-5 md:text-[0.9375rem];
+    @apply inline-flex h-13 items-center justify-center gap-2 rounded-full px-1 text-sm font-semibold text-ink transition-colors md:h-11 md:px-5 md:text-[0.9375rem];
   }
 
   .tab-btn-active {

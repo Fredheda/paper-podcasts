@@ -31,7 +31,7 @@ export function LibraryCard({
 
   return (
     <article
-      className="animate-[fade-in_320ms_ease-out_both] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="animate-fade-in rounded-card bg-surface p-4"
       style={{ animationDelay: `${Math.min(index * 40, 260)}ms` }}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -49,19 +49,19 @@ export function LibraryCard({
               checked={inChat}
               disabled={!inChat && chatLimitReached}
               onChange={onToggleChat}
-              className="mt-1 h-4 w-4 cursor-pointer accent-ink-900"
+              className="mt-1 h-4 w-4 cursor-pointer accent-ink"
             />
           )}
           <div className="min-w-0">
-            <h3 className="line-clamp-2 text-base font-bold text-ink-950">{item.title}</h3>
-            <p className="mt-1 text-xs text-slate-500">{formatAuthors(item.authors)}</p>
+            <h3 className="line-clamp-2 text-base font-bold text-ink">{item.title}</h3>
+            <p className="mt-1 text-xs text-muted">{formatAuthors(item.authors)}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${stageTone(item.status)}`}>
+          <span className={`rounded-full px-2.5 py-1 bg-canvas text-xs font-semibold ${stageTone(item.status)}`}>
             {item.status}
           </span>
-          <span className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+          <span className="rounded-full bg-canvas px-2.5 py-1 text-xs font-semibold text-muted">
             {item.listen_status}
           </span>
         </div>
@@ -82,18 +82,18 @@ export function LibraryCard({
         )}
       </div>
 
-      <p className="mt-2 text-xs text-slate-500">Last listened: {formatDateLabel(item.last_listened_at)}</p>
+      <p className="mt-2 text-xs text-muted">Last listened: {formatDateLabel(item.last_listened_at)}</p>
 
-      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-2">
+      <div className="mt-3 rounded-cover bg-canvas p-2">
         {audioUrl ? (
           <audio controls preload="none" src={audioUrl} className="w-full" />
         ) : (
-          <p className="px-1 py-2 text-xs text-slate-500">Audio not yet generated.</p>
+          <p className="px-1 py-2 text-xs text-muted">Audio not yet generated.</p>
         )}
       </div>
 
-      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed text-slate-700">
-        {isLoadingContent && <p className="text-slate-500">Loading summary...</p>}
+      <div className="mt-3 rounded-cover bg-canvas p-3 text-sm leading-relaxed text-ink">
+        {isLoadingContent && <p className="text-muted">Loading summary...</p>}
         {!isLoadingContent && (
           <RichSummaryBlock summaryText={content?.summary_text || ''} />
         )}

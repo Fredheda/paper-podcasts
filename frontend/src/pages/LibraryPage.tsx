@@ -72,15 +72,15 @@ export function LibraryPage({
 
   return (
     <>
-      <section className="glass-card p-5 md:p-6">
+      <section>
         <div className="mb-5 flex flex-col gap-2">
-          <h2 className="text-xl font-bold text-ink-950">Library</h2>
-          <p className="text-sm text-slate-600">
+          <h1 className="page-title">Library</h1>
+          <p className="text-sm text-muted">
             Filter by processing/listening status, play audio, and inspect summaries and extracted content.
           </p>
         </div>
 
-        <label className="mb-3 block space-y-1 text-sm font-medium text-slate-700">
+        <label className="mb-3 block space-y-1 text-sm font-medium text-ink">
           Search
           <input
             type="search"
@@ -92,7 +92,7 @@ export function LibraryPage({
         </label>
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="space-y-1 text-sm font-medium text-slate-700">
+          <label className="space-y-1 text-sm font-medium text-ink">
             Processing status
             <select
               className="field"
@@ -105,7 +105,7 @@ export function LibraryPage({
             </select>
           </label>
 
-          <label className="space-y-1 text-sm font-medium text-slate-700">
+          <label className="space-y-1 text-sm font-medium text-ink">
             Listen status
             <select
               className="field"
@@ -118,10 +118,10 @@ export function LibraryPage({
             </select>
           </label>
 
-          <div className="glass-card flex items-center justify-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-600">
+          <div className="flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-semibold text-muted">
             Showing {filteredLibrary.length}
           </div>
-          <div className="glass-card flex items-center justify-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-600">
+          <div className="flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-semibold text-muted">
             Unlistened {library.filter((item) => item.listen_status === 'unlistened').length}
           </div>
         </div>
