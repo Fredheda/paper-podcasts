@@ -1,5 +1,4 @@
 import type { Job } from '../types';
-import { Icon } from './Icon';
 
 const STEPS = [
   { stage: 'downloading', label: 'Download' },
@@ -7,6 +6,8 @@ const STEPS = [
   { stage: 'summarizing', label: 'Summarise' },
   { stage: 'generating_audio', label: 'Record' }
 ];
+
+const STATE_LABELS = { done: 'Done', current: 'Now', waiting: 'To do' };
 
 export function ActiveJob({ job }: { job: Job }): JSX.Element {
   const currentStep = STEPS.findIndex((step) => step.stage === job.stage);
@@ -28,7 +29,7 @@ export function ActiveJob({ job }: { job: Job }): JSX.Element {
   );
 }
 
-function Step({ label, state }: { label: string; state: 'done' | 'current' | 'waiting' }): JSX.Element {
+function Step({ label, state }: { label: string; state: keyof typeof STATE_LABELS }): JSX.Element {
   const colours = {
     done: 'bg-plum text-on-plum',
     current: 'bg-white text-on-pink',
@@ -40,15 +41,8 @@ function Step({ label, state }: { label: string; state: 'done' | 'current' | 'wa
       aria-current={state === 'current' ? 'step' : undefined}
       className={`flex min-h-14 flex-col justify-between gap-1.5 rounded-[1.125rem] px-1.5 py-2.5 text-xs font-[640] md:min-h-[4.875rem] md:px-4.5 md:py-4 md:text-[0.9375rem] ${colours}`}
     >
-      {state === 'done' ? (
-        <Icon name="check" className="size-4" />
-      ) : (
-        <span className={`size-3.5 rounded-full border-[2.5px] border-plum ${state === 'current' ? 'bg-plum' : ''}`} />
-      )}
-      <span>
-        {label}
-        {state === 'done' && <span className="sr-only"> done</span>}
-      </span>
+      <span className="text-[0.6875rem] font-medium md:text-[0.8125rem]">{STATE_LABELS[state]}</span>
+      {label}
     </li>
   );
 }
