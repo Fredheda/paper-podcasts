@@ -28,14 +28,13 @@ function sanitizeSummaryHtml(input: string): string {
     Array.from(element.attributes).forEach((attr) => {
       const name = attr.name.toLowerCase();
       const value = attr.value.trim();
-      const valueLower = value.toLowerCase();
       if (name.startsWith('on') || name === 'style') {
         element.removeAttribute(attr.name);
         return;
       }
 
       if (name === 'href') {
-        if (!isSafeHref(value) || valueLower.startsWith('javascript:') || valueLower.startsWith('data:')) {
+        if (!isSafeHref(value)) {
           element.removeAttribute(attr.name);
         }
         return;
