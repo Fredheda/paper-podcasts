@@ -23,3 +23,9 @@ export function stageTone(stage: string): string {
   if (stage === 'queued') return 'bg-amber-50 text-amber-700 ring-amber-200';
   return 'bg-sky-50 text-sky-700 ring-sky-200';
 }
+
+export function formatClock(seconds: number | null): string {
+  if (seconds === null) return '-:--';
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}

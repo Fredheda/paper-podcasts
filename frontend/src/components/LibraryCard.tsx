@@ -1,44 +1,72 @@
-import { API_BASE_URL } from '../api';
 import { MAX_CHAT_PAPERS } from '../lib/constants';
-import { formatAuthors, formatDateLabel, stageTone } from '../lib/format';
-import type { LibraryContent, LibraryItem } from '../types';
-import { RichSummaryBlock } from './RichSummaryBlock';
+import { formatAuthors, formatStage } from '../lib/format';
+import type { LibraryItem } from '../types';
+import { Icon } from './Icon';
+import { PaperCover } from './PaperCover';
 
 type Props = {
   item: LibraryItem;
-  index: number;
-  content: LibraryContent | undefined;
-  isLoadingContent: boolean;
-  isListenUpdating: boolean;
+  playing: boolean;
   inChat: boolean;
   chatLimitReached: boolean;
+  onOpen: () => void;
+  onTogglePlay: () => void;
   onToggleChat: () => void;
-  onToggleListenStatus: () => void;
 };
+
+function badgeLabel(item: LibraryItem): string {
+  if (item.status !== 'completed') return formatStage(item.status);
+  return item.listen_status === 'listened' ? 'Listened' : 'New';
+}
 
 export function LibraryCard({
   item,
-  index,
-  content,
-  isLoadingContent,
-  isListenUpdating,
+  playing,
   inChat,
   chatLimitReached,
-  onToggleChat,
-  onToggleListenStatus
+  onOpen,
+  onTogglePlay,
+  onToggleChat
 }: Props): JSX.Element {
-  const audioUrl = item.audio_url ? `${API_BASE_URL}${item.audio_url}` : null;
+  const completed = item.status === 'completed';
 
   return (
-    <article
-      className="animate-[fade-in_320ms_ease-out_both] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-      style={{ animationDelay: `${Math.min(index * 40, 260)}ms` }}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2">
-          {item.status === 'completed' && (
+    <article className="relative flex min-w-0 flex-col gap-3">
+      <div className="relative">
+        <PaperCover arxivId={item.arxiv_id} className={`w-full rounded-[20px] ${completed ? '' : 'opacity-45'}`} />
+        <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold leading-none text-[#10302b]">
+          {badgeLabel(item)}
+        </span>
+        {item.audio_url && (
+          <button
+            type="button"
+            aria-label={`${playing ? 'Pause' : 'Play'} ${item.title}`}
+            onClick={onTogglePlay}
+            className="absolute bottom-3 right-3 z-10 grid h-[52px] w-[52px] place-items-center rounded-full bg-white text-[#10302b]"
+          >
+            <Icon name={playing ? 'pause' : 'play'} size={22} />
+          </button>
+        )}
+      </div>
+      <div className="flex items-start gap-1.5">
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 font-semibold leading-snug">
+            {/* The ::after makes the whole card open the summary. */}
+            <button type="button" onClick={onOpen} className="text-left after:absolute after:inset-0 after:rounded-[20px]">
+              {item.title}
+            </button>
+          </h3>
+          <p className="mt-1 text-[13px] text-muted">{formatAuthors(item.authors, 1)}</p>
+        </div>
+        {completed && (
+          <span
+            className={`relative z-10 -mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full ${
+              inChat ? 'bg-ink text-surface' : 'text-muted'
+            } ${!inChat && chatLimitReached ? 'opacity-40' : ''}`}
+          >
             <input
               type="checkbox"
+              aria-label="Add to chat"
               title={
                 inChat
                   ? 'Remove from chat'
@@ -49,53 +77,10 @@ export function LibraryCard({
               checked={inChat}
               disabled={!inChat && chatLimitReached}
               onChange={onToggleChat}
-              className="mt-1 h-4 w-4 cursor-pointer accent-ink-900"
+              className="absolute inset-0 cursor-pointer appearance-none rounded-full disabled:cursor-not-allowed"
             />
-          )}
-          <div className="min-w-0">
-            <h3 className="line-clamp-2 text-base font-bold text-ink-950">{item.title}</h3>
-            <p className="mt-1 text-xs text-slate-500">{formatAuthors(item.authors)}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${stageTone(item.status)}`}>
-            {item.status}
+            <Icon name={inChat ? 'check' : 'chat'} className="pointer-events-none" />
           </span>
-          <span className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
-            {item.listen_status}
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button className="soft-btn" onClick={onToggleListenStatus} disabled={isListenUpdating}>
-          {isListenUpdating
-            ? 'Updating...'
-            : item.listen_status === 'listened'
-            ? 'Mark Unlistened'
-            : 'Mark Listened'}
-        </button>
-        {item.arxiv_url && (
-          <a href={item.arxiv_url} target="_blank" rel="noreferrer" className="soft-btn">
-            Open on arXiv
-          </a>
-        )}
-      </div>
-
-      <p className="mt-2 text-xs text-slate-500">Last listened: {formatDateLabel(item.last_listened_at)}</p>
-
-      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-2">
-        {audioUrl ? (
-          <audio controls preload="none" src={audioUrl} className="w-full" />
-        ) : (
-          <p className="px-1 py-2 text-xs text-slate-500">Audio not yet generated.</p>
-        )}
-      </div>
-
-      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed text-slate-700">
-        {isLoadingContent && <p className="text-slate-500">Loading summary...</p>}
-        {!isLoadingContent && (
-          <RichSummaryBlock summaryText={content?.summary_text || ''} />
         )}
       </div>
     </article>
