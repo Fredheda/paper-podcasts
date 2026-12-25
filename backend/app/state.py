@@ -20,7 +20,7 @@ from src.services.arxiv_service import ArxivService
 from src.services.audio_service import AudioService
 from src.services.azure_sql_metadata_service import AzureSqlMetadataService
 from src.services.blob_storage_service import BlobStorageService
-from src.services.llm_providers import OpenAIProvider
+from src.services.llm_providers import ClaudeProvider, OpenAIProvider
 from src.services.llm_service import LLMService
 from src.services.local_file_storage_service import LocalFileStorageService
 from src.services.metadata_store import MetadataStore
@@ -70,16 +70,21 @@ def require_storage() -> tuple[MetadataStore, ArtifactStore]:
 @asynccontextmanager
 async def lifespan(_: object):
     """Build all shared services once on startup and tear down on shutdown."""
+    anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
     openai_api_key = os.getenv("OPENAI_API_KEY")
 
-    # Fail startup early if the required secret is missing.
+    # Fail startup early if a required secret is missing.
+    if not anthropic_api_key:
+        raise RuntimeError("Missing API key. Set ANTHROPIC_API_KEY.")
     if not openai_api_key:
         raise RuntimeError("Missing API key. Set OPENAI_API_KEY.")
 
     arxiv_service = ArxivService()
     pdf_service = PdfService()
     llm_provider = OpenAIProvider(api_key=openai_api_key)
-    llm_service = LLMService(provider=llm_provider, prompts_dir=str(PROMPTS_DIR))
+    llm_service = LLMService(
+        provider=ClaudeProvider(api_key=anthropic_api_key), prompts_dir=str(PROMPTS_DIR)
+    )
     tts_provider = OpenAITTSProvider(api_key=openai_api_key)
     audio_service = AudioService(provider=tts_provider)
 

@@ -27,7 +27,7 @@
 // in Bicep, so all of auth stays in scripts/setup-easyauth.sh (CLI), same
 // reasoning as copilot-kit-exp's main.bicep.
 //
-// Deploy with infra/deploy.sh (sources the repo-root .env for the OpenAI key).
+// Deploy with infra/deploy.sh (sources the repo-root .env for the API keys).
 
 @description('Region for all resources. Defaults to the resource group location.')
 param location string = resourceGroup().location
@@ -64,6 +64,9 @@ param sqlDatabaseName string = 'PlaygroundDB'
 
 @description('Image tag to deploy for both images (e.g. a git commit SHA).')
 param imageTag string
+
+@secure()
+param anthropicApiKey string
 
 @secure()
 param openaiApiKey string
@@ -139,6 +142,7 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
         }
       ]
       secrets: [
+        { name: 'anthropic-api-key', value: anthropicApiKey }
         { name: 'openai-api-key', value: openaiApiKey }
       ]
     }
@@ -152,6 +156,7 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
             memory: '0.5Gi'
           }
           env: [
+            { name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }
             { name: 'OPENAI_API_KEY', secretRef: 'openai-api-key' }
             { name: 'STORAGE_BACKEND', value: 'azure' }
             { name: 'AZURE_STORAGE_ACCOUNT', value: storageAccountName }

@@ -100,6 +100,7 @@ def e2e_backend(data_dir: Path) -> Iterator[FastAPI]:
 
 def main() -> None:
     # Before the first backend import: security.py reads these at import time.
+    os.environ["ANTHROPIC_API_KEY"] = "e2e-not-a-key"
     os.environ["OPENAI_API_KEY"] = "e2e-not-a-key"
     os.environ["STORAGE_BACKEND"] = "local"
     os.environ["RATE_LIMIT_PER_MINUTE"] = "100000"
