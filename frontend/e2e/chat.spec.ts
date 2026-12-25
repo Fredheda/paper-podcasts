@@ -29,7 +29,7 @@ async function openChatOnProcessedPaper(page: Page): Promise<void> {
   await page.goto('/');
   await tab(page, 'Library').click();
   const item = card(page, 'Scripted Paper One');
-  await expect(badge(item, 'completed')).toBeVisible({ timeout: 30_000 });
+  await expect(badge(item, 'New')).toBeVisible({ timeout: 30_000 });
   await addToChat(item).check();
   await openChat(page).click();
 }

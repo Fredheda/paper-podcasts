@@ -1,23 +1,36 @@
-import { useMemo } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
 import { ChatPanel } from '../ChatPanel';
 import { Alert } from '../components/Alert';
 import { EmptyState } from '../components/EmptyState';
 import { LibraryCard } from '../components/LibraryCard';
+import { NowPlaying } from '../components/NowPlaying';
+import { SummaryReader } from '../components/SummaryReader';
+import type { PlayerControls } from '../hooks/useAudioPlayer';
 import { MAX_CHAT_PAPERS } from '../lib/constants';
 import type { LibraryContent, LibraryItem } from '../types';
 
-export type LibraryStatusFilter = 'all' | 'completed' | 'in progress';
-export type ListenFilter = 'all' | 'unlistened' | 'listened';
+export type LibraryFilter = 'all' | 'toHear' | 'heard' | 'inProgress';
+
+const FILTERS: { id: LibraryFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'toHear', label: 'To hear' },
+  { id: 'heard', label: 'Heard' },
+  { id: 'inProgress', label: 'In progress' }
+];
+
+function matchesFilter(item: LibraryItem, filter: LibraryFilter): boolean {
+  if (filter === 'all') return true;
+  if (item.status !== 'completed') return filter === 'inProgress';
+  return filter === (item.listen_status === 'listened' ? 'heard' : 'toHear');
+}
 
 type Props = {
   library: LibraryItem[];
   error: string | null;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
-  statusFilter: LibraryStatusFilter;
-  onStatusFilterChange: (filter: LibraryStatusFilter) => void;
-  listenFilter: ListenFilter;
-  onListenFilterChange: (filter: ListenFilter) => void;
+  filter: LibraryFilter;
+  onFilterChange: (filter: LibraryFilter) => void;
   contentByPaperId: Record<string, LibraryContent>;
   contentLoadingIds: Set<string>;
   listenUpdatingIds: Set<string>;
@@ -25,6 +38,12 @@ type Props = {
   selectedForChat: Set<string>;
   onToggleChat: (arxivId: string) => void;
   onClearChat: () => void;
+  audioRef: RefObject<HTMLAudioElement>;
+  player: PlayerControls;
+  onPlayerControlsVisibleChange: (visible: boolean) => void;
+  readingId: string | null;
+  onOpenSummary: (arxivId: string) => void;
+  onCloseSummary: () => void;
 };
 
 export function LibraryPage({
@@ -32,128 +51,159 @@ export function LibraryPage({
   error,
   searchQuery,
   onSearchQueryChange,
-  statusFilter,
-  onStatusFilterChange,
-  listenFilter,
-  onListenFilterChange,
+  filter,
+  onFilterChange,
   contentByPaperId,
   contentLoadingIds,
   listenUpdatingIds,
   onToggleListenStatus,
   selectedForChat,
   onToggleChat,
-  onClearChat
+  onClearChat,
+  audioRef,
+  player,
+  onPlayerControlsVisibleChange,
+  readingId,
+  onOpenSummary,
+  onCloseSummary
 }: Props): JSX.Element {
+  const [chatOpen, setChatOpen] = useState(false);
+
   const selectedForChatPapers = useMemo(
     () => library.filter((item) => selectedForChat.has(item.arxiv_id)),
     [library, selectedForChat]
   );
 
-  const filteredLibrary = useMemo(() => {
+  const shownPapers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return library.filter((item) => {
-      const statusMatch =
-        statusFilter === 'all' ||
-        (statusFilter === 'completed' ? item.status === 'completed' : item.status !== 'completed');
+    return library.filter(
+      (item) =>
+        matchesFilter(item, filter) &&
+        (!query ||
+          item.title.toLowerCase().includes(query) ||
+          item.arxiv_id.toLowerCase().includes(query) ||
+          item.authors.some((author) => author.name?.toLowerCase().includes(query)))
+    );
+  }, [library, filter, searchQuery]);
 
-      const listenMatch =
-        listenFilter === 'all' ||
-        (listenFilter === 'listened' ? item.listen_status === 'listened' : item.listen_status === 'unlistened');
+  const playable = library.filter((item) => item.audio_url);
+  // Until something is played, the panel offers the next paper to hear.
+  const featured =
+    library.find((item) => item.arxiv_id === player.loadedPaper?.arxiv_id) ??
+    playable.find((item) => item.listen_status !== 'listened') ??
+    playable[0];
+  const reading = library.find((item) => item.arxiv_id === readingId);
+  const isPlaying = (item: LibraryItem): boolean =>
+    player.playing && player.loadedPaper?.arxiv_id === item.arxiv_id;
 
-      const searchMatch =
-        !query ||
-        item.title.toLowerCase().includes(query) ||
-        item.arxiv_id.toLowerCase().includes(query) ||
-        item.authors.some((author) => author.name?.toLowerCase().includes(query));
-
-      return statusMatch && listenMatch && searchMatch;
-    });
-  }, [library, statusFilter, listenFilter, searchQuery]);
+  function askAbout(item: LibraryItem): void {
+    if (!selectedForChat.has(item.arxiv_id)) onToggleChat(item.arxiv_id);
+    setChatOpen(true);
+  }
 
   return (
     <>
-      <section>
-        <div className="mb-5 flex flex-col gap-2">
-          <h1 className="page-title">Library</h1>
-          <p className="text-sm text-muted">
-            Filter by processing/listening status, play audio, and inspect summaries and extracted content.
-          </p>
-        </div>
+      {error && <Alert tone="error" message={error} className="mb-5" />}
 
-        <label className="mb-3 block space-y-1 text-sm font-medium text-ink">
-          Search
-          <input
-            type="search"
-            className="field"
-            placeholder="Filter by title, author, or arXiv ID"
-            value={searchQuery}
-            onChange={(event) => onSearchQueryChange(event.target.value)}
-          />
-        </label>
+      {reading ? (
+        <SummaryReader
+          item={reading}
+          content={contentByPaperId[reading.arxiv_id]}
+          isLoadingContent={contentLoadingIds.has(reading.arxiv_id)}
+          isListenUpdating={listenUpdatingIds.has(reading.arxiv_id)}
+          playing={isPlaying(reading)}
+          onBack={onCloseSummary}
+          onTogglePlay={() => player.toggle(reading)}
+          onToggleListenStatus={() => onToggleListenStatus(reading)}
+          canAsk={
+            reading.status === 'completed' &&
+            (selectedForChat.has(reading.arxiv_id) || selectedForChat.size < MAX_CHAT_PAPERS)
+          }
+          onAsk={() => askAbout(reading)}
+        />
+      ) : (
+        <>
+          {featured && (
+            <NowPlaying
+              audioRef={audioRef}
+              player={player}
+              paper={featured}
+              content={contentByPaperId[featured.arxiv_id]}
+              isLoadingContent={contentLoadingIds.has(featured.arxiv_id)}
+              isListenUpdating={listenUpdatingIds.has(featured.arxiv_id)}
+              onToggleListenStatus={() => onToggleListenStatus(featured)}
+              onOpenSummary={() => onOpenSummary(featured.arxiv_id)}
+              onControlsVisibleChange={onPlayerControlsVisibleChange}
+            />
+          )}
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="space-y-1 text-sm font-medium text-ink">
-            Processing status
-            <select
-              className="field"
-              value={statusFilter}
-              onChange={(event) => onStatusFilterChange(event.target.value as LibraryStatusFilter)}
-            >
-              <option value="all">All</option>
-              <option value="completed">Completed</option>
-              <option value="in progress">In progress</option>
-            </select>
-          </label>
+          <section className={featured ? 'mt-7 md:mt-8.5' : ''}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+              <h1 className="text-[26px] max-md:flex-1 md:text-3xl">Library</h1>
+              <button
+                type="button"
+                aria-label="Open chat"
+                onClick={() => setChatOpen(true)}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-bar px-[18px] text-sm font-semibold text-on-bar md:hidden"
+              >
+                Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
+              </button>
+              <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">
+                {FILTERS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={filter === id}
+                    onClick={() => onFilterChange(id)}
+                    className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold md:px-[18px] ${
+                      filter === id ? 'bg-surface text-ink' : 'text-muted'
+                    }`}
+                  >
+                    {label} {library.filter((item) => matchesFilter(item, id)).length}
+                  </button>
+                ))}
+              </div>
+              <label className="flex h-[46px] w-full items-center gap-2.5 rounded-full bg-surface px-[18px] text-muted focus-within:outline-2 focus-within:outline-ink md:w-[280px]">
+                <input
+                  type="search"
+                  aria-label="Filter by title, author or arXiv ID"
+                  placeholder="Title, author or ID"
+                  value={searchQuery}
+                  onChange={(event) => onSearchQueryChange(event.target.value)}
+                  className="min-w-0 flex-1 bg-transparent text-ink outline-none"
+                />
+              </label>
+            </div>
 
-          <label className="space-y-1 text-sm font-medium text-ink">
-            Listen status
-            <select
-              className="field"
-              value={listenFilter}
-              onChange={(event) => onListenFilterChange(event.target.value as ListenFilter)}
-            >
-              <option value="all">All</option>
-              <option value="unlistened">Unlistened</option>
-              <option value="listened">Listened</option>
-            </select>
-          </label>
-
-          <div className="flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-semibold text-muted">
-            Showing {filteredLibrary.length}
-          </div>
-          <div className="flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-semibold text-muted">
-            Unlistened {library.filter((item) => item.listen_status === 'unlistened').length}
-          </div>
-        </div>
-
-        {error && <Alert tone="error" message={error} className="mt-4" />}
-
-        {!filteredLibrary.length ? (
-          <EmptyState
-            title="No library matches"
-            description="Try changing filters or process additional papers from the Search tab."
-            className="mt-6"
-          />
-        ) : (
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            {filteredLibrary.map((item, index) => (
-              <LibraryCard
-                key={`${item.arxiv_id}-${item.title}`}
-                item={item}
-                index={index}
-                content={contentByPaperId[item.arxiv_id]}
-                isLoadingContent={contentLoadingIds.has(item.arxiv_id)}
-                isListenUpdating={listenUpdatingIds.has(item.arxiv_id)}
-                inChat={selectedForChat.has(item.arxiv_id)}
-                chatLimitReached={selectedForChat.size >= MAX_CHAT_PAPERS}
-                onToggleChat={() => onToggleChat(item.arxiv_id)}
-                onToggleListenStatus={() => onToggleListenStatus(item)}
+            {!shownPapers.length ? (
+              <EmptyState
+                title="No library matches"
+                description="Try changing filters or process additional papers from the Search tab."
+                className="mt-6"
               />
-            ))}
-          </div>
-        )}
-      </section>
+            ) : (
+              <div className="mt-[18px] grid grid-cols-2 gap-x-3.5 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-x-[22px] md:gap-y-7">
+                {shownPapers.map((item) => (
+                  <LibraryCard
+                    key={item.arxiv_id}
+                    item={item}
+                    playing={isPlaying(item)}
+                    inChat={selectedForChat.has(item.arxiv_id)}
+                    chatLimitReached={selectedForChat.size >= MAX_CHAT_PAPERS}
+                    onOpen={() => onOpenSummary(item.arxiv_id)}
+                    onTogglePlay={() => player.toggle(item)}
+                    onToggleChat={() => onToggleChat(item.arxiv_id)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
       <ChatPanel
+        isOpen={chatOpen}
+        onOpenChange={setChatOpen}
         selectedPapers={selectedForChatPapers}
         onClearSelection={onClearChat}
         onDeselect={onToggleChat}

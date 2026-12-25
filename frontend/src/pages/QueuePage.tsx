@@ -2,15 +2,18 @@ import { ActiveJob } from '../components/ActiveJob';
 import { Alert } from '../components/Alert';
 import { EmptyState } from '../components/EmptyState';
 import { JobRow } from '../components/JobRow';
-import type { Job, JobCounts } from '../types';
+import type { PlayerControls } from '../hooks/useAudioPlayer';
+import type { Job, JobCounts, LibraryItem } from '../types';
 
 type Props = {
   counts: JobCounts;
   jobs: Job[];
   error: string | null;
+  library: LibraryItem[];
+  player: PlayerControls;
 };
 
-export function QueuePage({ counts, jobs, error }: Props): JSX.Element {
+export function QueuePage({ counts, jobs, error, library, player }: Props): JSX.Element {
   const active = jobs.filter((job) => job.is_active);
   const upNext = jobs.filter((job) => !job.is_active && job.stage === 'queued');
   const finished = jobs.filter((job) => !job.is_active && job.stage !== 'queued');
@@ -39,21 +42,36 @@ export function QueuePage({ counts, jobs, error }: Props): JSX.Element {
       )}
 
       <div className="mt-6 grid gap-x-7 gap-y-6 md:mt-8 md:grid-cols-2">
-        <JobList title="Up next" jobs={upNext} />
-        <JobList title="Finished" jobs={finished} />
+        <JobList title="Up next" jobs={upNext} library={library} player={player} />
+        <JobList title="Finished" jobs={finished} library={library} player={player} />
       </div>
     </>
   );
 }
 
-function JobList({ title, jobs }: { title: string; jobs: Job[] }): JSX.Element | null {
+function JobList({
+  title,
+  jobs,
+  library,
+  player
+}: {
+  title: string;
+  jobs: Job[];
+  library: LibraryItem[];
+  player: PlayerControls;
+}): JSX.Element | null {
   if (!jobs.length) return null;
 
   return (
     <section className="flex flex-col gap-2.5">
       <h2 className="mb-1 text-xl md:text-[1.5625rem]">{title}</h2>
       {jobs.map((job) => (
-        <JobRow key={job.arxiv_id} job={job} />
+        <JobRow
+          key={job.arxiv_id}
+          job={job}
+          paper={library.find((item) => item.arxiv_id === job.arxiv_id)}
+          player={player}
+        />
       ))}
     </section>
   );

@@ -52,3 +52,11 @@ export async function queueByApi(request: APIRequestContext, title: string): Pro
   const queued = await request.post('/api/jobs/enqueue', { data: { papers: [paper] } });
   expect(queued.ok()).toBeTruthy();
 }
+
+// The scripted backend's audio lasts one second, too short to outlive a tab change.
+// Frames: MPEG-1 Layer III, 128 kbps, 44.1 kHz, 1152 samples each.
+export function silentMp3(seconds: number): Buffer {
+  const frame = Buffer.alloc(417);
+  frame.set([0xff, 0xfb, 0x90, 0x00]);
+  return Buffer.concat(Array<Buffer>(Math.ceil((seconds * 44_100) / 1152)).fill(frame));
+}

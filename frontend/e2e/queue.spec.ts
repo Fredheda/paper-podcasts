@@ -3,6 +3,7 @@ import {
   addToChat,
   badge,
   card,
+  playPaper,
   queueMessage,
   queueSelected,
   searchBox,
@@ -45,8 +46,8 @@ test('a failed job is visible and does not block the queue', async ({ page }) =>
   // It is listed in the library as failed, with nothing to play or chat about.
   await tab(page, 'Library').click();
   const item = card(page, failing);
-  await expect(badge(item, 'failed')).toBeVisible();
-  await expect(text(item, 'Audio not yet generated.')).toBeVisible();
+  await expect(badge(item, 'Failed')).toBeVisible();
+  await expect(playPaper(item)).toHaveCount(0);
   await expect(addToChat(item)).toHaveCount(0);
 
   // The next paper still completes.

@@ -10,10 +10,12 @@ import {
 } from './api';
 import { AppHeader } from './components/AppHeader';
 import type { Tab } from './components/NavBar';
+import { PlayerBar } from './components/PlayerBar';
 import { Toast, type ToastTone } from './components/Toast';
+import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import { formatPaperCount } from './lib/format';
-import { LibraryPage, type LibraryStatusFilter, type ListenFilter } from './pages/LibraryPage';
+import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
 import type { JobsResponse, LibraryContent, LibraryItem, Paper } from './types';
@@ -63,14 +65,39 @@ export default function App(): JSX.Element {
     refreshNowRef.current();
   }
 
-  const [libraryStatusFilter, setLibraryStatusFilter] = useState<LibraryStatusFilter>('all');
-  const [listenFilter, setListenFilter] = useState<ListenFilter>('all');
+  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>('all');
   const [librarySearchQuery, setLibrarySearchQuery] = useState<string>('');
   const [contentByPaperId, setContentByPaperId] = useState<Record<string, LibraryContent>>({});
   const [contentLoadingIds, setContentLoadingIds] = useState<Set<string>>(new Set());
   const [listenUpdatingIds, setListenUpdatingIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<ToastState | null>(null);
   const [selectedForChat, setSelectedForChat] = useState<Set<string>>(new Set());
+
+  // The audio element lives here, outside the tabs, so it keeps playing when
+  // the page around it changes.
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const player = useAudioPlayer(audioRef);
+  const { loadedPaper } = player;
+  const [readingId, setReadingId] = useState<string | null>(null);
+  const [playerPanelVisible, setPlayerPanelVisible] = useState(true);
+  const libraryScrollRef = useRef(0);
+  const showPlayerBar = loadedPaper !== null && !(tab === 'library' && !readingId && playerPanelVisible);
+
+  function openSummary(arxivId: string): void {
+    if (tab === 'library' && !readingId) libraryScrollRef.current = window.scrollY;
+    setTab('library');
+    setReadingId(arxivId);
+  }
+
+  function closeSummary(): void {
+    setReadingId(null);
+    window.requestAnimationFrame(() => window.scrollTo(0, libraryScrollRef.current));
+  }
+
+  function changeTab(next: Tab): void {
+    if (next === 'library' && tab === 'library' && readingId) closeSummary();
+    setTab(next);
+  }
 
   function toggleChatSelection(arxivId: string): void {
     setSelectedForChat((prev) => {
@@ -334,7 +361,7 @@ export default function App(): JSX.Element {
     <>
       <AppHeader
         tab={tab}
-        onTabChange={setTab}
+        onTabChange={changeTab}
         unfinishedCount={queueCounts.active + queueCounts.queued}
         backendOnline={backendOnline}
       />
@@ -361,7 +388,15 @@ export default function App(): JSX.Element {
           />
         )}
 
-        {tab === 'queue' && <QueuePage counts={queueCounts} jobs={jobsData?.jobs ?? []} error={jobsError} />}
+        {tab === 'queue' && (
+          <QueuePage
+            counts={queueCounts}
+            jobs={jobsData?.jobs ?? []}
+            error={jobsError}
+            library={library}
+            player={player}
+          />
+        )}
 
         {tab === 'library' && (
           <LibraryPage
@@ -369,10 +404,8 @@ export default function App(): JSX.Element {
             error={libraryError}
             searchQuery={librarySearchQuery}
             onSearchQueryChange={setLibrarySearchQuery}
-            statusFilter={libraryStatusFilter}
-            onStatusFilterChange={setLibraryStatusFilter}
-            listenFilter={listenFilter}
-            onListenFilterChange={setListenFilter}
+            filter={libraryFilter}
+            onFilterChange={setLibraryFilter}
             contentByPaperId={contentByPaperId}
             contentLoadingIds={contentLoadingIds}
             listenUpdatingIds={listenUpdatingIds}
@@ -380,10 +413,35 @@ export default function App(): JSX.Element {
             selectedForChat={selectedForChat}
             onToggleChat={toggleChatSelection}
             onClearChat={() => setSelectedForChat(new Set())}
+            audioRef={audioRef}
+            player={player}
+            onPlayerControlsVisibleChange={setPlayerPanelVisible}
+            readingId={readingId}
+            onOpenSummary={openSummary}
+            onCloseSummary={closeSummary}
           />
         )}
       </main>
 
+      <audio
+        ref={audioRef}
+        preload="none"
+        onPlay={() => player.setPlaying(true)}
+        onPause={() => player.setPlaying(false)}
+        onError={() => {
+          player.setPlaying(false);
+          setToast({ tone: 'error', message: 'This audio could not be played.' });
+        }}
+      />
+      {loadedPaper && showPlayerBar && (
+        <PlayerBar
+          audioRef={audioRef}
+          paper={loadedPaper}
+          playing={player.playing}
+          onToggle={() => player.toggle(loadedPaper)}
+          onOpen={() => openSummary(loadedPaper.arxiv_id)}
+        />
+      )}
       {toast && <Toast tone={toast.tone} message={toast.message} />}
     </>
   );

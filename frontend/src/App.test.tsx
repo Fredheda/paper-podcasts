@@ -60,10 +60,9 @@ describe('App', () => {
     expect(await screen.findByText('Alpha Paper')).toBeInTheDocument();
     expect(screen.getByText('Beta Paper')).toBeInTheDocument();
 
-    await user.type(screen.getByPlaceholderText('Filter by title, author, or arXiv ID'), 'alpha');
+    await user.type(screen.getByRole('searchbox', { name: 'Filter by title, author or arXiv ID' }), 'alpha');
 
     expect(screen.getByText('Alpha Paper')).toBeInTheDocument();
     expect(screen.queryByText('Beta Paper')).not.toBeInTheDocument();
-    expect(screen.getByText('Showing 1')).toBeInTheDocument();
   });
 });
