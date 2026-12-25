@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlayerControls } from '../hooks/useAudioPlayer';
-import { coverFor } from '../lib/cover';
-import { formatAuthors } from '../lib/format';
+import { useAudioTime } from '../hooks/useAudioTime';
+import { coverFor, type CoverPalette } from '../lib/cover';
+import { formatAuthors, formatClock } from '../lib/format';
 import type { LibraryContent, LibraryItem } from '../types';
 import { Icon } from './Icon';
 import { PaperCover } from './PaperCover';
 import { RichSummaryBlock } from './RichSummaryBlock';
-import { SeekBar } from './SeekBar';
+import { SeekSlider } from './SeekSlider';
 
 type Props = {
   audioRef: RefObject<HTMLAudioElement>;
@@ -19,6 +20,28 @@ type Props = {
   onOpenSummary: () => void;
   onControlsVisibleChange: (visible: boolean) => void;
 };
+
+function SeekRow({
+  audioRef,
+  loaded,
+  palette
+}: {
+  audioRef: RefObject<HTMLAudioElement>;
+  loaded: boolean;
+  palette: CoverPalette;
+}): JSX.Element {
+  const audioTime = useAudioTime(audioRef);
+  // The panel can offer a paper that is not in the player yet.
+  const { time, duration } = loaded ? audioTime : { time: 0, duration: null };
+
+  return (
+    <div className="flex items-center gap-3.5 text-sm font-semibold tabular-nums">
+      <span>{formatClock(time)}</span>
+      <SeekSlider audioRef={audioRef} time={time} duration={duration} color={palette.ink} track={palette.track} />
+      <span>{formatClock(duration)}</span>
+    </div>
+  );
+}
 
 export function NowPlaying({
   audioRef,
@@ -50,7 +73,7 @@ export function NowPlaying({
   return (
     <section aria-label="Now playing" className="grid gap-3 lg:grid-cols-2 lg:gap-0">
       <div
-        className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] p-5 lg:rounded-l-[32px] lg:rounded-r-none lg:p-8"
+        className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] p-5 lg:rounded-l-panel lg:rounded-r-none lg:p-8"
         style={{ background: palette.base, color: palette.ink }}
       >
         <div className="flex items-start gap-5 lg:gap-6">
@@ -59,13 +82,13 @@ export function NowPlaying({
             className="w-[104px] rounded-[18px] shadow-[0_0_0_1px_rgb(0_0_0/0.22)] lg:w-[168px]"
           />
           <div className="min-w-0">
-            <h2 className="font-display line-clamp-4 text-2xl leading-[1.05] lg:text-[40px]">{paper.title}</h2>
+            <h2 className="line-clamp-4 text-2xl leading-[1.05] lg:text-[40px]">{paper.title}</h2>
             <p className="mt-2.5 text-sm font-medium">{formatAuthors(paper.authors)}</p>
           </div>
         </div>
 
         <div ref={controlsRef}>
-          <SeekBar audioRef={audioRef} loaded={loaded} color={palette.ink} track={palette.track} />
+          <SeekRow audioRef={audioRef} loaded={loaded} palette={palette} />
           <div className="mt-4 flex items-center justify-between">
             <button
               type="button"
@@ -122,11 +145,11 @@ export function NowPlaying({
         </div>
       </div>
 
-      <div className="min-w-0 rounded-[28px] bg-surface p-5 lg:rounded-l-none lg:rounded-r-[32px] lg:px-8 lg:py-7">
+      <div className="min-w-0 rounded-[28px] bg-surface p-5 lg:rounded-l-none lg:rounded-r-panel lg:px-8 lg:py-7">
         <div className="mb-3 hidden items-center gap-2 lg:flex">
-          <h3 className="font-display flex-1 text-[23px]">Summary</h3>
+          <h3 className="flex-1 text-[23px]">Summary</h3>
           {paper.arxiv_url && (
-            <a href={paper.arxiv_url} target="_blank" rel="noreferrer" className="pill-btn">
+            <a href={paper.arxiv_url} target="_blank" rel="noreferrer" className="soft-btn">
               <Icon name="external" size={17} />
               arXiv
             </a>

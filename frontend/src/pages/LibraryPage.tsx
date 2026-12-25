@@ -90,7 +90,7 @@ export function LibraryPage({
   const featured =
     library.find((item) => item.arxiv_id === player.loadedPaper?.arxiv_id) ??
     playable.find((item) => item.listen_status !== 'listened') ??
-    playable.at(0);
+    playable[0];
   const reading = library.find((item) => item.arxiv_id === readingId);
   const isPlaying = (item: LibraryItem): boolean =>
     player.playing && player.loadedPaper?.arxiv_id === item.arxiv_id;
@@ -128,7 +128,7 @@ export function LibraryPage({
 
           <section>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-              <h2 className="font-display text-[26px] md:text-3xl">Library</h2>
+              <h2 className="text-[26px] md:text-3xl">Library</h2>
               <div role="group" aria-label="Filter library" className="-mx-1 flex flex-1 overflow-x-auto px-1">
                 {FILTERS.map(({ id, label }) => (
                   <button

@@ -39,13 +39,13 @@ export function SummaryReader({
         <Icon name="chevronLeft" size={17} />
         Back to Library
       </button>
-      <div className="mt-1 rounded-[28px] bg-surface px-5 pb-7 pt-5 md:rounded-[32px] md:px-10 md:pb-10 md:pt-8">
+      <div className="mt-1 rounded-[28px] bg-surface px-5 pb-7 pt-5 md:rounded-panel md:px-10 md:pb-10 md:pt-8">
         <div className="flex items-center gap-4 md:gap-6">
           <PaperCover arxivId={item.arxiv_id} className="w-[84px] rounded-2xl md:w-[120px]" />
           <h2
             ref={titleRef}
             tabIndex={-1}
-            className="font-display min-w-0 text-[26px] leading-[1.05] outline-none [overflow-wrap:anywhere] md:text-[38px]"
+            className="min-w-0 text-[26px] leading-[1.05] outline-none [overflow-wrap:anywhere] md:text-[38px]"
           >
             {item.title}
           </h2>
@@ -56,19 +56,19 @@ export function SummaryReader({
         )}
         <div className="mb-6 mt-4 flex flex-wrap items-center gap-2">
           {item.audio_url ? (
-            <button type="button" onClick={onTogglePlay} className="pill-btn pill-btn-strong">
+            <button type="button" onClick={onTogglePlay} className="soft-btn bg-ink text-on-ink">
               <Icon name={playing ? 'pause' : 'play'} size={17} />
               {playing ? 'Pause' : 'Play'}
             </button>
           ) : (
             <p className="text-sm text-muted">Audio not yet generated.</p>
           )}
-          <button type="button" onClick={onToggleListenStatus} disabled={isListenUpdating} className="pill-btn">
+          <button type="button" onClick={onToggleListenStatus} disabled={isListenUpdating} className="soft-btn">
             <Icon name="check" size={17} />
             {item.listen_status === 'listened' ? 'Mark unlistened' : 'Mark listened'}
           </button>
           {item.arxiv_url && (
-            <a href={item.arxiv_url} target="_blank" rel="noreferrer" className="pill-btn">
+            <a href={item.arxiv_url} target="_blank" rel="noreferrer" className="soft-btn">
               <Icon name="external" size={17} />
               arXiv
             </a>

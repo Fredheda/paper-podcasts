@@ -33,8 +33,8 @@ export function LibraryCard({
   return (
     <article className="relative flex min-w-0 flex-col gap-3">
       <div className="relative">
-        <PaperCover arxivId={item.arxiv_id} className={`w-full rounded-[20px] ${completed ? '' : 'opacity-45'}`} />
-        <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold leading-none text-[#10302b]">
+        <PaperCover arxivId={item.arxiv_id} className={`w-full rounded-row ${completed ? '' : 'opacity-45'}`} />
+        <span className="absolute left-3 top-3 rounded-full bg-surface px-3 py-1.5 text-[13px] font-semibold leading-none text-ink">
           {badgeLabel(item)}
         </span>
         {item.audio_url && (
@@ -42,7 +42,7 @@ export function LibraryCard({
             type="button"
             aria-label={`${playing ? 'Pause' : 'Play'} ${item.title}`}
             onClick={onTogglePlay}
-            className="absolute bottom-3 right-3 z-10 grid h-[52px] w-[52px] place-items-center rounded-full bg-white text-[#10302b]"
+            className="absolute bottom-3 right-3 z-10 grid h-[52px] w-[52px] place-items-center rounded-full bg-surface text-ink"
           >
             <Icon name={playing ? 'pause' : 'play'} size={22} />
           </button>
@@ -50,9 +50,9 @@ export function LibraryCard({
       </div>
       <div className="flex items-start gap-1.5">
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-semibold leading-snug">
+          <h3 className="line-clamp-2 font-sans font-semibold tracking-normal leading-snug">
             {/* The ::after makes the whole card open the summary. */}
-            <button type="button" onClick={onOpen} className="text-left after:absolute after:inset-0 after:rounded-[20px]">
+            <button type="button" onClick={onOpen} className="text-left after:absolute after:inset-0 after:rounded-row">
               {item.title}
             </button>
           </h3>
@@ -61,7 +61,7 @@ export function LibraryCard({
         {completed && (
           <span
             className={`relative z-10 -mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full ${
-              inChat ? 'bg-ink text-surface' : 'text-muted'
+              inChat ? 'bg-ink text-on-ink' : 'text-muted'
             } ${!inChat && chatLimitReached ? 'opacity-40' : ''}`}
           >
             <input

@@ -1,8 +1,10 @@
 import type { RefObject } from 'react';
+import { useAudioTime } from '../hooks/useAudioTime';
+import { formatClock } from '../lib/format';
 import type { LibraryItem } from '../types';
 import { Icon } from './Icon';
 import { PaperCover } from './PaperCover';
-import { SeekBar } from './SeekBar';
+import { SeekSlider } from './SeekSlider';
 
 type Props = {
   audioRef: RefObject<HTMLAudioElement>;
@@ -14,20 +16,30 @@ type Props = {
 
 /** The compact player shown wherever the large Library panel is not on screen. */
 export function PlayerBar({ audioRef, paper, playing, onToggle, onOpen }: Props): JSX.Element {
+  const { time, duration } = useAudioTime(audioRef);
+
   return (
     <section aria-label="Player" className="player-bar">
-      <PaperCover arxivId={paper.arxiv_id} className="w-12 rounded-[14px]" />
-      <div className="grid min-w-0 flex-1 gap-1 md:grid-cols-[minmax(0,210px)_1fr] md:items-center md:gap-4">
-        <button type="button" onClick={onOpen} className="truncate text-left text-sm font-semibold">
-          {paper.title}
-        </button>
-        <SeekBar audioRef={audioRef} loaded color="#ffffff" track="#48635d" />
-      </div>
+      <PaperCover arxivId={paper.arxiv_id} className="w-12 rounded-cover" />
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left md:flex-[0_1_210px]">
+        <span className="block truncate text-sm font-semibold md:text-[15px]">{paper.title}</span>
+        <span className="mt-0.5 block text-xs tabular-nums text-on-bar-muted md:text-[13px]">
+          {formatClock(time)} of {formatClock(duration)}
+        </span>
+      </button>
+      <SeekSlider
+        audioRef={audioRef}
+        time={time}
+        duration={duration}
+        color="var(--color-on-bar)"
+        track="var(--color-bar-track)"
+        className="hidden md:block"
+      />
       <button
         type="button"
         aria-label={playing ? 'Pause' : 'Play'}
         onClick={onToggle}
-        className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-[#10302b]"
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-on-bar text-bar"
       >
         <Icon name={playing ? 'pause' : 'play'} size={22} />
       </button>
