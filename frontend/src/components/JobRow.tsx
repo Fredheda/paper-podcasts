@@ -1,7 +1,7 @@
 import type { PlayerControls } from '../hooks/useAudioPlayer';
 import type { Job, LibraryItem } from '../types';
-import { Icon } from './Icon';
 import { PaperCover } from './PaperCover';
+import { PlayerIcon } from './PlayerIcon';
 
 type Props = {
   job: Job;
@@ -37,7 +37,7 @@ export function JobRow({ job, paper, player }: Props): JSX.Element {
           onClick={() => player.toggle(paper)}
           className="grid size-11 flex-none place-items-center rounded-full bg-ink text-on-ink"
         >
-          <Icon name={playing ? 'pause' : 'play'} />
+          <PlayerIcon name={playing ? 'pause' : 'play'} />
         </button>
       )}
     </article>

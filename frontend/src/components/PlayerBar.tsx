@@ -2,8 +2,8 @@ import type { RefObject } from 'react';
 import { useAudioTime } from '../hooks/useAudioTime';
 import { formatClock } from '../lib/format';
 import type { LibraryItem } from '../types';
-import { Icon } from './Icon';
 import { PaperCover } from './PaperCover';
+import { PlayerIcon } from './PlayerIcon';
 import { SeekSlider } from './SeekSlider';
 
 type Props = {
@@ -41,7 +41,7 @@ export function PlayerBar({ audioRef, paper, playing, onToggle, onOpen }: Props)
         onClick={onToggle}
         className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-on-bar text-bar"
       >
-        <Icon name={playing ? 'pause' : 'play'} className="size-5.5" />
+        <PlayerIcon name={playing ? 'pause' : 'play'} className="size-5.5" />
       </button>
     </section>
   );

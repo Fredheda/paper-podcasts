@@ -2,7 +2,6 @@ import { useMemo, useState, type RefObject } from 'react';
 import { ChatPanel } from '../ChatPanel';
 import { Alert } from '../components/Alert';
 import { EmptyState } from '../components/EmptyState';
-import { Icon } from '../components/Icon';
 import { LibraryCard } from '../components/LibraryCard';
 import { NowPlaying } from '../components/NowPlaying';
 import { SummaryReader } from '../components/SummaryReader';
@@ -147,7 +146,6 @@ export function LibraryPage({
                 onClick={() => setChatOpen(true)}
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-bar px-[18px] text-sm font-semibold text-on-bar md:hidden"
               >
-                <Icon name="chat" className="size-[1.0625rem]" />
                 Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
               </button>
               <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">
@@ -166,7 +164,6 @@ export function LibraryPage({
                 ))}
               </div>
               <label className="flex h-[46px] w-full items-center gap-2.5 rounded-full bg-surface px-[18px] text-muted focus-within:outline-2 focus-within:outline-ink md:w-[280px]">
-                <Icon name="search" className="size-[1.0625rem]" />
                 <input
                   type="search"
                   aria-label="Filter by title, author or arXiv ID"

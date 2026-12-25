@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { formatAuthors, formatDateLabel } from '../lib/format';
 import type { LibraryContent, LibraryItem } from '../types';
-import { Icon } from './Icon';
 import { PaperCover } from './PaperCover';
 import { RichSummaryBlock } from './RichSummaryBlock';
 
@@ -40,7 +39,6 @@ export function SummaryReader({
   return (
     <section aria-label="Summary" className="mx-auto w-full max-w-[760px]">
       <button type="button" onClick={onBack} className="flex min-h-11 items-center gap-2 text-[15px] font-semibold">
-        <Icon name="chevronLeft" className="size-[1.0625rem]" />
         Back to Library
       </button>
       <div className="mt-1 rounded-[28px] bg-surface px-5 pb-7 pt-5 md:rounded-panel md:px-10 md:pb-10 md:pt-8">
@@ -61,25 +59,21 @@ export function SummaryReader({
         <div className="mb-6 mt-4 flex flex-wrap items-center gap-1.5 md:gap-2">
           {item.audio_url ? (
             <button type="button" onClick={onTogglePlay} className="soft-btn max-md:px-3 bg-ink text-on-ink">
-              <Icon name={playing ? 'pause' : 'play'} className="size-[1.0625rem]" />
               {playing ? 'Pause' : 'Play'}
             </button>
           ) : (
             <p className="text-sm text-muted">Audio not yet generated.</p>
           )}
           <button type="button" onClick={onToggleListenStatus} disabled={isListenUpdating} className="soft-btn max-md:px-3">
-            <Icon name="check" className="size-[1.0625rem]" />
             {item.listen_status === 'listened' ? 'Mark unlistened' : 'Mark listened'}
           </button>
           {item.arxiv_url && (
             <a href={item.arxiv_url} target="_blank" rel="noreferrer" className="soft-btn max-md:px-3">
-              <Icon name="external" className="size-[1.0625rem]" />
               arXiv
             </a>
           )}
           {canAsk && (
             <button type="button" onClick={onAsk} className="soft-btn max-md:px-3">
-              <Icon name="chat" className="size-[1.0625rem]" />
               Ask
             </button>
           )}
