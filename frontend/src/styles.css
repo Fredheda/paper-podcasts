@@ -2,9 +2,9 @@
 @import "@fontsource-variable/onest";
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
 
-/* Colours are named by role. The light values are here; dark mode replaces the
-   ones that change in the media query below. An "on-*" colour is the text
-   colour for the background of the same name. */
+/* Most colours are named by role. The accents (tomato, marigold, pink, plum) keep
+   their name and value in dark mode, which replaces the others in the media query
+   below. An "on-*" colour is the text colour for the background of the same name. */
 @theme {
   --font-sans: "Onest Variable", "Segoe UI", Arial, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Onest Variable", Arial, sans-serif;
@@ -20,8 +20,6 @@
 
   --color-bar: #10302b;
   --color-on-bar: #ffffff;
-  --color-on-bar-muted: #b9cdc7;
-  --color-bar-track: #48635d;
 
   --color-tomato: #f2603c;
   --color-on-tomato: #2b0a03;
@@ -80,7 +78,6 @@
       --color-good: #86d6bf;
       --color-bad: #ff9f88;
       --color-bar: #24493f;
-      --color-bar-track: #58756d;
       --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.7);
     }
   }
@@ -124,7 +121,6 @@
     ::after {
       animation-duration: 1ms !important;
       animation-delay: 0ms !important;
-      animation-iteration-count: 1 !important;
       transition-duration: 1ms !important;
     }
   }
@@ -148,15 +144,15 @@
   }
 
   .primary-btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-tomato px-6 font-[680] text-on-tomato transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center rounded-full bg-tomato px-6 font-[680] text-on-tomato transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .highlight-btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-marigold px-6 text-[0.9375rem] font-[680] text-on-marigold transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center rounded-full bg-marigold px-6 text-[0.9375rem] font-[680] text-on-marigold transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .soft-btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-canvas px-4 text-sm font-semibold text-ink transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:brightness-125;
+    @apply inline-flex min-h-11 items-center justify-center rounded-full bg-canvas px-4 text-sm font-semibold text-ink transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:brightness-125;
   }
 
   .check {

@@ -24,7 +24,6 @@ export function NavBar({ tab, onTabChange, unfinishedCount }: Props): JSX.Elemen
           type="button"
           className={`tab-btn ${tab === id ? 'tab-btn-active' : ''}`}
           aria-current={tab === id ? 'page' : undefined}
-          aria-keyshortcuts={shortcut}
           title={`Shortcut: ${shortcut}`}
           onClick={() => onTabChange(id)}
         >

@@ -18,7 +18,8 @@ Images live in ACR (`acrchatbotfredheda.azurecr.io`), tagged with the git commit
 | What changed | Run |
 |---|---|
 | Code in `src/`, `backend/` or `frontend/` | The **Deploy** workflow (see [github.md](github.md)); `./scripts/ship.sh` is the laptop fallback ([local.md](local.md)) |
-| Infrastructure (`infra/main.bicep`), secrets or the OpenAI key | `./infra/deploy.sh <deployed-sha>` (see [infra.md](infra.md)) |
+| Infrastructure (`infra/main.bicep`), secrets or the API keys | `./infra/deploy.sh <deployed-sha>` (see [infra.md](infra.md)) |
+| The backend's sign-in to the Claude API | `./scripts/setup-claude-wif.sh` (see [infra.md](infra.md)) |
 | A new user needs access | `./scripts/approve-user.sh <email>` (see [operations.md](operations.md)) |
 | Easy Auth secret near expiry | `./scripts/setup-easyauth.sh` (see [expirations.md](expirations.md)) |
 

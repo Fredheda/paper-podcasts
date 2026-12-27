@@ -15,7 +15,7 @@ type Props = {
 
 export function QueuePage({ counts, jobs, error, library, player }: Props): JSX.Element {
   const active = jobs.filter((job) => job.is_active);
-  const upNext = jobs.filter((job) => !job.is_active && job.stage === 'queued');
+  const upNext = jobs.filter((job) => job.stage === 'queued');
   const finished = jobs.filter((job) => !job.is_active && job.stage !== 'queued');
 
   return (

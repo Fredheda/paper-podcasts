@@ -5,7 +5,7 @@
 # deployed tags). Same scripts the GitHub workflow runs.
 #
 # Use this for CODE changes (backend/, src/, frontend/). For INFRA changes
-# (infra/main.bicep, secrets, the OpenAI key) use ./infra/deploy.sh instead.
+# (infra/main.bicep, secrets, the API keys) use ./infra/deploy.sh instead.
 #
 # Usage: ./scripts/ship.sh
 set -euo pipefail

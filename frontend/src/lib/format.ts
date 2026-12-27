@@ -18,9 +18,7 @@ export function formatPaperCount(count: number): string {
 }
 
 export function formatDay(isoDate: string): string {
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return 'N/A';
-  return parsed.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(isoDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatLeadAuthor(authors: { name?: string }[]): string {

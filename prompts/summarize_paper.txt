@@ -17,6 +17,7 @@ Writing guidelines for audio:
 - Keep sentences reasonably short to maintain clarity when spoken
 - Aim for 300-500 words total
 - Split up your summary into sub-sections with headings. Use HTML (not Markdown) for formatting.
+- Return only the HTML of the summary itself: no code fences, no <html> or <body> wrapper, and no comments before or after it
 
 Paper content:
 {paper_content}

@@ -5,6 +5,7 @@ import os
 from abc import ABC, abstractmethod
 from typing import Any, Iterator, List, Optional, TypedDict
 
+from anthropic import Anthropic
 from openai import OpenAI
 
 
@@ -17,42 +18,60 @@ logger = logging.getLogger(__name__)
 
 
 class LLMProvider(ABC):
-    """Abstract base class for LLM providers."""
+    """Abstract base class for providers that write paper summaries."""
 
     @abstractmethod
-    def generate(
-        self,
-        prompt: str,
-        max_tokens: int = 2000,
-        temperature: float = 0.7,
-    ) -> str:
+    def generate(self, prompt: str, max_tokens: int) -> str:
         """
         Generate text from the LLM.
 
         Args:
             prompt: The input prompt
-            max_tokens: Maximum tokens to generate
-            temperature: Sampling temperature (0.0 to 1.0)
+            max_tokens: Maximum tokens to generate, thinking included
 
         Returns:
-            Generated text from the LLM
+            The complete generated text
+
+        Raises:
+            RuntimeError: If the model did not return a complete text
         """
-        pass
-
-    @abstractmethod
-    def stream_chat(
-        self,
-        messages: List[ChatTurn],
-        system: Optional[str] = None,
-        max_tokens: int = 2048,
-        temperature: float = 0.7,
-    ) -> Iterator[str]:
-        """Stream a multi-turn chat completion, yielding text chunks."""
-        pass
 
 
-class OpenAIProvider(LLMProvider):
-    """OpenAI chat completions provider."""
+class ClaudeProvider(LLMProvider):
+    """Claude provider for one-shot generation (paper summaries)."""
+
+    def __init__(self, client: Anthropic, model: str = "claude-opus-5-6"):
+        self.model = model
+        self.client = client
+        logger.info(f"Initialized Claude provider with model: {self.model}")
+
+    def generate(self, prompt: str, max_tokens: int) -> str:
+        logger.info(f"Generating response with {self.model}")
+
+        # Streaming avoids HTTP timeouts on long papers. `fallbacks` lets the API
+        # retry on another Claude model when a safety classifier declines a paper.
+        with self.client.beta.messages.stream(
+            model=self.model,
+            max_tokens=max_tokens,
+            output_config={"effort": "medium"},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            messages=[{"role": "user", "content": prompt}],
+        ) as stream:
+            message = stream.get_final_message()
+
+        text = "".join(block.text for block in message.content if block.type == "text")
+        if message.stop_reason != "end_turn" or not text.strip():
+            raise RuntimeError(
+                f"Claude returned no complete text (stop_reason={message.stop_reason})"
+            )
+
+        logger.info(f"Generated {len(text)} characters with {message.model}")
+        return text
+
+
+class OpenAIProvider:
+    """OpenAI chat completions provider (paper chat)."""
 
     def __init__(
         self,
@@ -64,9 +83,8 @@ class OpenAIProvider(LLMProvider):
 
         Args:
             api_key: OpenAI API key (if None, reads from OPENAI_API_KEY env var)
-            model: Model to use (default: gpt-5.6-luna -- OpenAI's current
-                cost-optimized tier, matching the role claude-haiku-4-5 played
-                before this: one-shot summarization, not complex reasoning)
+            model: Model to use (default: gpt-5.6-luna, OpenAI's
+                cost-optimized tier)
         """
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not self.api_key:
@@ -77,48 +95,6 @@ class OpenAIProvider(LLMProvider):
         self.model = model
         self.client = OpenAI(api_key=self.api_key)
         logger.info(f"Initialized OpenAI provider with model: {self.model}")
-
-    def generate(
-        self,
-        prompt: str,
-        max_tokens: int = 4096,
-        temperature: float = 0.7,
-    ) -> str:
-        """
-        Generate text using OpenAI's Chat Completions API.
-
-        Args:
-            prompt: The input prompt
-            max_tokens: Maximum tokens to generate
-            temperature: Sampling temperature (0.0 to 1.0)
-
-        Returns:
-            Generated text
-        """
-        logger.info(f"Generating response with {self.model}")
-
-        try:
-            completion = self.client.chat.completions.create(
-                model=self.model,
-                # `max_completion_tokens` is OpenAI's current recommended param
-                # (covers reasoning tokens too) -- `max_tokens` is legacy.
-                max_completion_tokens=max_tokens,
-                # `gpt-5.6-luna` (and other current-generation reasoning-tier
-                # models) reject any `temperature` other than the default (1)
-                # with a 400 -- confirmed against the live API, not just docs.
-                # `temperature` stays a method param for interface parity with
-                # other providers; it's just not forwarded to this API call.
-                messages=[{"role": "user", "content": prompt}],
-            )
-
-            response_text = completion.choices[0].message.content or ""
-            logger.info(f"Generated {len(response_text)} characters")
-
-            return response_text
-
-        except Exception as e:
-            logger.error(f"Error generating with OpenAI: {e}")
-            raise
 
     def stream_chat(
         self,
@@ -137,8 +113,8 @@ class OpenAIProvider(LLMProvider):
         stream = self.client.chat.completions.create(
             model=self.model,
             max_completion_tokens=max_tokens,
-            # See generate()'s comment: this model family rejects a
-            # non-default temperature, so it's not forwarded here either.
+            # `temperature` is not forwarded: this model family rejects any
+            # value other than the default (1) with a 400.
             messages=chat_messages,
             stream=True,
         )

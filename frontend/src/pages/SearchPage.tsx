@@ -108,7 +108,7 @@ export function SearchPage({
                 ? `${selectedCount} of ${searchResults.length} selected`
                 : `${formatPaperCount(searchResults.length)} found`}
             </p>
-            <button type="button" className="highlight-btn max-md:px-4" onClick={onEnqueue} disabled={!selectedCount}>
+            <button type="button" className="highlight-btn focus-visible:outline-on-bar max-md:px-4" onClick={onEnqueue} disabled={!selectedCount}>
               {selectedCount ? `Queue ${formatPaperCount(selectedCount)}` : 'Queue papers'}
             </button>
           </div>
