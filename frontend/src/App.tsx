@@ -9,9 +9,10 @@ import {
   updateListenStatus
 } from './api';
 import { AppHeader } from './components/AppHeader';
-import { NavBar, type Tab } from './components/NavBar';
+import type { Tab } from './components/NavBar';
 import { Toast, type ToastTone } from './components/Toast';
 import { MAX_CHAT_PAPERS } from './lib/constants';
+import { formatPaperCount } from './lib/format';
 import { LibraryPage, type LibraryStatusFilter, type ListenFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
@@ -230,7 +231,7 @@ export default function App(): JSX.Element {
       setQueueMessage(`Queued ${result.queued_count}, skipped ${result.skipped_count} already active/queued.`);
       setToast({
         tone: 'success',
-        message: `Queued ${result.queued_count} paper(s).`
+        message: `Queued ${formatPaperCount(result.queued_count)}`
       });
       setSelectedIds(new Set());
       const jobs = await fetchJobs();
@@ -330,54 +331,60 @@ export default function App(): JSX.Element {
   const queueCounts = jobsData?.counts || { active: 0, queued: 0, completed: 0, failed: 0 };
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8">
-      <AppHeader counts={queueCounts} librarySize={library.length} />
-      <NavBar tab={tab} onTabChange={setTab} backendOnline={backendOnline} />
+    <>
+      <AppHeader
+        tab={tab}
+        onTabChange={setTab}
+        unfinishedCount={queueCounts.active + queueCounts.queued}
+        backendOnline={backendOnline}
+      />
 
-      {tab === 'search' && (
-        <SearchPage
-          searchInputRef={searchInputRef}
-          query={query}
-          onQueryChange={setQuery}
-          exactMatch={exactMatch}
-          onExactMatchChange={setExactMatch}
-          maxResults={maxResults}
-          onMaxResultsChange={setMaxResults}
-          searching={searching}
-          searchError={searchError}
-          searchResults={searchResults}
-          selectedIds={selectedIds}
-          selectedCount={selectedPapers.length}
-          queueMessage={queueMessage}
-          onSearch={onSearch}
-          onEnqueue={onEnqueue}
-          onToggleSelection={toggleSelection}
-        />
-      )}
+      <main className="mx-auto w-full max-w-[85rem] px-4 pt-7.5 pb-[calc(var(--tab-bar-space)+var(--player-space)+5.5rem)] md:px-9">
+        {tab === 'search' && (
+          <SearchPage
+            searchInputRef={searchInputRef}
+            query={query}
+            onQueryChange={setQuery}
+            exactMatch={exactMatch}
+            onExactMatchChange={setExactMatch}
+            maxResults={maxResults}
+            onMaxResultsChange={setMaxResults}
+            searching={searching}
+            searchError={searchError}
+            searchResults={searchResults}
+            selectedIds={selectedIds}
+            selectedCount={selectedPapers.length}
+            queueMessage={queueMessage}
+            onSearch={onSearch}
+            onEnqueue={onEnqueue}
+            onToggleSelection={toggleSelection}
+          />
+        )}
 
-      {tab === 'queue' && <QueuePage counts={queueCounts} jobs={jobsData?.jobs ?? []} error={jobsError} />}
+        {tab === 'queue' && <QueuePage counts={queueCounts} jobs={jobsData?.jobs ?? []} error={jobsError} />}
 
-      {tab === 'library' && (
-        <LibraryPage
-          library={library}
-          error={libraryError}
-          searchQuery={librarySearchQuery}
-          onSearchQueryChange={setLibrarySearchQuery}
-          statusFilter={libraryStatusFilter}
-          onStatusFilterChange={setLibraryStatusFilter}
-          listenFilter={listenFilter}
-          onListenFilterChange={setListenFilter}
-          contentByPaperId={contentByPaperId}
-          contentLoadingIds={contentLoadingIds}
-          listenUpdatingIds={listenUpdatingIds}
-          onToggleListenStatus={onToggleListenStatus}
-          selectedForChat={selectedForChat}
-          onToggleChat={toggleChatSelection}
-          onClearChat={() => setSelectedForChat(new Set())}
-        />
-      )}
+        {tab === 'library' && (
+          <LibraryPage
+            library={library}
+            error={libraryError}
+            searchQuery={librarySearchQuery}
+            onSearchQueryChange={setLibrarySearchQuery}
+            statusFilter={libraryStatusFilter}
+            onStatusFilterChange={setLibraryStatusFilter}
+            listenFilter={listenFilter}
+            onListenFilterChange={setListenFilter}
+            contentByPaperId={contentByPaperId}
+            contentLoadingIds={contentLoadingIds}
+            listenUpdatingIds={listenUpdatingIds}
+            onToggleListenStatus={onToggleListenStatus}
+            selectedForChat={selectedForChat}
+            onToggleChat={toggleChatSelection}
+            onClearChat={() => setSelectedForChat(new Set())}
+          />
+        )}
+      </main>
 
       {toast && <Toast tone={toast.tone} message={toast.message} />}
-    </div>
+    </>
   );
 }

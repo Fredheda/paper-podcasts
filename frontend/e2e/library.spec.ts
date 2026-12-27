@@ -38,7 +38,7 @@ test('search, queue, process, read and play a paper', async ({ page, request }) 
   await selectBox(card(page, 'Scripted Paper One')).check();
   await queueSelected(page).click();
 
-  await expect(badge(card(page, 'Scripted Paper One'), 'Completed')).toBeVisible({
+  await expect(badge(card(page, 'Scripted Paper One'), 'Ready to play')).toBeVisible({
     timeout: 30_000
   });
 
