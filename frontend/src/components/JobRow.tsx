@@ -1,7 +1,7 @@
 import type { Job } from '../types';
 
-function jobStatus(job: Job): { text: string; colour: string } {
-  if (job.stage === 'failed') return { text: job.error ?? job.message, colour: 'text-bad' };
+function jobStatus(job: Job): { text: string | null; colour: string } {
+  if (job.stage === 'failed') return { text: job.error, colour: 'text-bad' };
   if (job.stage === 'completed') return { text: 'Ready to play', colour: 'text-good' };
   return {
     text: job.queue_position === 1 ? 'Next in line' : `Number ${job.queue_position} in line`,

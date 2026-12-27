@@ -11,7 +11,7 @@ type Props = {
 export function SearchResultCard({ paper, index, selected, onToggle }: Props): JSX.Element {
   return (
     <article
-      className={`relative flex animate-fade-in items-start gap-3.5 rounded-card bg-surface p-3.5 md:gap-5.5 md:p-4.5 ${
+      className={`flex animate-fade-in items-start gap-3.5 rounded-card bg-surface p-3.5 md:gap-5.5 md:p-4.5 ${
         selected ? 'inset-ring-3 inset-ring-ink' : ''
       }`}
       style={{ animationDelay: `${Math.min(index * 45, 260)}ms` }}
@@ -23,9 +23,9 @@ export function SearchResultCard({ paper, index, selected, onToggle }: Props): J
         </p>
         <p className="mt-2 hidden max-w-[86ch] text-[0.9375rem] md:line-clamp-2">{paper.abstract}</p>
       </div>
-      <label className="cursor-pointer after:absolute after:inset-0">
+      <label className="-m-2 cursor-pointer p-2">
         <span className="sr-only">Select {paper.title}</span>
-        <input type="checkbox" className="check relative z-10" checked={selected} onChange={onToggle} />
+        <input type="checkbox" className="check" checked={selected} onChange={onToggle} />
       </label>
     </article>
   );

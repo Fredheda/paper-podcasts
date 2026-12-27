@@ -3,7 +3,7 @@ import type { Job } from '../types';
 const STEPS = [
   { stage: 'downloading', label: 'Download' },
   { stage: 'extracting', label: 'Extract' },
-  { stage: 'summarizing', label: 'Summarise' },
+  { stage: 'summarizing', label: 'Summary' },
   { stage: 'generating_audio', label: 'Record' }
 ];
 

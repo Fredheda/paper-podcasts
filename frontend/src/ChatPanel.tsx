@@ -124,7 +124,7 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
     ? 'bottom-0 right-0 w-screen h-[100dvh] rounded-none'
     : 'bottom-(--chat-bottom) right-7 w-[420px] max-w-[calc(100vw-3.5rem)] h-[660px] max-h-[calc(100dvh-var(--chat-bottom)-1.75rem)] rounded-[1.75rem]';
   const headerButtonClass =
-    'inline-flex h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold hover:bg-on-bar/15 focus-visible:outline-on-bar';
+    'h-11 min-w-11 rounded-full px-2 text-sm font-semibold hover:bg-on-bar/15 focus-visible:outline-on-bar';
 
   return (
     <div className="[--chat-bottom:calc(var(--tab-bar-space)+var(--player-space)+1.25rem)]">
