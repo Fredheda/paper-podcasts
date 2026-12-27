@@ -104,10 +104,6 @@ async def lifespan(_: object):
         blob_service = LocalFileStorageService(root_dir=DATA_DIR / "papers")
         metadata_service = SqliteMetadataService(db_path=DATA_DIR / "podcasts.db")
 
-    chat_agent = PaperChatAgent.from_lock_file(anthropic_client, AGENT_LOCK_FILE)
-    if chat_agent is None:
-        logger.warning("Paper chat is off: %s has no chat agent", AGENT_LOCK_FILE.name)
-
     pipeline = PaperPipeline(
         arxiv_service=arxiv_service,
         pdf_service=pdf_service,
@@ -123,7 +119,7 @@ async def lifespan(_: object):
     state.processing = ProcessingManager(
         pipeline, max_concurrent=DEFAULT_MAX_CONCURRENT
     )
-    state.chat_agent = chat_agent
+    state.chat_agent = PaperChatAgent.from_lock_file(anthropic_client, AGENT_LOCK_FILE)
     state.blob_service = blob_service
     state.metadata_service = metadata_service
 

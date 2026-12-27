@@ -58,7 +58,7 @@ def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
             for item in chat_agent.stream_answer(papers, messages, payload.session_id):
                 if isinstance(item, SessionStarted):
                     yield _sse("session", {"session_id": item.session_id})
-                elif item:
+                else:
                     yield _sse("token", {"text": item})
             yield _sse("done", {})
         except Exception as exc:

@@ -1,6 +1,6 @@
 """Scripted stand-ins for the three network-bound services.
 
-Each fake keeps the real method's signature (a test pins it) and is chosen by
+Each fake keeps the real method's signature and is chosen by
 keywords in its input, so a browser test needs no per-test wiring.
 """
 

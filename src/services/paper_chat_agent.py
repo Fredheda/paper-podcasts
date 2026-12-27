@@ -6,21 +6,18 @@ module only starts and continues sessions of that agent.
 """
 
 import json
-import logging
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Self, TypedDict
 
-from anthropic import Anthropic, BadRequestError, NotFoundError
+from anthropic import Anthropic
 from anthropic.types.beta.sessions.beta_managed_agents_document_block_param import (
     BetaManagedAgentsDocumentBlockParam,
 )
 from anthropic.types.beta.sessions.beta_managed_agents_text_block_param import (
     BetaManagedAgentsTextBlockParam,
 )
-
-logger = logging.getLogger(__name__)
 
 AGENT_FILE = "./agents/paper-chat.md"
 ENVIRONMENT_FILE = "./environments/paper-chat.yaml"
@@ -60,8 +57,6 @@ class PaperChatAgent:
         if not lock_file.exists():
             return None
         resources = json.loads(lock_file.read_text(encoding="utf-8"))["resources"]
-        if AGENT_FILE not in resources or ENVIRONMENT_FILE not in resources:
-            return None
         return cls(
             client=client,
             agent_id=resources[AGENT_FILE]["id"],
@@ -93,7 +88,6 @@ class PaperChatAgent:
                 environment_id=self.environment_id,
                 metadata={PAPERS_KEY: papers_key},
             ).id
-            logger.info("Started chat session %s", session_id)
             yield SessionStarted(session_id)
             content = [
                 *(_document(paper) for paper in papers),
@@ -103,19 +97,10 @@ class PaperChatAgent:
         yield from self._stream_turn(session_id, content)
 
     def _can_continue(self, session_id: str, papers_key: str) -> bool:
-        """The ID comes from the browser, so check that it is this agent's session.
-
-        A session that is still answering an abandoned question is not reused:
-        its stream would mix the old answer into the new one.
-        """
-        try:
-            session = self.client.beta.sessions.retrieve(session_id)
-        except (NotFoundError, BadRequestError):
-            return False
+        """The ID comes from the browser, so check that it is this agent's session."""
+        session = self.client.beta.sessions.retrieve(session_id)
         return (
             session.agent.id == self.agent_id
-            and session.status == "idle"
-            and session.archived_at is None
             and session.metadata.get(PAPERS_KEY) == papers_key
         )
 

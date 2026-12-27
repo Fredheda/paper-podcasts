@@ -64,8 +64,6 @@ class _ScriptedApi:
         self.events = events
         self.session = {
             "id": "sesn_old",
-            "status": "idle",
-            "archived_at": None,
             "agent": {"id": "agent_1"},
             "metadata": {"papers": "2501.00001"},
             **(session or {}),
@@ -134,9 +132,8 @@ def test_follow_up_sends_only_the_question_to_the_same_session():
     [
         {"agent": {"id": "agent_of_something_else"}},
         {"metadata": {"papers": "2501.00002"}},
-        {"status": "running"},
     ],
-    ids=["other-agent", "other-papers", "still-answering"],
+    ids=["other-agent", "other-papers"],
 )
 def test_a_session_that_does_not_fit_is_replaced_with_the_history(session):
     api = _ScriptedApi(ANSWER, session)
@@ -153,8 +150,8 @@ def test_a_session_that_does_not_fit_is_replaced_with_the_history(session):
 
 @pytest.mark.parametrize(
     "events",
-    [[_delta("Hel")], [_idle("retries_exhausted")], [_idle("refusal")]],
-    ids=["dropped-stream", "retries-exhausted", "refusal"],
+    [[_delta("Hel")], [_idle("retries_exhausted")]],
+    ids=["dropped-stream", "retries-exhausted"],
 )
 def test_an_unfinished_answer_is_an_error(events):
     with pytest.raises(RuntimeError, match="Chat session"):

@@ -58,9 +58,9 @@ The status state machine (`python-statemachine`, `src/pipeline/paper_workflow.py
 
 ## Paper chat
 
-`PaperChatAgent` (`src/services/paper_chat_agent.py`) runs on Claude Managed Agents. The agent (`agents/paper-chat.md`: model and system prompt) and its environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json`; without it, chat answers 503 and everything else works. A change to either file takes effect only after `ant apply` (`deployment/infra.md`).
+`PaperChatAgent` (`src/services/paper_chat_agent.py`) runs on Claude Managed Agents. The agent (`agents/paper-chat.md`: model and system prompt) and its environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json`; without it, chat answers 503 and everything else works. A change to either file takes effect only after `ant apply` (`deployment/infra.md`). `agents/paper-chat.md` is code, not docs: the owner merges a change to it.
 
-- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent, has the same papers and is idle. Otherwise it starts a new one with the papers and the earlier messages.
+- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
 - The agent has no tools on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
 
 ## Storage
