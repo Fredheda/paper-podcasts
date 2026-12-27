@@ -1,18 +1,11 @@
-"""Tests for the OpenAI-backed LLM provider."""
+"""Tests for the LLM providers."""
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from src.services.llm_providers import OpenAIProvider
+import pytest
 
-
-def _mock_completion(text: str):
-    message = MagicMock()
-    message.content = text
-    choice = MagicMock()
-    choice.message = message
-    completion = MagicMock()
-    completion.choices = [choice]
-    return completion
+from src.services.llm_providers import ClaudeProvider, OpenAIProvider
 
 
 def _mock_stream(chunks: list[str]):
@@ -28,29 +21,34 @@ def _mock_stream(chunks: list[str]):
     return iter(events)
 
 
-def test_generate_returns_message_content():
-    with patch("src.services.llm_providers.OpenAI") as mock_openai_cls:
-        mock_client = MagicMock()
-        mock_openai_cls.return_value = mock_client
-        mock_client.chat.completions.create.return_value = _mock_completion(
-            "hello world"
-        )
+def _claude_reply(stop_reason: str, *blocks: SimpleNamespace):
+    """A ClaudeProvider whose client returns one scripted final message."""
+    client = MagicMock()
+    provider = ClaudeProvider(client=client)
+    stream = client.beta.messages.stream.return_value.__enter__.return_value
+    stream.get_final_message.return_value = SimpleNamespace(
+        stop_reason=stop_reason, content=list(blocks), model=provider.model
+    )
+    return provider
 
-        provider = OpenAIProvider(api_key="sk-test", model="gpt-5.6-luna")
-        result = provider.generate(
-            prompt="Summarize this paper.", max_tokens=100, temperature=0.5
-        )
 
-        assert result == "hello world"
-        _, kwargs = mock_client.chat.completions.create.call_args
-        assert kwargs["model"] == "gpt-5.6-luna"
-        assert kwargs["max_completion_tokens"] == 100
-        # temperature is NOT forwarded -- gpt-5.6-luna (and other current
-        # reasoning-tier models) reject any value other than the default (1).
-        assert "temperature" not in kwargs
-        assert kwargs["messages"] == [
-            {"role": "user", "content": "Summarize this paper."}
-        ]
+def test_claude_generate_returns_only_the_text():
+    provider = _claude_reply(
+        "end_turn",
+        SimpleNamespace(type="thinking", thinking="private"),
+        SimpleNamespace(type="text", text="<h2>Summary</h2>"),
+        SimpleNamespace(type="text", text="<p>Body</p>"),
+    )
+
+    assert provider.generate("Summarize.", 100) == "<h2>Summary</h2><p>Body</p>"
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_claude_generate_rejects_an_incomplete_summary(stop_reason: str):
+    provider = _claude_reply(stop_reason, SimpleNamespace(type="text", text="<p>Half"))
+
+    with pytest.raises(RuntimeError, match=stop_reason):
+        provider.generate("Summarize.", 100)
 
 
 def test_stream_chat_yields_content_deltas():
