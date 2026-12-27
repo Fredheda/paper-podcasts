@@ -20,6 +20,8 @@
 
   --color-bar: #10302b;
   --color-on-bar: #ffffff;
+  --color-on-bar-muted: #b9cdc7;
+  --color-bar-track: #48635d;
 
   --color-tomato: #f2603c;
   --color-on-tomato: #2b0a03;
@@ -78,6 +80,7 @@
       --color-good: #86d6bf;
       --color-bad: #ff9f88;
       --color-bar: #24493f;
+      --color-bar-track: #58756d;
       --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.7);
     }
   }
@@ -191,12 +194,6 @@
   .seek::-moz-range-thumb {
     @apply size-5 rounded-full border-0 bg-current;
   }
-  .seek:disabled::-webkit-slider-thumb {
-    @apply invisible;
-  }
-  .seek:disabled::-moz-range-thumb {
-    @apply invisible;
-  }
 
   .summary {
     @apply text-[1.0625rem] leading-[1.58] [overflow-wrap:anywhere];
@@ -231,15 +228,6 @@
   }
   .summary code {
     @apply rounded bg-canvas px-1 py-0.5 text-[0.9em];
-  }
-  .summary pre {
-    @apply my-2 overflow-x-auto rounded-lg bg-canvas p-3 text-sm;
-  }
-  .summary table {
-    @apply my-2 block overflow-x-auto;
-  }
-  .summary :is(th, td) {
-    @apply border border-line px-2 py-1 text-left;
   }
 
   .chat-markdown > :first-child {

@@ -16,7 +16,7 @@ const PALETTES: CoverPalette[] = [
   { base: '#f0a9c2', soft: '#fde4ec', deep: '#8c2650', ink: '#3a0a1f', onInk: '#ffffff', track: '#cf7d9b' }
 ];
 
-export const COVER_MOTIFS = [
+const COVER_MOTIFS = [
   'rays',
   'ring',
   'dots',
@@ -30,7 +30,7 @@ export const COVER_MOTIFS = [
 
 export type CoverMotif = (typeof COVER_MOTIFS)[number];
 
-export type Cover = { palette: CoverPalette; motif: CoverMotif; quarterTurns: number };
+type Cover = { palette: CoverPalette; motif: CoverMotif };
 
 // FNV-1a: neighbouring arXiv IDs differ in one digit and must not look alike.
 function hash(value: string): number {
@@ -46,7 +46,6 @@ export function coverFor(arxivId: string): Cover {
   const seed = hash(arxivId);
   return {
     palette: PALETTES[(seed >>> 8) % PALETTES.length],
-    motif: COVER_MOTIFS[seed % COVER_MOTIFS.length],
-    quarterTurns: (seed >>> 16) % 4
+    motif: COVER_MOTIFS[seed % COVER_MOTIFS.length]
   };
 }

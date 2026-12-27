@@ -81,10 +81,11 @@ export default function App(): JSX.Element {
   const [readingId, setReadingId] = useState<string | null>(null);
   const [playerPanelVisible, setPlayerPanelVisible] = useState(true);
   const libraryScrollRef = useRef(0);
-  const showPlayerBar = loadedPaper !== null && !(tab === 'library' && !readingId && playerPanelVisible);
+  const showPlayerBar = !(tab === 'library' && !readingId && playerPanelVisible);
 
   function openSummary(arxivId: string): void {
-    if (tab === 'library' && !readingId) libraryScrollRef.current = window.scrollY;
+    if (tab !== 'library') libraryScrollRef.current = 0;
+    else if (!readingId) libraryScrollRef.current = window.scrollY;
     setTab('library');
     setReadingId(arxivId);
   }
@@ -92,11 +93,6 @@ export default function App(): JSX.Element {
   function closeSummary(): void {
     setReadingId(null);
     window.requestAnimationFrame(() => window.scrollTo(0, libraryScrollRef.current));
-  }
-
-  function changeTab(next: Tab): void {
-    if (next === 'library' && tab === 'library' && readingId) closeSummary();
-    setTab(next);
   }
 
   function toggleChatSelection(arxivId: string): void {
@@ -361,7 +357,7 @@ export default function App(): JSX.Element {
     <>
       <AppHeader
         tab={tab}
-        onTabChange={changeTab}
+        onTabChange={setTab}
         unfinishedCount={queueCounts.active + queueCounts.queued}
         backendOnline={backendOnline}
       />

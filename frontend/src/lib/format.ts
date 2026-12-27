@@ -6,13 +6,6 @@ export function formatAuthors(authors: { name?: string }[], max = 3): string {
     : names.join(', ');
 }
 
-export function formatDateLabel(isoDate: string | null): string {
-  if (!isoDate) return 'N/A';
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return 'N/A';
-  return parsed.toLocaleString();
-}
-
 export function formatPaperCount(count: number): string {
   return `${count} ${count === 1 ? 'paper' : 'papers'}`;
 }

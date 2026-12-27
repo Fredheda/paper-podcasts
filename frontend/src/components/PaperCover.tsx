@@ -99,8 +99,8 @@ function Motif({ motif, palette }: { motif: CoverMotif; palette: CoverPalette })
 }
 
 /** Decorative artwork drawn from the arXiv ID. The caller sets the size and corners. */
-export function PaperCover({ arxivId, className = '' }: { arxivId: string; className?: string }): JSX.Element {
-  const { palette, motif, quarterTurns } = coverFor(arxivId);
+export function PaperCover({ arxivId, className }: { arxivId: string; className: string }): JSX.Element {
+  const { palette, motif } = coverFor(arxivId);
   return (
     <svg
       aria-hidden="true"
@@ -108,9 +108,7 @@ export function PaperCover({ arxivId, className = '' }: { arxivId: string; class
       className={`block aspect-square shrink-0 ${className}`}
       style={{ background: palette.base }}
     >
-      <g transform={`rotate(${quarterTurns * 90} 50 50)`}>
-        <Motif motif={motif} palette={palette} />
-      </g>
+      <Motif motif={motif} palette={palette} />
     </svg>
   );
 }

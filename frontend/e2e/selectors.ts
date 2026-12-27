@@ -44,14 +44,16 @@ export const backToLibrary = (page: Page): Locator =>
 export const summaryHeading = (within: Locator, name: string): Locator =>
   within.getByRole('heading', { name });
 export const summaryScripts = (within: Locator): Locator => within.locator('script');
+export const addToChat = (item: Locator): Locator =>
+  item.getByRole('checkbox', { name: 'Add to chat' });
 
 // Player
 export const audio = (page: Page): Locator => page.locator('audio');
+export const audioError = (page: Page): Locator =>
+  page.getByText('This audio could not be played.');
 export const playerBar = (page: Page): Locator => page.getByRole('region', { name: 'Player' });
 export const pauseButton = (within: Locator): Locator =>
   within.getByRole('button', { name: 'Pause' });
-export const addToChat = (item: Locator): Locator =>
-  item.getByRole('checkbox', { name: 'Add to chat' });
 
 // Chat panel
 export const openChat = (page: Page): Locator => page.getByRole('button', { name: 'Open chat' });

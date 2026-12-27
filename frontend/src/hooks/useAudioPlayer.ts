@@ -22,9 +22,10 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement>): PlayerCon
 
   function toggle(paper: LibraryItem): void {
     const audio = audioRef.current;
-    if (!audio || !paper.audio_url) return;
+    if (!audio) return;
 
-    if (loadedPaper?.arxiv_id !== paper.arxiv_id) {
+    // After a failed load, only setting the source again lets it play.
+    if (loadedPaper?.arxiv_id !== paper.arxiv_id || audio.error) {
       audio.src = `${API_BASE_URL}${paper.audio_url}`;
       setLoadedPaper(paper);
     } else if (!audio.paused) {
@@ -38,7 +39,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement>): PlayerCon
 
   function skip(seconds: number): void {
     const audio = audioRef.current;
-    if (audio) audio.currentTime = Math.max(0, audio.currentTime + seconds);
+    if (audio) audio.currentTime += seconds;
   }
 
   function cycleSpeed(): void {

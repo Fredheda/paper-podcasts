@@ -49,13 +49,13 @@ export function LibraryCard({
         )}
       </div>
       <div>
-          <h2 className="font-sans font-semibold leading-snug tracking-normal">
-            {/* The ::after makes the whole card open the summary. */}
-            <button type="button" onClick={onOpen} className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-row">
-              {item.title}
-            </button>
-          </h2>
-          <p className="mt-1 text-[13px] text-muted">{formatLeadAuthor(item.authors)}</p>
+        <h2 className="font-sans font-semibold leading-snug tracking-normal">
+          {/* The ::after makes the whole card open the summary. */}
+          <button type="button" onClick={onOpen} className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-row">
+            {item.title}
+          </button>
+        </h2>
+        <p className="mt-1 text-[13px] text-muted">{formatLeadAuthor(item.authors)}</p>
         {completed && (
           <label
             className={`relative z-10 mt-2 inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[13px] font-semibold outline-offset-2 outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-50 has-[:focus-visible]:outline-2 ${

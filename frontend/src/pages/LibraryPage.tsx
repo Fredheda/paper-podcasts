@@ -144,7 +144,7 @@ export function LibraryPage({
                 type="button"
                 aria-label="Open chat"
                 onClick={() => setChatOpen(true)}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-bar px-[18px] text-sm font-semibold text-on-bar md:hidden"
+                className="inline-flex h-11 items-center rounded-full bg-bar px-[18px] text-sm font-semibold text-on-bar md:hidden"
               >
                 Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
               </button>
@@ -163,16 +163,14 @@ export function LibraryPage({
                   </button>
                 ))}
               </div>
-              <label className="flex h-[46px] w-full items-center gap-2.5 rounded-full bg-surface px-[18px] text-muted focus-within:outline-2 focus-within:outline-ink md:w-[280px]">
-                <input
-                  type="search"
-                  aria-label="Filter by title, author or arXiv ID"
-                  placeholder="Title, author or ID"
-                  value={searchQuery}
-                  onChange={(event) => onSearchQueryChange(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent text-ink outline-none"
-                />
-              </label>
+              <input
+                type="search"
+                aria-label="Filter by title, author or arXiv ID"
+                placeholder="Title, author or ID"
+                value={searchQuery}
+                onChange={(event) => onSearchQueryChange(event.target.value)}
+                className="h-[46px] w-full rounded-full bg-surface px-[18px] md:w-[280px]"
+              />
             </div>
 
             {!shownPapers.length ? (

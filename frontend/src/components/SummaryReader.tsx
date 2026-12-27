@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { formatAuthors, formatDateLabel } from '../lib/format';
+import { formatAuthors, formatDay } from '../lib/format';
 import type { LibraryContent, LibraryItem } from '../types';
 import { PaperCover } from './PaperCover';
 import { RichSummaryBlock } from './RichSummaryBlock';
@@ -38,7 +38,7 @@ export function SummaryReader({
 
   return (
     <section aria-label="Summary" className="mx-auto w-full max-w-[760px]">
-      <button type="button" onClick={onBack} className="flex min-h-11 items-center gap-2 text-[15px] font-semibold">
+      <button type="button" onClick={onBack} className="flex min-h-11 items-center text-[15px] font-semibold">
         Back to Library
       </button>
       <div className="mt-1 rounded-[28px] bg-surface px-5 pb-7 pt-5 md:rounded-panel md:px-10 md:pb-10 md:pt-8">
@@ -54,7 +54,7 @@ export function SummaryReader({
         </div>
         <p className="mt-3.5 text-[13px] text-muted">{formatAuthors(item.authors)}</p>
         {item.last_listened_at && (
-          <p className="mt-1 text-[13px] text-muted">Last listened: {formatDateLabel(item.last_listened_at)}</p>
+          <p className="mt-1 text-[13px] text-muted">Last listened: {formatDay(item.last_listened_at)}</p>
         )}
         <div className="mb-6 mt-4 flex flex-wrap items-center gap-1.5 md:gap-2">
           {item.audio_url ? (

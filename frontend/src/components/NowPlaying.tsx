@@ -23,16 +23,12 @@ type Props = {
 
 function SeekRow({
   audioRef,
-  loaded,
   palette
 }: {
   audioRef: RefObject<HTMLAudioElement>;
-  loaded: boolean;
   palette: CoverPalette;
 }): JSX.Element {
-  const audioTime = useAudioTime(audioRef);
-  // The panel can offer a paper that is not in the player yet.
-  const { time, duration } = loaded ? audioTime : { time: 0, duration: null };
+  const { time, duration } = useAudioTime(audioRef);
 
   return (
     <div className="flex items-center gap-3.5 text-sm font-semibold tabular-nums">
@@ -55,8 +51,7 @@ export function NowPlaying({
   onControlsVisibleChange
 }: Props): JSX.Element {
   const controlsRef = useRef<HTMLDivElement>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const expanded = expandedId === paper.arxiv_id;
+  const [expanded, setExpanded] = useState(false);
   const { palette } = coverFor(paper.arxiv_id);
   const loaded = player.loadedPaper?.arxiv_id === paper.arxiv_id;
   const playing = loaded && player.playing;
@@ -88,7 +83,7 @@ export function NowPlaying({
         </div>
 
         <div ref={controlsRef}>
-          <SeekRow audioRef={audioRef} loaded={loaded} palette={palette} />
+          <SeekRow audioRef={audioRef} palette={palette} />
           <div className="mt-4 flex items-center justify-between">
             <button
               type="button"
@@ -161,15 +156,15 @@ export function NowPlaying({
             <button
               type="button"
               onClick={onOpenSummary}
-              className="mt-1 flex min-h-11 items-center gap-2 text-[15px] font-semibold lg:hidden"
+              className="mt-1 flex min-h-11 items-center text-[15px] font-semibold lg:hidden"
             >
               Read the summary
             </button>
             <button
               type="button"
               aria-expanded={expanded}
-              onClick={() => setExpandedId(expanded ? null : paper.arxiv_id)}
-              className="mt-2 hidden min-h-11 items-center gap-2 text-[15px] font-semibold lg:flex"
+              onClick={() => setExpanded(!expanded)}
+              className="mt-2 hidden min-h-11 items-center text-[15px] font-semibold lg:flex"
             >
               {expanded ? 'Show less' : 'Keep reading'}
             </button>

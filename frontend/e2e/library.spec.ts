@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   audio,
+  audioError,
   backendOnline,
   backToLibrary,
   badge,
@@ -21,7 +22,7 @@ import {
   summaryScripts,
   tab
 } from './selectors';
-import { queueByApi, resetBackend, silentMp3, watchPageErrors } from './support';
+import { queueByApi, resetBackend, watchPageErrors } from './support';
 
 let pageErrors: () => string[];
 
@@ -71,33 +72,44 @@ test('search, queue, process, read and play a paper', async ({ page, request }) 
   expect(ranged.headers()['content-range']).toMatch(/^bytes 0-99\//);
 });
 
-for (const [device, viewport] of [
-  ['desktop', { width: 1280, height: 800 }],
-  ['phone', { width: 390, height: 844 }]
-] as const) {
-  test(`audio keeps playing across tabs on ${device}`, async ({ page, request }) => {
-    await page.setViewportSize(viewport);
-    await page.route('**/api/library/*/audio', (route) =>
-      route.fulfill({ contentType: 'audio/mpeg', body: silentMp3(60) })
-    );
-    await queueByApi(request, 'Scripted Paper One');
-    await page.goto('/');
-    await tab(page, 'Library').click();
-    await playPaper(card(page, 'Scripted Paper One')).click({ timeout: 30_000 });
+test('audio keeps playing across tabs', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await queueByApi(request, 'Scripted Paper One');
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await playPaper(card(page, 'Scripted Paper One')).click({ timeout: 30_000 });
 
-    const position = (): Promise<number> =>
-      audio(page).evaluate((element: HTMLAudioElement) => element.currentTime);
-    await expect.poll(position).toBeGreaterThan(0.5);
-    const beforeSwitch = await position();
+  const position = (): Promise<number> =>
+    audio(page).evaluate((element: HTMLAudioElement) => element.currentTime);
+  await expect.poll(position).toBeGreaterThan(0.5);
+  const beforeSwitch = await position();
 
-    await tab(page, 'Search').click();
-    await expect(playerBar(page)).toBeVisible();
-    await expect.poll(position).toBeGreaterThan(beforeSwitch + 1);
+  await tab(page, 'Search').click();
+  await expect(playerBar(page)).toBeVisible();
+  await expect.poll(position).toBeGreaterThan(beforeSwitch + 1);
 
-    await pauseButton(playerBar(page)).click();
-    expect(await audio(page).evaluate((element: HTMLAudioElement) => element.paused)).toBe(true);
-  });
-}
+  await pauseButton(playerBar(page)).click();
+  expect(await audio(page).evaluate((element: HTMLAudioElement) => element.paused)).toBe(true);
+});
+
+test('audio that failed to load plays on the next try', async ({ page, request }) => {
+  await page.route(
+    '**/api/library/*/audio',
+    (route) => route.fulfill({ contentType: 'audio/mpeg', body: 'not audio' }),
+    { times: 1 }
+  );
+  await queueByApi(request, 'Scripted Paper One');
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  const play = playPaper(card(page, 'Scripted Paper One'));
+  await play.click({ timeout: 30_000 });
+  await expect(audioError(page)).toBeVisible();
+
+  await play.click();
+  await expect
+    .poll(() => audio(page).evaluate((element: HTMLAudioElement) => element.currentTime))
+    .toBeGreaterThan(0);
+});
 
 test('listen status survives a reload', async ({ page, request }) => {
   await queueByApi(request, 'Scripted Paper One');

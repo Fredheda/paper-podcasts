@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { summaryTextToSafeHtml } from '../lib/summaryHtml';
 
 export function RichSummaryBlock({
@@ -8,7 +7,7 @@ export function RichSummaryBlock({
   summaryText: string;
   isLoading: boolean;
 }): JSX.Element {
-  const safeHtml = useMemo(() => summaryTextToSafeHtml(summaryText), [summaryText]);
+  const safeHtml = summaryTextToSafeHtml(summaryText);
 
   if (!safeHtml.trim()) {
     return <p className="text-muted">{isLoading ? 'Loading summary...' : 'No summary available.'}</p>;
