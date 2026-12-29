@@ -7,7 +7,6 @@ export type TabName = 'Search' | 'Queue' | 'Library';
 
 export const tab = (page: Page, name: TabName): Locator =>
   page.getByRole('navigation').getByRole('button', { name });
-export const backendOnline = (page: Page): Locator => page.getByText('Online', { exact: true });
 
 // Search tab
 export const searchBox = (page: Page): Locator =>
