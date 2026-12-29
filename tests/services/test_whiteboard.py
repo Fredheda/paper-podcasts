@@ -36,7 +36,7 @@ def test_steps_start_when_their_cue_is_spoken():
 
 
 def test_figure_with_missing_values_is_left_out():
-    area = {"section": 0, "cue": "a", "x": 0, "y": 0, "width": 9, "height": 9}
+    area = {"section": 0, "cue": "a", "x": 0, "y": 0, "width": 200, "height": 200}
     grid = {"shape": "heatmap", "rows": ["a", "b"], "columns": ["a", "b"]}
     bars = {"shape": "chart", "kind": "bars", "labels": ["a", "b"]}
     board = parse_board(

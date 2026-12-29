@@ -72,7 +72,6 @@ export type BoardFigure =
       kind: 'bars' | 'line';
       labels: string[];
       values: number[];
-      axis_start: number;
       unit: string;
       highlight: number | null;
     } & Area)

@@ -23,11 +23,11 @@ class _Step(BaseModel):
     """Seconds into the audio, set from the cue once the audio exists."""
 
 
-class _Area(_Step):
+class _Diagram(_Step):
     x: X
     y: Y
-    width: float = Field(gt=0, le=SECTION_WIDTH)
-    height: float = Field(gt=0, le=SECTION_HEIGHT)
+    width: float = Field(ge=100, le=SECTION_WIDTH)
+    height: float = Field(ge=100, le=SECTION_HEIGHT)
 
 
 Label = Annotated[str, Field(max_length=40)]
@@ -57,8 +57,12 @@ class EllipseStep(_Step):
     label: Label = ""
 
 
-class BoxStep(_Area):
+class BoxStep(_Step):
     shape: Literal["box"]
+    x: X
+    y: Y
+    width: float = Field(gt=0, le=SECTION_WIDTH)
+    height: float = Field(gt=0, le=SECTION_HEIGHT)
     filled: bool = False
     label: Label = ""
 
@@ -74,23 +78,20 @@ class PictureStep(_Step):
 
 class SketchStep(_Step):
     shape: Literal["sketch"]
-    paths: list[
-        Annotated[
-            str, Field(max_length=600, pattern=r"^[Mm][MmLlHhVvCcSsQqTtAaZz\d\s.,+-]+$")
-        ]
-    ] = Field(min_length=1, max_length=12)
+    paths: list[Annotated[str, Field(max_length=600)]] = Field(
+        min_length=1, max_length=12
+    )
     x: X
     y: Y
     size: float = Field(default=200, ge=30, le=500)
     label: Label = ""
 
 
-class ChartStep(_Area):
+class ChartStep(_Diagram):
     shape: Literal["chart"]
     kind: Literal["bars", "line"]
     labels: list[Label] = Field(min_length=2, max_length=10)
     values: list[FiniteFloat]
-    axis_start: FiniteFloat = 0
     unit: str = Field(default="", max_length=8)
     highlight: int | None = None
 
@@ -98,12 +99,12 @@ class ChartStep(_Area):
     def _can_be_drawn(self) -> Self:
         if len(self.values) != len(self.labels):
             raise ValueError("a chart needs one value for each label")
-        if min(self.values) < self.axis_start or max(self.values) <= self.axis_start:
-            raise ValueError("a chart's values must lie above its axis start")
+        if min(self.values) < 0 or max(self.values) == 0:
+            raise ValueError("a chart starts at zero")
         return self
 
 
-class HeatmapStep(_Area):
+class HeatmapStep(_Diagram):
     shape: Literal["heatmap"]
     rows: list[Label] = Field(min_length=1, max_length=10)
     columns: list[Label] = Field(min_length=1, max_length=10)
@@ -118,7 +119,7 @@ class HeatmapStep(_Area):
         return self
 
 
-class NetworkStep(_Area):
+class NetworkStep(_Diagram):
     shape: Literal["network"]
     layers: list[Annotated[int, Field(ge=1, le=8)]] = Field(min_length=2, max_length=6)
     labels: list[Label] = []

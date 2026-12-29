@@ -40,7 +40,16 @@ const Shape = memo(function Shape({
   if (label) {
     const written = Math.ceil(progress * label.text.length);
     return (
-      <text x={label.x} y={label.y} fontSize={label.size} fill={color} textAnchor="middle">
+      <text
+        x={label.x}
+        y={label.y}
+        fontSize={label.size}
+        fill={color}
+        textAnchor="middle"
+        stroke="var(--color-surface)"
+        strokeWidth={label.size / 4}
+        paintOrder="stroke"
+      >
         {label.text.slice(0, written)}
         <tspan opacity={0}>{label.text.slice(written)}</tspan>
       </text>

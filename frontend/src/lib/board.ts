@@ -1,5 +1,4 @@
 import type { Board, BoardFigure, BoardStep, Point } from '../types';
-import { PICTURES } from './pictures';
 
 // Everything on the whiteboard is a function of the audio position, so pausing,
 // seeking and changing the speed need no extra code.
@@ -37,7 +36,7 @@ export type BoardPlan = {
   parts: { title: string; start: number; end: number }[];
 };
 
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 
 /** The same small wobble on every render, so lines look drawn by hand. */
@@ -140,7 +139,7 @@ function labelOf(step: BoardStep): Label | null {
   return null;
 }
 
-/** Keeps the whole text inside its section, whatever position was asked for. */
+/** Keeps the text inside the left and right edge of its section. */
 function fitLabel(x: number, y: number, text: string, wanted: number, width = SECTION.width): Label {
   const size = Math.min(wanted, width / (text.length * LETTER_WIDTH));
   const half = (text.length * size * LETTER_WIDTH) / 2;
@@ -196,7 +195,6 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
   }
 
   for (const step of steps) {
-    if (step.shape === 'picture' && !PICTURES[step.name]) continue;
     const ring = step.shape === 'point';
     if (!ring) current = step.section;
     if (!begun.has(step.section)) {
@@ -252,8 +250,12 @@ export function drawnPart(strokes: Point[][], progress: number): Point[][] {
   return drawn;
 }
 
+function endOf(strokes: Point[][], progress: number): Point {
+  return drawnPart(strokes, Math.max(progress, 0.001)).at(-1)?.at(-1) ?? strokes[0][0];
+}
+
 export function pointAlong(stroke: Point[], share: number): Point {
-  return drawnPart([stroke], Math.max(share, 0.001))[0].at(-1) ?? stroke[0];
+  return endOf([stroke], share);
 }
 
 /** Whether it keeps moving after it is drawn. */
@@ -266,7 +268,7 @@ function tipOf({ strokes, label }: Drawing, progress: number): Point {
     const width = label.text.length * label.size * LETTER_WIDTH;
     return [label.x + (progress - 0.5) * width, label.y];
   }
-  return drawnPart(strokes, Math.max(progress, 0.001)).at(-1)?.at(-1) ?? strokes[0][0];
+  return endOf(strokes, progress);
 }
 
 /** Where the pen is: on the newest line, or resting where that one ended. */

@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react';
-import { LETTER_WIDTH } from '../lib/board';
+import { clamp, LETTER_WIDTH } from '../lib/board';
 import { PICTURES } from '../lib/pictures';
 import type { BoardFigure as Figure } from '../types';
 
@@ -43,7 +43,7 @@ function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>
   const { x, y, size } = figure;
   const nodes =
     figure.shape === 'picture'
-      ? (PICTURES[figure.name] ?? [])
+      ? (PICTURES.get(figure.name) ?? [])
       : figure.paths.map((d): [string, Record<string, string>] => ['path', { d }]);
   const units = figure.shape === 'picture' ? 24 : 100;
 
@@ -58,7 +58,7 @@ function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>
       strokeLinejoin="round"
     >
       {nodes.map(([Tag, attributes], index) => {
-        const drawn = Math.min(1, Math.max(0, progress * nodes.length - index));
+        const drawn = clamp(progress * nodes.length - index, 0, 1);
         const Element = Tag as 'path';
         return (
           drawn > 0 && (
@@ -71,16 +71,15 @@ function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>
 }
 
 function Chart({ figure, color, progress }: FigureProps<'chart'>): JSX.Element {
-  const { x, y, width, height, kind, labels, values, axis_start: from, unit, highlight } = figure;
+  const { x, y, width, height, kind, labels, values, unit, highlight } = figure;
   const top = y + 34;
   const bottom = y + height - 34;
   const slot = width / values.length;
   const grown = 1 - (1 - progress) ** 3;
-  const decimals = Math.min(2, Math.max(...values.map((value) => `${value}`.split('.')[1]?.length ?? 0)));
-  const written = values.map((value) => `${value.toFixed(decimals)}${unit}`);
+  const written = values.map((value) => `${value}${unit}`);
   const valueSize = sizeFor(written, slot * 0.95, 34);
   const labelSize = sizeFor(labels, slot * 0.95, 24);
-  const heightOf = (value: number): number => ((value - from) / (Math.max(...values) - from)) * (bottom - top) * grown;
+  const heightOf = (value: number): number => (value / Math.max(...values)) * (bottom - top) * grown;
   const middleOf = (index: number): number => x + slot * (index + 0.5);
   const colorOf = (index: number): string => (highlight === null || highlight === index ? color : 'var(--color-muted)');
 
@@ -116,17 +115,14 @@ function Chart({ figure, color, progress }: FigureProps<'chart'>): JSX.Element {
           </g>
         );
       })}
-      {from !== 0 && (
-        <Words x={x + width / 2} y={bottom + 56} size={20} text={`scale starts at ${from}${unit}`} fill="var(--color-muted)" />
-      )}
     </g>
   );
 }
 
 function Heatmap({ figure, color, progress, age }: FigureProps<'heatmap'>): JSX.Element {
   const { x, y, width, height, rows, columns, values, highlight } = figure;
-  const nameWidth = rows.some(Boolean) ? Math.min(120, width * 0.28) : 0;
-  const nameHeight = columns.some(Boolean) ? 30 : 0;
+  const nameWidth = Math.min(120, width * 0.28);
+  const nameHeight = 30;
   const cell = { width: (width - nameWidth) / columns.length, height: (height - nameHeight) / rows.length };
   const rowSize = sizeFor(rows, nameWidth - 12, 24);
   const columnSize = sizeFor(columns, cell.width * 0.95, 24);
@@ -142,7 +138,7 @@ function Heatmap({ figure, color, progress, age }: FigureProps<'heatmap'>): JSX.
         <g key={row}>
           <Words x={x + nameWidth / 2 - 4} y={top + cell.height * (row + 0.5) + 8} size={rowSize} text={name} />
           {values[row].map((value, column) => {
-            const shown = Math.min(1, Math.max(0, progress * 2 - (row + column) / (rows.length + columns.length)));
+            const shown = clamp(progress * 2 - (row + column) / (rows.length + columns.length), 0, 1);
             return (
               <rect
                 key={column}
@@ -190,7 +186,7 @@ function Network({ figure, color, progress, age }: FigureProps<'network'>): JSX.
         Array.from({ length: layers[before] * count }, (_, link) => {
           const from = { x: layerX(before), y: nodeY(before, link % layers[before]) };
           const to = { x: layerX(before + 1), y: nodeY(before + 1, Math.floor(link / layers[before])) };
-          const drawn = Math.min(1, Math.max(0, reached - before - 0.5));
+          const drawn = clamp(reached - before - 0.5, 0, 1);
           return (
             <g key={`${before}-${link}`}>
               <line
@@ -210,7 +206,7 @@ function Network({ figure, color, progress, age }: FigureProps<'network'>): JSX.
         })
       )}
       {layers.map((count, layer) => (
-        <g key={layer} opacity={Math.min(1, Math.max(0, reached - layer))}>
+        <g key={layer} opacity={clamp(reached - layer, 0, 1)}>
           {Array.from({ length: count }, (_, node) => (
             <g key={node} stroke="var(--color-ink)" strokeWidth={4}>
               <circle cx={layerX(layer)} cy={nodeY(layer, node)} r={radius} fill="var(--color-surface)" />

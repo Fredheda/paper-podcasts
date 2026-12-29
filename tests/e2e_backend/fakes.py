@@ -58,7 +58,6 @@ BOARD = Board.model_validate(
                 "height": 350,
                 "labels": ["Before", "After"],
                 "values": [26.4, 28.4],
-                "axis_start": 20,
             },
             {
                 "section": 1,
