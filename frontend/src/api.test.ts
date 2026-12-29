@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchLibraryContent, streamChat } from './api';
+import { CHAT_SILENCE_MS, fetchLibraryContent, streamChat } from './api';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -38,6 +38,8 @@ describe('request helpers', () => {
 
 describe('streamChat', () => {
   const handlers = () => ({
+    controller: new AbortController(),
+    onStatus: vi.fn(),
     onSession: vi.fn(),
     onToken: vi.fn(),
     onDone: vi.fn(),
@@ -68,5 +70,36 @@ describe('streamChat', () => {
     await streamChat([], [], null, h);
 
     expect(h.onError).toHaveBeenCalledWith('Chat request failed (502).');
+  });
+
+  it('reports a stream that ends without an answer', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(sseResponse(['event: status\ndata: {}\n\n'])));
+    const h = handlers();
+
+    await streamChat([], [], null, h);
+
+    expect(h.onError).toHaveBeenCalledWith('The connection was lost. Please try again.');
+    expect(h.onDone).not.toHaveBeenCalled();
+  });
+
+  it('gives up after a long silence', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+          })
+      )
+    );
+    const h = handlers();
+
+    const finished = streamChat([], [], null, h);
+    await vi.advanceTimersByTimeAsync(CHAT_SILENCE_MS);
+    await finished;
+    vi.useRealTimers();
+
+    expect(h.onError).toHaveBeenCalledWith('No answer for two minutes. Please try again.');
   });
 });

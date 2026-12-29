@@ -23,6 +23,7 @@ from src.services.paper_chat_agent import (
     ChatPaper,
     ChatTurn,
     PaperChatAgent,
+    Retrying,
     SessionStarted,
 )
 from src.services.tts_providers import ElevenLabsTTSProvider
@@ -140,13 +141,15 @@ def _chat_agent_from_lock_file(client: Anthropic, lock_file: Path) -> PaperChatA
     return PaperChatAgent(client, agent_id="agent_e2e", environment_id="env_e2e")
 
 
-def _stream_answer(recorder: Recorder) -> Callable[..., Iterator[SessionStarted | str]]:
+def _stream_answer(
+    recorder: Recorder,
+) -> Callable[..., Iterator[SessionStarted | Retrying | str]]:
     def stream_answer(
         self: PaperChatAgent,
         papers: Sequence[ChatPaper],
         messages: Sequence[ChatTurn],
         session_id: Optional[str] = None,
-    ) -> Iterator[SessionStarted | str]:
+    ) -> Iterator[SessionStarted | Retrying | str]:
         recorder.record(
             "chat",
             papers=[asdict(paper) for paper in papers],
@@ -154,12 +157,14 @@ def _stream_answer(recorder: Recorder) -> Callable[..., Iterator[SessionStarted 
             session_id=session_id,
         )
         question = messages[-1]["content"]
+        asked = sum(entry["kind"] == "chat" for entry in recorder.requests())
         if session_id is None:
             yield SessionStarted(CHAT_SESSION_ID)
         yield CHAT_CHUNKS[0]
         if "slow" in question:
+            yield Retrying()
             recorder.gate.wait(timeout=GATE_TIMEOUT_SECONDS)
-        if "boom" in question:
+        if "boom" in question and asked == 1:
             raise RuntimeError(
                 "scripted stream failure: key sk-ant-PLANTEDKEY1234 "
                 "at https://planted.invalid/v1/chat"

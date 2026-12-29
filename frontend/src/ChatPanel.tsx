@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { streamChat } from './api';
+import { streamChat, type ChatStatus } from './api';
 import type { ChatMessage, LibraryItem } from './types';
 
 type Props = {
@@ -10,6 +10,14 @@ type Props = {
   selectedPapers: LibraryItem[];
   onClearSelection: () => void;
   onDeselect: (arxivId: string) => void;
+};
+
+const WAKING_AFTER_MS = 4_000;
+const STATUS_TEXT: Record<ChatStatus, string> = {
+  connecting: 'Connecting…',
+  waking: 'The server is waking up. This can take a minute…',
+  reading: 'Claude is reading and thinking…',
+  retrying: 'Claude hit a problem and is trying again…'
 };
 
 function isMobileWidth(): boolean {
@@ -22,16 +30,24 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
+  const [status, setStatus] = useState<ChatStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sessionRef = useRef<string | null>(null);
+  const lastSendRef = useRef<{ history: ChatMessage[]; question: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, status]);
+
+  useEffect(() => {
+    if (status !== 'connecting') return;
+    const timer = setTimeout(() => setStatus('waking'), WAKING_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -61,15 +77,23 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
     if (!isMobile) setIsFullscreen(false);
   }
 
-  async function handleSubmit(event: FormEvent): Promise<void> {
+  function handleSubmit(event: FormEvent): void {
     event.preventDefault();
     if (!canSend) return;
-
-    const userMessage: ChatMessage = { role: 'user', content: input.trim() };
-    const next = [...messages, userMessage, { role: 'assistant' as const, content: '' }];
-    setMessages(next);
     setInput('');
+    void send(messages, input.trim());
+  }
+
+  function handleRetry(): void {
+    if (lastSendRef.current) void send(lastSendRef.current.history, lastSendRef.current.question);
+  }
+
+  async function send(history: ChatMessage[], question: string): Promise<void> {
+    lastSendRef.current = { history, question };
+    const userMessage: ChatMessage = { role: 'user', content: question };
+    setMessages([...history, userMessage, { role: 'assistant', content: '' }]);
     setError(null);
+    setStatus('connecting');
     setStreaming(true);
 
     const controller = new AbortController();
@@ -77,13 +101,15 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
 
     await streamChat(
       selectedPapers.map((p) => p.arxiv_id),
-      [...messages, userMessage],
+      [...history, userMessage],
       sessionRef.current,
       {
+        onStatus: setStatus,
         onSession: (sessionId) => {
           sessionRef.current = sessionId;
         },
         onToken: (text) => {
+          setStatus(null);
           setMessages((prev) => {
             const copy = prev.slice();
             const last = copy[copy.length - 1];
@@ -94,11 +120,13 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
           });
         },
         onDone: () => {
+          setStatus(null);
           setStreaming(false);
         },
         onError: (message) => {
           sessionRef.current = null;
           setError(message);
+          setStatus(null);
           setStreaming(false);
           setMessages((prev) => {
             const copy = prev.slice();
@@ -109,7 +137,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
             return copy;
           });
         },
-        signal: controller.signal
+        controller
       }
     );
   }
@@ -119,6 +147,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
     sessionRef.current = null;
     setMessages([]);
     setError(null);
+    setStatus(null);
     setStreaming(false);
   }
 
@@ -205,14 +234,19 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
                 >
                   {m.role === 'user' ? (
                     m.content || ''
-                  ) : m.content ? (
-                    <div className="chat-markdown">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
-                    </div>
-                  ) : streaming && i === messages.length - 1 ? (
-                    '…'
                   ) : (
-                    ''
+                    <>
+                      {m.content && (
+                        <div className="chat-markdown">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                        </div>
+                      )}
+                      {status && i === messages.length - 1 && (
+                        <p role="status" className="text-muted">
+                          {STATUS_TEXT[status]}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -220,7 +254,19 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
           </div>
         </div>
 
-        {error && <p className="px-5 py-2 text-sm font-medium text-bad">{error}</p>}
+        {error && (
+          <div role="alert" className="flex items-center gap-3 px-5 py-2 text-sm font-medium text-bad">
+            <p className="flex-1">{error}</p>
+            <button
+              type="button"
+              className="h-11 flex-none rounded-full border-[1.5px] border-line px-4 font-semibold text-ink disabled:opacity-50"
+              disabled={!hasSelection}
+              onClick={handleRetry}
+            >
+              Try again
+            </button>
+          </div>
+        )}
 
         <form
           onSubmit={handleSubmit}
@@ -238,7 +284,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                void handleSubmit(e as unknown as FormEvent);
+                handleSubmit(e);
               }
             }}
             disabled={!hasSelection || streaming}

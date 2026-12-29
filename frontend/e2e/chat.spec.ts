@@ -7,7 +7,9 @@ import {
   chatError,
   chatInput,
   chatNew,
+  chatRetry,
   chatSend,
+  chatStatus,
   openChat,
   pageBody,
   tab
@@ -51,9 +53,11 @@ test('chat streams through the proxy and is grounded in the stored extract', asy
   // The first chunk is on screen while the stream is still held open.
   await expect(chatAnswer(page, 'First chunk.')).toBeVisible();
   await expect(chatAnswer(page, 'Second chunk.')).toHaveCount(0);
+  await expect(chatStatus(page)).toContainText('trying again');
 
   await releaseGate(request);
   await expect(chatAnswer(page, 'Third chunk.')).toBeVisible();
+  await expect(chatStatus(page)).toHaveCount(0);
 
   const chat = (await fakeRequests(request)).find((entry) => entry.kind === 'chat');
   expect(chat, 'the chat call reached the fake').toBeDefined();
@@ -85,7 +89,7 @@ test('a follow-up question continues the session, and New starts another', async
   expect(chats.map((entry) => entry.session_id)).toEqual([null, 'sesn_e2e', null]);
 });
 
-test('a broken stream shows the fixed error, never the raw one, and the next question works', async ({
+test('a broken stream shows the fixed error, never the raw one, and Try again asks once more', async ({
   page,
   request
 }) => {
@@ -98,10 +102,12 @@ test('a broken stream shows the fixed error, never the raw one, and the next que
     await expect(pageBody(page)).not.toContainText(raw);
   }
 
-  await ask(page, 'again');
+  await chatRetry(page).click();
   await expect(chatAnswer(page, 'Third chunk.')).toBeVisible();
   await expect(chatError(page, 'The assistant hit an error. Please try again.')).toHaveCount(0);
 
   const chats = (await fakeRequests(request)).filter((entry) => entry.kind === 'chat');
   expect(chats.map((entry) => entry.session_id)).toEqual([null, null]);
+  // The failed question is asked again, not added to the conversation twice.
+  expect(chats[1].messages).toEqual([{ role: 'user', content: 'boom' }]);
 });

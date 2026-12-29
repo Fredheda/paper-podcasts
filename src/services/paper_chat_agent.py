@@ -43,6 +43,19 @@ class SessionStarted:
     session_id: str
 
 
+@dataclass(frozen=True)
+class Retrying:
+    """Claude hit a passing error and is trying again by itself."""
+
+
+class ChatSessionError(RuntimeError):
+    """A session stopped without an answer; `error_type` is the API's name for why."""
+
+    def __init__(self, reason: str, error_type: str, detail: str) -> None:
+        super().__init__(f"Chat session {reason} ({error_type}: {detail})")
+        self.error_type = error_type
+
+
 class PaperChatAgent:
     """Streams answers from the paper chat agent, one session per conversation."""
 
@@ -68,7 +81,7 @@ class PaperChatAgent:
         papers: Sequence[ChatPaper],
         messages: Sequence[ChatTurn],
         session_id: Optional[str] = None,
-    ) -> Iterator[SessionStarted | str]:
+    ) -> Iterator[SessionStarted | Retrying | str]:
         """Yield the answer to the last message as text chunks.
 
         `session_id` is continued when it still fits the conversation. Otherwise
@@ -110,9 +123,9 @@ class PaperChatAgent:
         content: list[
             BetaManagedAgentsDocumentBlockParam | BetaManagedAgentsTextBlockParam
         ],
-    ) -> Iterator[str]:
+    ) -> Iterator[Retrying | str]:
         previews: dict[str, str] = {}
-        last_error = "no error reported"
+        last_error = ("unknown", "no error reported")
         events = self.client.beta.sessions.events
         # The stream has no replay, so it is opened before the message is sent.
         with events.stream(session_id, event_deltas=["agent.message"]) as stream:
@@ -129,16 +142,16 @@ class PaperChatAgent:
                     text = "".join(b.text for b in event.content if b.type == "text")
                     yield text[len(previews.pop(event.id, "")) :]
                 elif event.type == "session.error":
-                    last_error = f"{event.error.type}: {event.error.message}"
+                    last_error = (event.error.type, event.error.message)
+                    if event.error.retry_status.type == "retrying":
+                        yield Retrying()
                 elif event.type == "session.status_idle":
                     if event.stop_reason.type == "end_turn":
                         return
-                    raise RuntimeError(
-                        f"Chat session stopped: {event.stop_reason.type} ({last_error})"
-                    )
+                    raise ChatSessionError(event.stop_reason.type, *last_error)
                 elif event.type == "session.status_terminated":
-                    raise RuntimeError(f"Chat session terminated ({last_error})")
-        raise RuntimeError("Chat session stream ended before the answer was complete")
+                    raise ChatSessionError("terminated", *last_error)
+        raise ChatSessionError("stream ended early", *last_error)
 
 
 def _document(paper: ChatPaper) -> BetaManagedAgentsDocumentBlockParam:
