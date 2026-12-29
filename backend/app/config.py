@@ -30,6 +30,9 @@ if str(REPO_ROOT) not in sys.path:
 DATA_DIR = REPO_ROOT / "data"
 PROMPTS_DIR = REPO_ROOT / "prompts"
 
+# IDs of the Managed Agents resources, written by `ant apply`.
+AGENT_LOCK_FILE = REPO_ROOT / "claude-lock.json"
+
 # Background worker concurrency for processing jobs.
 DEFAULT_MAX_CONCURRENT = 5
 

@@ -170,6 +170,8 @@ resource backend 'Microsoft.App/containerApps@2025-01-01' = {
             { name: 'ANTHROPIC_TOKEN_AUDIENCE', value: anthropicTokenAudience }
             { name: 'ANTHROPIC_FEDERATION_RULE_ID', value: anthropicFederationRuleId }
             { name: 'ANTHROPIC_ORGANIZATION_ID', value: anthropicOrganizationId }
+            // Only images from before the chat moved to Claude read this key.
+            // Kept so that they start until the new image runs, and on a rollback.
             { name: 'OPENAI_API_KEY', secretRef: 'openai-api-key' }
             { name: 'ELEVENLABS_API_KEY', secretRef: 'elevenlabs-api-key' }
             { name: 'STORAGE_BACKEND', value: 'azure' }

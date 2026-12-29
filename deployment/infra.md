@@ -8,7 +8,7 @@ Infrastructure is defined in `infra/main.bicep` and deployed with `infra/deploy.
 - Images in ACR `acrchatbotfredheda.azurecr.io`, shared with `copilot-kit-exp` and `Portfolio`. Images are built by the Deploy workflow with `scripts/build-push.sh` (`az acr build`), with no stored registry credentials. `infra/deploy.sh` defaults its image tag to local `HEAD`: pass the deployed SHA (`./infra/deploy.sh <deployed-sha>`), or the apps roll to that commit's images.
 - A user-assigned managed identity, `id-podcasts-acrpull`, with AcrPull and Storage Blob Data Contributor (the latter scoped to the `paper-podcasts` blob container). The apps use it to pull images and reach storage, and the backend uses it to sign in to the Claude API.
 - The backend runs with `STORAGE_BACKEND=azure`. It reuses the storage account `fhstorageportfolio` and the `PlaygroundDB` database on the `fhdbplayground` SQL server, both shared with `Portfolio`.
-- The API keys live only as the `openai-api-key` and `elevenlabs-api-key` Container Apps secrets. The backend does not start without both, or without the Claude sign-in settings below. The Deploy workflow changes only the images, so after a change that adds a key or setting, run `./infra/deploy.sh <deployed-sha>` before pressing **Deploy**.
+- The API keys live only as the `openai-api-key` and `elevenlabs-api-key` Container Apps secrets. The backend does not start without the ElevenLabs key or the Claude sign-in settings below; only images from before paper chat moved to Claude need the OpenAI key. The Deploy workflow changes only the images, so after a change that adds a key or setting, run `./infra/deploy.sh <deployed-sha>` before pressing **Deploy**.
 - The default `*.azurecontainerapps.io` URL and the custom domain are both bound to `ca-podcasts-web`. The custom domain uses a free Azure-managed TLS certificate.
 - The environment omits `appLogsConfiguration`, so there is no Log Analytics meter.
 - Both apps set `minReplicas: 0`. `cooldownPeriod` is not set, so the platform default of 300 seconds applies.
@@ -30,6 +30,22 @@ There is no Anthropic API key. The backend exchanges a token of its managed iden
 5. Run `./infra/deploy.sh <deployed-sha>`.
 
 A failed exchange returns only "Authentication failed". The reason is in the Console, in the authentication history on the **Workload identity** page.
+
+## Paper chat agent
+
+Paper chat runs on Claude Managed Agents. Two files define it: `agents/paper-chat.md` (model and system prompt) and `environments/paper-chat.yaml`. Create or change them from the repo root with the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) (2.18.0 or later):
+
+```bash
+ant auth login    # pick the workspace that the federation rule above is enabled for
+ant auth status   # check the active workspace
+ant apply agents/paper-chat.md environments/paper-chat.yaml   # shows the plan, then asks
+```
+
+The backend can use only an agent in its own workspace, so apply from any other workspace leaves chat failing.
+
+Commit the `claude-lock.json` it writes: it holds the two IDs (not secrets), and the backend reads them from the image. After the first run, press **Deploy** to turn chat on. A later change to a file needs only `ant apply`: new conversations use the new version.
+
+Anthropic keeps each conversation (questions, answers and the attached paper text) until its session is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**.
 
 ## Design
 

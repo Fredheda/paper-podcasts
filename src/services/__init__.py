@@ -2,7 +2,7 @@
 
 from .arxiv_service import ArxivService
 from .audio_service import AudioService
-from .llm_providers import ClaudeProvider, LLMProvider, OpenAIProvider
+from .llm_providers import ClaudeProvider, LLMProvider
 from .llm_service import LLMService
 from .pdf_service import PdfService
 from .tts_providers import ElevenLabsTTSProvider, TTSProvider
@@ -13,7 +13,6 @@ __all__ = [
     "LLMService",
     "LLMProvider",
     "ClaudeProvider",
-    "OpenAIProvider",
     "TTSProvider",
     "ElevenLabsTTSProvider",
     "AudioService",

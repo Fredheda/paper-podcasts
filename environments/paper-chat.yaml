@@ -1,0 +1,3 @@
+# The chat agent has no tools, so its environment allows no network access.
+name: paper-chat
+config: {type: cloud, networking: {type: limited}}

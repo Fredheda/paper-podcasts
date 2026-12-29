@@ -101,3 +101,4 @@ class ChatMessage(BaseModel):
 class ChatStreamRequest(BaseModel):
     arxiv_ids: List[str] = Field(min_length=1, max_length=5)
     messages: List[ChatMessage] = Field(min_length=1)
+    session_id: Optional[str] = None
