@@ -1,15 +1,4 @@
-"""Azure SQL metadata store for paper-podcasts -- the "azure" STORAGE_BACKEND
-implementation of MetadataStore. Replaces paper_state.json for that backend.
-
-Adapted from Portfolio/backend/services/database_client.py's connection
-pattern (copied, not imported -- no cross-project deps, per workspace
-convention). Unlike that write-only client, this one needs full CRUD (reads
-power the library list; writes cover status/listen-state updates), so the
-granted SQL role is db_datareader + db_datawriter, not write-only -- see
-sql/grant_identity.sql.
-"""
-
-from __future__ import annotations
+"""The "azure" MetadataStore: Azure SQL (table: backend/sql/schema.sql)."""
 
 import json
 import logging
@@ -42,8 +31,7 @@ class AzureSqlMetadataService(MetadataStore):
     def __init__(self) -> None:
         self.server = os.getenv("AZURE_SQL_SERVER")
         self.database = os.getenv("AZURE_SQL_DATABASE")
-        # Presence picks ActiveDirectoryMSI (deployed) over ActiveDirectoryDefault
-        # (local `az login`) -- same trigger as Portfolio's database_client.py.
+        # Set in Azure (managed identity), unset locally (`az login`).
         self.managed_identity_client_id = os.getenv("AZURE_CLIENT_ID")
         if not self.server or not self.database:
             raise ValueError(
@@ -52,11 +40,7 @@ class AzureSqlMetadataService(MetadataStore):
 
     def _connection_string(self) -> str:
         if self.managed_identity_client_id:
-            # mssql_python's connection-string parser only recognizes `Uid`
-            # (-> canonical `UID`) -- `User Id` is rejected outright as an
-            # unknown keyword. Confirmed against the real deployed container,
-            # not just docs (the mocked unit tests only assert a substring,
-            # so this slipped past them).
+            # mssql_python rejects `User Id`; only `Uid` works.
             auth = f"Authentication=ActiveDirectoryMSI;Uid={self.managed_identity_client_id};"
         else:
             auth = "Authentication=ActiveDirectoryDefault;"
@@ -80,9 +64,7 @@ class AzureSqlMetadataService(MetadataStore):
 
     def upsert_paper(self, paper: Paper) -> None:
         """Insert or update one paper's metadata row, keyed by arxiv_id."""
-        authors_json = json.dumps(
-            [{"name": a.name, "affiliation": a.affiliation} for a in paper.authors]
-        )
+        authors_json = json.dumps([{"name": a.name} for a in paper.authors])
         last_listened_at = (
             paper.last_listened_at.isoformat() if paper.last_listened_at else None
         )
@@ -129,7 +111,6 @@ class AzureSqlMetadataService(MetadataStore):
                 params,
             )
             conn.commit()
-            logger.debug(f"Upserted metadata for {paper.arxiv_id}")
         finally:
             conn.close()
 

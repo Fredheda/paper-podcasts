@@ -22,7 +22,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Proxy API + health requests to the internal-only backend container app.
+// Proxy API requests to the internal-only backend container app.
 // http-proxy-middleware v3+ requires the mount path baked into `target`.
 // Unlike Portfolio's single-endpoint JSON proxy, this backend has several
 // routes (search/jobs/library/chat) including an SSE stream
@@ -30,12 +30,11 @@ app.use((req, res, next) => {
 // content-type, and streaming) natively, where hand-rolled fetch forwarding
 // would not.
 app.use('/api', createProxyMiddleware({ target: `${BACKEND_URL}/api`, changeOrigin: true }));
-app.use('/health', createProxyMiddleware({ target: `${BACKEND_URL}/health`, changeOrigin: true }));
 
 // Serve static files from the dist directory
 app.use(express.static(path.join(__dirname, 'dist')));
 
-// SPA fallback: serve index.html for all routes (React Router support)
+// SPA fallback: serve index.html for every other path
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });

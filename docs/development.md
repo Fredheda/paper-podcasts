@@ -23,12 +23,9 @@ Optional settings, all read by the backend:
 |---|---|---|
 | `STORAGE_BACKEND` | `local` | `local` (filesystem and SQLite, no Azure setup) or `azure` (Blob Storage and Azure SQL). |
 | `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID` | none | Required when `STORAGE_BACKEND=azure`. |
-| `BACKEND_API_KEY` | unset | When set, non-health endpoints require it in the `x-api-key` header. |
-| `RATE_LIMIT_PER_MINUTE` | `120` | Per-client limit on non-health routes. |
-| `FORCE_HTTPS` | `false` | Require HTTPS and send the HSTS header. |
-| `TRUST_PROXY_HEADERS` | `false` | Trust `x-forwarded-proto`. Enable only behind a trusted proxy. |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Limit on all non-health requests together. |
 
-The frontend reads `VITE_API_BASE_URL`, which defaults to an empty string (same-origin relative paths). Set it only if the backend ever lives on a different origin. Never put backend secrets in frontend environment variables.
+The frontend reads no environment variables. Never put backend secrets in one: Vite would publish it in the bundle.
 
 ## Install
 
@@ -52,7 +49,7 @@ poetry run uvicorn backend.app.main:app --reload --port 8000
 cd frontend && npm run dev
 ```
 
-There is no CORS middleware, because the browser never talks to the backend directly. In production the web container proxies `/api/*` and `/health` to the backend (`frontend/server.js`). In local development the `server.proxy` setting in `frontend/vite.config.ts` does the same.
+There is no CORS middleware, because the browser never talks to the backend directly. In production the web container proxies `/api/*` to the backend (`frontend/server.js`). In local development the `server.proxy` setting in `frontend/vite.config.ts` does the same.
 
 ## Scripted backend (no keys, no network)
 
@@ -60,7 +57,7 @@ There is no CORS middleware, because the browser never talks to the backend dire
 poetry run python -m tests.e2e_backend.launcher   # 127.0.0.1:8100
 ```
 
-Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary and chat calls, and ElevenLabs text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__requests`, `POST /__gate/release`; they exist only on this app, never on `backend.app.main:app`. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
+Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary and chat calls, and ElevenLabs text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__chat_requests`, `POST /__gate/release`; only the launcher adds them. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
 
 ## Browser tests
 

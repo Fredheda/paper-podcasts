@@ -8,24 +8,28 @@ import type {
   SearchResponse
 } from './types';
 
-// Relative paths (same-origin) by default: in dev, vite.config.ts's server.proxy
-// forwards /api and /health to the backend; in prod, server.js does the same.
-// VITE_API_BASE_URL only needs setting if the backend ever lives on a
-// genuinely different origin than whatever's serving this frontend.
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
+// Paths are same-origin: vite.config.ts (dev) and server.js (prod) forward /api
+// to the backend.
+
+class RequestError extends Error {
+  constructor(readonly status: number) {
+    super(`Request failed (${status}).`);
+  }
+}
+
+/** True for the 5xx answers that a sleeping backend or database gives. */
+export function isServerError(error: unknown): boolean {
+  return error instanceof RequestError && error.status >= 500;
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json'
-  };
-
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers,
+  const response = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
     ...init
   });
 
   if (!response.ok) {
-    throw new Error(`Request failed (${response.status}).`);
+    throw new RequestError(response.status);
   }
 
   return (await response.json()) as T;
@@ -78,10 +82,6 @@ export async function updateListenStatus(
   });
 }
 
-export async function checkHealth(): Promise<void> {
-  await request<{ status: string }>('/health');
-}
-
 export type ChatStreamHandlers = {
   onSession: (sessionId: string) => void;
   onToken: (text: string) => void;
@@ -96,7 +96,7 @@ export async function streamChat(
   sessionId: string | null,
   handlers: ChatStreamHandlers
 ): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
+  const response = await fetch('/api/chat/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
     body: JSON.stringify({ arxiv_ids: arxivIds, messages, session_id: sessionId }),

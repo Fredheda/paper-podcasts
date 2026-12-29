@@ -1,4 +1,4 @@
-import { summaryTextToSafeHtml } from '../lib/summaryHtml';
+import { sanitizeSummaryHtml } from '../lib/summaryHtml';
 
 export function RichSummaryBlock({
   summaryText,
@@ -7,7 +7,7 @@ export function RichSummaryBlock({
   summaryText: string;
   isLoading: boolean;
 }): JSX.Element {
-  const safeHtml = summaryTextToSafeHtml(summaryText);
+  const safeHtml = sanitizeSummaryHtml(summaryText);
 
   if (!safeHtml.trim()) {
     return <p className="text-muted">{isLoading ? 'Loading summary...' : 'No summary available.'}</p>;

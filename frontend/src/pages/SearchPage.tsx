@@ -1,7 +1,9 @@
 import type { FormEvent, RefObject } from 'react';
 import { Alert } from '../components/Alert';
+import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { SearchResultCard } from '../components/SearchResultCard';
+import type { Connection } from '../hooks/useBackendData';
 import { formatPaperCount } from '../lib/format';
 import type { Paper } from '../types';
 
@@ -19,6 +21,7 @@ type Props = {
   selectedIds: Set<string>;
   selectedCount: number;
   queueMessage: string | null;
+  connection: Connection;
   onSearch: (event: FormEvent) => void;
   onEnqueue: () => void;
   onToggleSelection: (arxivId: string) => void;
@@ -38,6 +41,7 @@ export function SearchPage({
   selectedIds,
   selectedCount,
   queueMessage,
+  connection,
   onSearch,
   onEnqueue,
   onToggleSelection
@@ -91,6 +95,11 @@ export function SearchPage({
         </div>
       </form>
 
+      <ConnectionNotice
+        connection={connection}
+        wakingMessage="Your first search may take a moment. You can queue papers in about a minute."
+        className="mt-3.5"
+      />
       {searchError && <Alert tone="error" message={searchError} className="mt-3.5" />}
       {queueMessage && <Alert tone="success" message={queueMessage} className="mt-3.5" />}
 
@@ -108,7 +117,7 @@ export function SearchPage({
                 ? `${selectedCount} of ${searchResults.length} selected`
                 : `${formatPaperCount(searchResults.length)} found`}
             </p>
-            <button type="button" className="highlight-btn focus-visible:outline-on-bar max-md:px-4" onClick={onEnqueue} disabled={!selectedCount}>
+            <button type="button" className="highlight-btn focus-visible:outline-on-bar max-md:px-4" onClick={onEnqueue} disabled={!selectedCount || connection !== 'online'}>
               {selectedCount ? `Queue ${formatPaperCount(selectedCount)}` : 'Queue papers'}
             </button>
           </div>
