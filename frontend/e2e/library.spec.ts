@@ -105,6 +105,8 @@ test('the whiteboard is drawn as the audio plays, and is optional', async ({ pag
   await expect(text(whiteboard(page), '2. Points')).toHaveCount(0);
   await boardPart(page, '2. Points').click();
   await expect(text(whiteboard(page), '2. Points')).toBeVisible();
+  await expect(text(whiteboard(page), '28.4')).toBeVisible();
+  await expect(text(whiteboard(page), 'Best so far')).toBeVisible();
 
   await justListen(page).click();
   await expect(whiteboard(page)).toHaveCount(0);

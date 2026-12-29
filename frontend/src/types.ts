@@ -59,12 +59,39 @@ export type LibraryContent = {
 type BoardColor = 'ink' | 'muted' | 'red' | 'blue' | 'green' | 'gold' | 'plum';
 export type Point = [x: number, y: number];
 
+type Area = { x: number; y: number; width: number; height: number };
+type Centred = { x: number; y: number; size: number; label: string };
+
+/** Shapes that are more than lines: they fill, grow or keep moving. */
+export type BoardFigure =
+  | ({ shape: 'picture'; name: string } & Centred)
+  /** SVG paths in a 100 by 100 square. */
+  | ({ shape: 'sketch'; paths: string[] } & Centred)
+  | ({
+      shape: 'chart';
+      kind: 'bars' | 'line';
+      labels: string[];
+      values: number[];
+      axis_start: number;
+      unit: string;
+      highlight: number | null;
+    } & Area)
+  | ({
+      shape: 'heatmap';
+      rows: string[];
+      columns: string[];
+      values: number[][];
+      highlight: [row: number, column: number] | null;
+    } & Area)
+  | ({ shape: 'network'; layers: number[]; labels: string[] } & Area);
+
 /** Coordinates are inside the step's section, which is 800 by 500. */
 export type BoardStep = { section: number; color: BoardColor; start: number } & (
   | { shape: 'text'; x: number; y: number; text: string; size: 'small' | 'medium' | 'large' }
-  | { shape: 'line' | 'arrow'; points: Point[]; bend: number }
-  | { shape: 'ellipse' | 'point'; x: number; y: number; rx: number; ry: number }
-  | { shape: 'box'; x: number; y: number; width: number; height: number; filled: boolean }
+  | { shape: 'line' | 'arrow'; points: Point[]; bend: number; flow?: boolean }
+  | { shape: 'ellipse' | 'point'; x: number; y: number; rx: number; ry: number; label?: string }
+  | ({ shape: 'box'; filled: boolean; label?: string } & Area)
+  | BoardFigure
 );
 
 export type Board = {

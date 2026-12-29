@@ -1,5 +1,7 @@
+import json
+
 from src.models.board import Board
-from src.services.whiteboard import time_board
+from src.services.whiteboard import parse_board, time_board
 
 
 def test_steps_start_when_their_cue_is_spoken():
@@ -31,3 +33,24 @@ def test_steps_start_when_their_cue_is_spoken():
         "So the cat sat.",
     ]
     assert timed.captions[2][1].start == text.index("a cat, p")
+
+
+def test_figure_with_missing_values_is_left_out():
+    area = {"section": 0, "cue": "a", "x": 0, "y": 0, "width": 9, "height": 9}
+    grid = {"shape": "heatmap", "rows": ["a", "b"], "columns": ["a", "b"]}
+    bars = {"shape": "chart", "kind": "bars", "labels": ["a", "b"]}
+    board = parse_board(
+        json.dumps(
+            {
+                "sections": ["1. Cats"],
+                "steps": [
+                    area | grid | {"values": [[1, 0], [1]]},
+                    area | bars | {"values": [1]},
+                    area | bars | {"values": [1, 2]},
+                ],
+            }
+        )
+    )
+
+    assert board
+    assert [step.shape for step in board.steps] == ["chart"]
