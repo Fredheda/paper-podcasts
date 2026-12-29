@@ -8,11 +8,13 @@ import {
   libraryFilter,
   markListened,
   openPaper,
+  panel,
+  panelTitle,
   pauseButton,
   playerBar,
   playPaper,
   queueSelected,
-  reader,
+  readSummary,
   resultsCounter,
   searchBox,
   searchSubmit,
@@ -51,11 +53,10 @@ test('search, queue, process, read and play a paper', async ({ page, request }) 
   const item = card(page, 'Scripted Paper One');
   await expect(badge(item, 'New')).toBeVisible();
   await openPaper(item, 'Scripted Paper One').click();
-  await expect(summaryHeading(reader(page), 'Scripted summary')).toBeVisible();
-  await expect(summaryScripts(reader(page))).toHaveCount(0);
+  await expect(summaryHeading(panel(page), 'Scripted summary')).toBeVisible();
+  await expect(summaryScripts(panel(page))).toHaveCount(0);
 
   // The player points at the proxied route and the browser can load it.
-  await backToLibrary(page).click();
   await playPaper(item).click();
   await expect(audio(page)).toHaveAttribute('src', '/api/library/2501.00001/audio');
   await expect
@@ -109,7 +110,23 @@ test('audio that failed to load plays on the next try', async ({ page, request }
     .toBeGreaterThan(0);
 });
 
+test('another paper can be shown while the audio keeps playing', async ({ page, request }) => {
+  const other = 'FAIL Scripted Paper Two';
+  await queueByApi(request, 'Scripted Paper One');
+  await queueByApi(request, other);
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await playPaper(card(page, 'Scripted Paper One')).click({ timeout: 30_000 });
+  await expect(panelTitle(page, 'Scripted Paper One')).toBeVisible();
+
+  await openPaper(card(page, other), other).click();
+  await expect(panelTitle(page, other)).toBeVisible();
+  await expect(audio(page)).toHaveAttribute('src', '/api/library/2501.00001/audio');
+  await pauseButton(playerBar(page)).click();
+});
+
 test('listen status survives a reload', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await queueByApi(request, 'Scripted Paper One');
   await page.goto('/');
   await tab(page, 'Library').click();
@@ -117,6 +134,7 @@ test('listen status survives a reload', async ({ page, request }) => {
   await expect(badge(item, 'New')).toBeVisible({ timeout: 30_000 });
 
   await openPaper(item, 'Scripted Paper One').click();
+  await readSummary(page).click();
   await markListened(page).click();
   await backToLibrary(page).click();
   await expect(badge(item, 'Listened')).toBeVisible();

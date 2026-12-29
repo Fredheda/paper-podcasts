@@ -18,17 +18,22 @@ type Props = {
   isListenUpdating: boolean;
   onToggleListenStatus: () => void;
   onOpenSummary: () => void;
+  /** False too while the player holds another paper, which these controls don't reach. */
   onControlsVisibleChange: (visible: boolean) => void;
 };
 
 function SeekRow({
   audioRef,
+  loaded,
   palette
 }: {
   audioRef: RefObject<HTMLAudioElement>;
+  loaded: boolean;
   palette: CoverPalette;
 }): JSX.Element {
-  const { time, duration } = useAudioTime(audioRef);
+  const audioTime = useAudioTime(audioRef);
+  // The player may hold another paper than the one shown here.
+  const { time, duration } = loaded ? audioTime : { time: 0, duration: null };
 
   return (
     <div className="flex items-center gap-3.5 text-sm font-semibold tabular-nums">
@@ -60,13 +65,13 @@ export function NowPlaying({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    const observer = new IntersectionObserver(([entry]) => onControlsVisibleChange(entry.isIntersecting));
+    const observer = new IntersectionObserver(([entry]) => onControlsVisibleChange(loaded && entry.isIntersecting));
     observer.observe(controls);
     return () => observer.disconnect();
-  }, [onControlsVisibleChange]);
+  }, [loaded, onControlsVisibleChange]);
 
   return (
-    <section aria-label="Now playing" className="grid gap-3 lg:grid-cols-2 lg:gap-0">
+    <section aria-label="Selected paper" className="grid gap-3 lg:grid-cols-2 lg:gap-0">
       <div
         className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] p-5 lg:rounded-l-panel lg:rounded-r-none lg:p-8"
         style={{ background: palette.base, color: palette.ink }}
@@ -83,7 +88,7 @@ export function NowPlaying({
         </div>
 
         <div ref={controlsRef}>
-          <SeekRow audioRef={audioRef} palette={palette} />
+          <SeekRow audioRef={audioRef} loaded={loaded} palette={palette} />
           <div className="mt-4 flex items-center justify-between">
             <button
               type="button"
@@ -106,8 +111,9 @@ export function NowPlaying({
               <button
                 type="button"
                 aria-label={playing ? 'Pause' : 'Play'}
+                disabled={!paper.audio_url}
                 onClick={() => player.toggle(paper)}
-                className="grid h-[68px] w-[68px] place-items-center rounded-full"
+                className="grid h-[68px] w-[68px] place-items-center rounded-full disabled:opacity-50"
                 style={{ background: palette.ink, color: palette.onInk }}
               >
                 <PlayerIcon name={playing ? 'pause' : 'play'} className="size-7.5" />

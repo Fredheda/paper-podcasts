@@ -6,10 +6,12 @@ import { PlayerIcon } from './PlayerIcon';
 
 type Props = {
   item: LibraryItem;
+  /** This paper is the one in the panel at the top of the Library. */
+  showing: boolean;
   playing: boolean;
   inChat: boolean;
   chatLimitReached: boolean;
-  onOpen: () => void;
+  onShow: () => void;
   onTogglePlay: () => void;
   onToggleChat: () => void;
 };
@@ -21,10 +23,11 @@ function badgeLabel(item: LibraryItem): string {
 
 export function LibraryCard({
   item,
+  showing,
   playing,
   inChat,
   chatLimitReached,
-  onOpen,
+  onShow,
   onTogglePlay,
   onToggleChat
 }: Props): JSX.Element {
@@ -34,6 +37,7 @@ export function LibraryCard({
     <article className="relative flex min-w-0 flex-col gap-3">
       <div className="relative">
         <PaperCover arxivId={item.arxiv_id} className={`w-full rounded-row ${completed ? '' : 'opacity-45'}`} />
+        {showing && <div className="absolute inset-0 rounded-row outline-[3px] outline-offset-3 outline-ink" />}
         <span className="absolute left-3 top-3 rounded-full bg-surface px-3 py-1.5 text-[13px] font-semibold leading-none text-ink">
           {badgeLabel(item)}
         </span>
@@ -50,8 +54,13 @@ export function LibraryCard({
       </div>
       <div>
         <h2 className="font-sans font-semibold leading-snug tracking-normal">
-          {/* The ::after makes the whole card open the summary. */}
-          <button type="button" onClick={onOpen} className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-row">
+          {/* The ::after makes the whole card show the paper in the panel. */}
+          <button
+            type="button"
+            aria-pressed={showing}
+            onClick={onShow}
+            className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-row"
+          >
             {item.title}
           </button>
         </h2>
