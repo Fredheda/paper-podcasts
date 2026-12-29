@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlayerControls } from '../hooks/useAudioPlayer';
 import { useAudioTime } from '../hooks/useAudioTime';
+import { useBoard } from '../hooks/useBoard';
 import { coverFor, type CoverPalette } from '../lib/cover';
 import { formatAuthors, formatClock } from '../lib/format';
 import type { LibraryContent, LibraryItem } from '../types';
@@ -8,6 +9,7 @@ import { PaperCover } from './PaperCover';
 import { PlayerIcon } from './PlayerIcon';
 import { RichSummaryBlock } from './RichSummaryBlock';
 import { SeekSlider } from './SeekSlider';
+import { Whiteboard } from './Whiteboard';
 
 type Props = {
   audioRef: RefObject<HTMLAudioElement>;
@@ -60,6 +62,9 @@ export function NowPlaying({
   const { palette } = coverFor(paper.arxiv_id);
   const loaded = player.loadedPaper?.arxiv_id === paper.arxiv_id;
   const playing = loaded && player.playing;
+  const board = useBoard(paper);
+  const [justListen, setJustListen] = useState(false);
+  const showBoard = board !== null && !justListen;
   const listened = paper.listen_status === 'listened';
 
   useEffect(() => {
@@ -71,25 +76,45 @@ export function NowPlaying({
   }, [loaded, onControlsVisibleChange]);
 
   return (
-    <section aria-label="Selected paper" className="grid gap-3 lg:grid-cols-2 lg:gap-0">
+    <section aria-label="Selected paper" className={`grid gap-3 ${showBoard ? '' : 'lg:grid-cols-2 lg:gap-0'}`}>
+      {board && (
+        <div className="min-w-0 lg:col-span-full lg:mb-3">
+          <div role="group" aria-label="How to follow" className="mb-3 flex w-fit rounded-full bg-surface p-1">
+            {['Board', 'Just listen'].map((label, index) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={justListen === (index === 1)}
+                onClick={() => setJustListen(index === 1)}
+                className="min-h-11 rounded-full px-5 text-sm font-semibold aria-pressed:bg-ink aria-pressed:text-on-ink"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {showBoard && <Whiteboard key={paper.arxiv_id} audioRef={audioRef} board={board} loaded={loaded} playing={playing} />}
+        </div>
+      )}
       <div
-        className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] p-5 lg:rounded-l-panel lg:rounded-r-none lg:p-8"
+        className={`flex min-w-0 flex-col justify-between rounded-[28px] ${
+          showBoard ? 'gap-3 px-5 py-4 lg:flex-row lg:items-center lg:gap-10 lg:px-8' : 'gap-6 p-5 lg:rounded-l-panel lg:rounded-r-none lg:p-8'
+        }`}
         style={{ background: palette.base, color: palette.ink }}
       >
-        <div className="flex items-start gap-5 lg:gap-6">
+        <div className={`flex gap-5 lg:gap-6 ${showBoard ? 'items-center lg:flex-1' : 'items-start'}`}>
           <PaperCover
             arxivId={paper.arxiv_id}
-            className="w-[104px] rounded-[18px] shadow-[0_0_0_1px_rgb(0_0_0/0.22)] lg:w-[168px]"
+            className={`shadow-[0_0_0_1px_rgb(0_0_0/0.22)] ${showBoard ? 'w-14 rounded-cover' : 'w-[104px] rounded-[18px] lg:w-[168px]'}`}
           />
           <div className="min-w-0">
-            <h2 className="line-clamp-4 text-2xl leading-[1.05] lg:text-[40px]">{paper.title}</h2>
+            <h2 className={`leading-[1.05] ${showBoard ? 'line-clamp-2 text-xl lg:text-2xl' : 'line-clamp-4 text-2xl lg:text-[40px]'}`}>{paper.title}</h2>
             <p className="mt-2.5 text-sm font-medium">{formatAuthors(paper.authors)}</p>
           </div>
         </div>
 
-        <div ref={controlsRef}>
+        <div ref={controlsRef} className={showBoard ? 'lg:flex-1' : ''}>
           <SeekRow audioRef={audioRef} loaded={loaded} palette={palette} />
-          <div className="mt-4 flex items-center justify-between">
+          <div className={`flex items-center justify-between ${showBoard ? 'mt-2' : 'mt-4'}`}>
             <button
               type="button"
               aria-label={`Playback speed ${player.speed}×`}
@@ -145,7 +170,7 @@ export function NowPlaying({
         </div>
       </div>
 
-      <div className="min-w-0 rounded-[28px] bg-surface p-5 lg:rounded-l-none lg:rounded-r-panel lg:px-8 lg:py-7">
+      <div className={`min-w-0 rounded-[28px] bg-surface p-5 lg:px-8 lg:py-7 ${showBoard ? '' : 'lg:rounded-l-none lg:rounded-r-panel'}`}>
         <div className="mb-3 hidden items-center gap-2 lg:flex">
           <h3 className="flex-1 text-[23px]">Summary</h3>
           {paper.arxiv_url && (

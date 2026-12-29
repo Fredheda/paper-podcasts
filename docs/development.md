@@ -70,7 +70,7 @@ Playwright (`frontend/playwright.config.ts`) drives the production bundle throug
 
 ## Backend API
 
-The routes are in `backend/app/routes/`: `/health`, search and the job queue (`/api/search`, `/api/jobs/enqueue`, `/api/jobs`), the library (`/api/library` and its `content`, `audio` and `listen` sub-routes) and paper chat (`/api/chat/stream`). A failed chat stream ends with an error event that carries a fixed message; the real error is in the server log, redacted.
+The routes are in `backend/app/routes/`: `/health`, search and the job queue (`/api/search`, `/api/jobs/enqueue`, `/api/jobs`), the library (`/api/library` and its `content`, `audio`, `board` and `listen` sub-routes) and paper chat (`/api/chat/stream`). A failed chat stream ends with an error event that carries a fixed message; the real error is in the server log, redacted.
 
 ## Checks
 

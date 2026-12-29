@@ -1,4 +1,4 @@
-"""Library routes: list papers, read a summary, stream audio, mark as listened."""
+"""Library routes: papers, summaries, audio, whiteboards and listen state."""
 
 import json
 from datetime import datetime
@@ -6,12 +6,14 @@ from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
+from pydantic import TypeAdapter
 
 from src.models.api_schemas import (
     LibraryContentSchema,
     LibraryItemSchema,
     ListenStatusUpdateRequest,
 )
+from src.models.board import Board
 
 from ..state import state
 
@@ -53,6 +55,17 @@ def get_library_content(arxiv_id: str) -> LibraryContentSchema:
     blobs = state.blob_service
     text = blobs.download(path).decode("utf-8") if blobs.exists(path) else None
     return LibraryContentSchema(arxiv_id=arxiv_id, summary_text=text)
+
+
+@router.get("/{arxiv_id}/board")
+def get_library_board(arxiv_id: str) -> Board | None:
+    """Return the whiteboard, or null for a paper that has none."""
+    title = _get_paper(arxiv_id)["cleaned_title"]
+    path = f"{title}/board/{title}.json"
+    blobs = state.blob_service
+    if not blobs.exists(path):
+        return None
+    return TypeAdapter(Board | None).validate_json(blobs.download(path))
 
 
 @router.get("/{arxiv_id}/audio")

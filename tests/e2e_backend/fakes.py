@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+from src.models.board import Board
 from src.models.paper import Author, Paper
 from src.services.arxiv_service import ArxivService
 from src.services.paper_chat_agent import (
@@ -23,8 +24,8 @@ from src.services.paper_chat_agent import (
     SessionStarted,
 )
 from src.services.paper_library import ChatPaper
-from src.services.speech_service import SpeechService
-from src.services.summary_service import SummaryService
+from src.services.speech_service import Speech, SpeechService, html_to_speech_text
+from src.services.summary_service import Summary, SummaryService
 
 from .media import make_mp3, make_pdf
 
@@ -34,6 +35,32 @@ SUMMARY_HTML = (
     "<ul><li>Point one</li><li>Point two</li></ul>"
     "<script>window.__summary_script_ran = true</script>"
 )
+BOARD = Board.model_validate(
+    {
+        "sections": ["1. Fixture", "2. Points"],
+        "steps": [
+            {
+                "section": 0,
+                "cue": "is a fixture",
+                "shape": "text",
+                "x": 400,
+                "y": 250,
+                "text": "Drawn fixture",
+            },
+            {
+                "section": 1,
+                "cue": "Point two",
+                "shape": "box",
+                "x": 200,
+                "y": 150,
+                "width": 90,
+                "height": 200,
+                "filled": True,
+            },
+        ],
+    }
+)
+SECONDS_PER_CHARACTER = 0.1
 PAPERS = {
     "2501.00001": "Scripted Paper One",
     "2501.00002": "FAIL Scripted Paper Two",  # Its summary fails
@@ -62,16 +89,19 @@ def _download_paper(_: ArxivService, paper: Paper, pdf_path: Path) -> None:
     pdf_path.write_bytes(make_pdf([paper.title, "Body text of the fixture."]))
 
 
-def _summarize(_: SummaryService, paper: Paper, content: str) -> str:
+def _summarize(_: SummaryService, paper: Paper, content: str) -> Summary:
     if "HOLD" in paper.title:
         gate.wait(timeout=GATE_TIMEOUT_SECONDS)
     if "FAIL" in paper.title:
         raise RuntimeError("scripted summary failure")
-    return SUMMARY_HTML
+    return Summary(SUMMARY_HTML, BOARD)
 
 
-def _generate_audio(_: SpeechService, summary: str) -> bytes:
-    return make_mp3()
+def _generate_audio(_: SpeechService, summary: str) -> Speech:
+    text = html_to_speech_text(summary)
+    return Speech(
+        make_mp3(), [(c, i * SECONDS_PER_CHARACTER) for i, c in enumerate(text)]
+    )
 
 
 def _stream_answer(

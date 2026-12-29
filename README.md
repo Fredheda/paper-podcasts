@@ -12,6 +12,7 @@ Private deployment behind authentication, not publicly accessible.
 - Watch each job move through download, text extraction, summary and audio generation, with live stage and progress updates.
 - Browse a library of processed papers, filtered by to hear, heard or in progress.
 - Read an audio-friendly summary for each paper, rendered in the app. The full paper opens on arXiv.
+- Watch a whiteboard draw itself in time with the audio, or just listen.
 - Play the generated audio while you move around the app, change its speed, and mark papers as listened.
 - Chat with the whole library, or with papers you select; answers stream in and are grounded in the extracted paper text.
 
@@ -45,7 +46,7 @@ The browser only ever talks to the web server that serves the React app, which p
 
 - **Python 3.13, FastAPI, uvicorn**: API, job queue and chat streaming (server-sent events).
 - **python-statemachine**: the paper-processing state machine.
-- **Claude Managed Agents**: paper summaries and paper chat.
+- **Claude Managed Agents**: paper summaries with their whiteboards, and paper chat.
 - **ElevenLabs API**: text-to-speech audio.
 - **markitdown**: PDF to markdown extraction.
 - **React, TypeScript, Vite, Tailwind CSS**: the web UI.

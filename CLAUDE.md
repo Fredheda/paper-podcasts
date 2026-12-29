@@ -48,7 +48,7 @@ Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` def
 
 ## Pipeline
 
-`PaperPipeline.process_paper` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `SummaryService` (Claude), `SpeechService` (ElevenLabs). It writes and uploads every file itself; the services only return content. `ProcessingManager` (`src/services/processing_manager.py`) calls it from five worker threads and holds the queue in memory only.
+`PaperPipeline.process_paper` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `SummaryService` (Claude), `SpeechService` (ElevenLabs). It then times the whiteboard to the audio. It writes and uploads every file itself; the services only return content. `ProcessingManager` (`src/services/processing_manager.py`) calls it from five worker threads and holds the queue in memory only.
 
 The state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes `new → downloading → downloaded → extracting → extracted → summarizing → summarized → generating_audio → audio_generated → completed`, and any stage can go to `failed`. When changing the pipeline:
 
@@ -68,6 +68,13 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 - A library paper that cannot be read is left out of the comparison; the summary goes on.
 - Managed Agents has no automatic model fallback, so a refused paper is run again on `FALLBACK_MODEL`.
 
+### Whiteboard
+
+- The summary agent's answer is the summary's HTML, then the whiteboard as JSON between `<board>` and `</board>`. `SummaryService` splits them, so the board is never read aloud.
+- A board is data, never markup or code, because paper text is untrusted: `src/models/board.py` allows a fixed list of shapes, and React draws them. Its limits, the prompt in `agents/paper-summary.md` and `frontend/src/lib/board.ts` (section size, letter width) must agree.
+- Each step quotes a few spoken words. `time_board` (`src/services/whiteboard.py`) turns them into seconds with ElevenLabs' character timings. The page draws the board from the audio position alone, so pause, seek and speed need no code.
+- A missing or broken board costs neither the summary nor the audio. ElevenLabs does not document timings for `eleven_v4`: if it refuses them, `SpeechService` makes the audio without, and the paper has no board.
+
 ### Paper chat
 
 - One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
@@ -79,7 +86,7 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 `ArtifactStore` and `MetadataStore` (`src/services/artifact_store.py`, `metadata_store.py`) are chosen once in `backend/app/state.py` by `STORAGE_BACKEND`: `local` is `LocalFileStorageService` (`data/papers/`) plus `SqliteMetadataService` (`data/podcasts.db`, table created on first use); `azure` is `BlobStorageService` plus `AzureSqlMetadataService`.
 
 - Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there.
-- Per-paper layout: `data/papers/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt` and `audio/<paper>.mp3`.
+- Per-paper layout: `data/papers/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt`, `audio/<paper>.mp3` and `board/<paper>.json` (`null` without a board).
 
 ## Gotchas
 
