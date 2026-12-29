@@ -1,11 +1,12 @@
 import { useMemo, useState, type RefObject } from 'react';
 import { ChatPanel } from '../ChatPanel';
-import { Alert } from '../components/Alert';
+import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { LibraryCard } from '../components/LibraryCard';
 import { NowPlaying } from '../components/NowPlaying';
 import { SummaryReader } from '../components/SummaryReader';
 import type { PlayerControls } from '../hooks/useAudioPlayer';
+import type { Connection } from '../hooks/useBackendData';
 import { MAX_CHAT_PAPERS } from '../lib/constants';
 import type { LibraryContent, LibraryItem } from '../types';
 
@@ -18,6 +19,9 @@ const FILTERS: { id: LibraryFilter; label: string }[] = [
   { id: 'inProgress', label: 'In progress' }
 ];
 
+const GRID =
+  'mt-[18px] grid grid-cols-2 gap-x-3.5 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-x-[22px] md:gap-y-7';
+
 function matchesFilter(item: LibraryItem, filter: LibraryFilter): boolean {
   if (filter === 'all') return true;
   if (item.status !== 'completed') return filter === 'inProgress';
@@ -25,8 +29,9 @@ function matchesFilter(item: LibraryItem, filter: LibraryFilter): boolean {
 }
 
 type Props = {
-  library: LibraryItem[];
-  error: string | null;
+  /** Null until the first answer. */
+  library: LibraryItem[] | null;
+  connection: Connection;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
   filter: LibraryFilter;
@@ -47,8 +52,8 @@ type Props = {
 };
 
 export function LibraryPage({
-  library,
-  error,
+  library: loadedLibrary,
+  connection,
   searchQuery,
   onSearchQueryChange,
   filter,
@@ -67,6 +72,7 @@ export function LibraryPage({
   onOpenSummary,
   onCloseSummary
 }: Props): JSX.Element {
+  const library = useMemo(() => loadedLibrary ?? [], [loadedLibrary]);
   const [chatOpen, setChatOpen] = useState(false);
 
   const selectedForChatPapers = useMemo(
@@ -103,7 +109,11 @@ export function LibraryPage({
 
   return (
     <>
-      {error && <Alert tone="error" message={error} className="mb-5" />}
+      <ConnectionNotice
+        connection={connection}
+        wakingMessage="The site sleeps when nobody uses it. Your library will be here in about a minute."
+        className="mb-5"
+      />
 
       {reading ? (
         <SummaryReader
@@ -159,7 +169,7 @@ export function LibraryPage({
                       filter === id ? 'bg-surface text-ink' : 'text-muted'
                     }`}
                   >
-                    {label} {library.filter((item) => matchesFilter(item, id)).length}
+                    {label} {loadedLibrary?.filter((item) => matchesFilter(item, id)).length}
                   </button>
                 ))}
               </div>
@@ -173,14 +183,16 @@ export function LibraryPage({
               />
             </div>
 
-            {!shownPapers.length ? (
+            {!loadedLibrary ? (
+              connection !== 'unreachable' && <LibraryPlaceholder />
+            ) : !shownPapers.length ? (
               <EmptyState
                 title="No library matches"
                 description="Try changing filters or process additional papers from the Search tab."
                 className="mt-6"
               />
             ) : (
-              <div className="mt-[18px] grid grid-cols-2 gap-x-3.5 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-x-[22px] md:gap-y-7">
+              <div className={GRID}>
                 {shownPapers.map((item) => (
                   <LibraryCard
                     key={item.arxiv_id}
@@ -207,5 +219,19 @@ export function LibraryPage({
         onDeselect={onToggleChat}
       />
     </>
+  );
+}
+
+function LibraryPlaceholder(): JSX.Element {
+  return (
+    <div aria-hidden="true" className={GRID}>
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="animate-pulse">
+          <div className="aspect-square rounded-row bg-surface" />
+          <div className="mt-3 h-4 rounded-full bg-surface" />
+          <div className="mt-2 h-3 w-1/2 rounded-full bg-surface" />
+        </div>
+      ))}
+    </div>
   );
 }

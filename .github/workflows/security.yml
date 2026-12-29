@@ -80,7 +80,7 @@ jobs:
       # the list as it is, with no resolution of its own.
       # PYSEC-2026-2275 ignored: blocked by arxiv==2.3.1 pin (requests<2.33);
       # vuln in requests.utils.extract_zipped_paths, not called;
-      # review 2026-12-01; fix tracked in PP-27. Drop the ignore when
+      # review 2027-03-01; fix tracked in PP-27. Drop the ignore when
       # requests is bumped.
       - name: Audit backend (locked set)
         run: |

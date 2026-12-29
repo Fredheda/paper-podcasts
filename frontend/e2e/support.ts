@@ -14,17 +14,13 @@ export async function releaseGate(request: APIRequestContext): Promise<void> {
   expect(response.ok()).toBeTruthy();
 }
 
-export type FakeRequest = { kind: string } & Record<string, unknown>;
+export type ChatRequest = { papers: unknown[]; messages: unknown[]; session_id: string | null };
 
-export async function fakeRequests(request: APIRequestContext): Promise<FakeRequest[]> {
-  const response = await request.get(`${backend}/__requests`);
+export async function chatRequests(request: APIRequestContext): Promise<ChatRequest[]> {
+  const response = await request.get(`${backend}/__chat_requests`);
   expect(response.ok()).toBeTruthy();
-  return (await response.json()) as FakeRequest[];
+  return (await response.json()) as ChatRequest[];
 }
-
-// Console errors that are expected and harmless. Starts empty; add an entry only
-// with a comment saying why.
-const ALLOWED_CONSOLE_ERRORS: RegExp[] = [];
 
 // Every test fails on a page error or a console.error. Call once per test and
 // assert the returned list is empty in afterEach.
@@ -32,10 +28,7 @@ export function watchPageErrors(page: Page): () => string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
-    if (message.type() !== 'error') return;
-    const value = message.text();
-    if (ALLOWED_CONSOLE_ERRORS.some((pattern) => pattern.test(value))) return;
-    errors.push(`console.error: ${value}`);
+    if (message.type() === 'error') errors.push(`console.error: ${message.text()}`);
   });
   return () => errors;
 }

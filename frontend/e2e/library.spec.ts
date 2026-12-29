@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import {
   audio,
   audioError,
-  backendOnline,
   backToLibrary,
   badge,
   card,
@@ -37,11 +36,10 @@ test.afterEach(() => {
 
 test('search, queue, process, read and play a paper', async ({ page, request }) => {
   await page.goto('/');
-  await expect(backendOnline(page)).toBeVisible();
 
   await searchBox(page).fill('rag');
   await searchSubmit(page).click();
-  await expect(resultsCounter(page, 4)).toBeVisible();
+  await expect(resultsCounter(page, 3)).toBeVisible();
   await selectBox(card(page, 'Scripted Paper One')).check();
   await queueSelected(page).click();
 

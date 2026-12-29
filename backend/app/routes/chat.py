@@ -1,10 +1,8 @@
 """Chat route: stream agent answers grounded in selected library papers."""
 
-from __future__ import annotations
-
 import json
 import logging
-from typing import Iterator
+from collections.abc import Iterator
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -17,9 +15,8 @@ from src.services.paper_chat_agent import (
     SessionStarted,
 )
 
-from ..arxiv_ids import normalize_arxiv_id
-from ..safe_errors import chat_error_message, describe, redact
-from ..state import require_storage, state
+from ..safe_errors import chat_error_message, redact
+from ..state import state
 
 logger = logging.getLogger(__name__)
 
@@ -28,19 +25,17 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 def _load_paper(arxiv_id: str) -> ChatPaper:
     """Load a paper's title and extracted markdown; raises 404 if missing."""
-    normalized = normalize_arxiv_id(arxiv_id)
-    metadata_service, blob_service = require_storage()
-    metadata = metadata_service.get_paper(normalized)
-    if metadata is None:
+    paper = state.metadata_service.get_paper(arxiv_id)
+    if paper is None:
         raise HTTPException(status_code=404, detail=f"No extracted text for {arxiv_id}")
 
-    cleaned_title = metadata["cleaned_title"]
+    cleaned_title = paper["cleaned_title"]
     extract_path = f"{cleaned_title}/extracted/{cleaned_title}.md"
-    if not blob_service.exists(extract_path):
+    if not state.blob_service.exists(extract_path):
         raise HTTPException(status_code=404, detail=f"No extracted text for {arxiv_id}")
 
-    text = blob_service.download(extract_path).decode("utf-8")
-    return ChatPaper(arxiv_id=normalized, title=str(metadata["title"]), text=text)
+    text = state.blob_service.download(extract_path).decode("utf-8")
+    return ChatPaper(arxiv_id=arxiv_id, title=paper["title"], text=text)
 
 
 def _sse(event: str, data: dict) -> str:
@@ -70,7 +65,9 @@ def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
                     yield _sse("token", {"text": item})
             yield _sse("done", {})
         except Exception as exc:
-            logger.error("Chat stream failed: %s", redact(describe(exc)))
+            logger.error(
+                "Chat stream failed: %s", redact(f"{type(exc).__name__}: {exc}")
+            )
             yield _sse("error", {"message": chat_error_message(exc)})
 
     return StreamingResponse(

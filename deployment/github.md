@@ -36,6 +36,5 @@ The script is idempotent. It creates the managed identities `id-podcasts-gh-buil
 - The registry is in legacy permission mode, so pushes cannot be scoped per repository: the deploy identity's `AcrPush` also allows pushing, and the build identity can push registry-wide.
 - `redeploy.sh` updates the apps one at a time, so a failure between them can leave mixed versions until the button is pressed again with the right SHA.
 - The first deploy of a commit runs two ACR builds, which are billed (the ACR Tasks price is not on Microsoft Learn: check Cost Management).
-- Turn on "automatically delete head branches" for the repo.
 
 Laptop fallback: [local.md](local.md).

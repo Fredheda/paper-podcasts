@@ -1,45 +1,35 @@
-"""Shared API request/response schemas."""
-
-from __future__ import annotations
+"""API request and response schemas."""
 
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
 
 class AuthorSchema(BaseModel):
     name: str
-    affiliation: Optional[str] = None
 
 
 class PaperSchema(BaseModel):
     arxiv_id: str
     title: str
-    authors: List[AuthorSchema]
+    authors: list[AuthorSchema]
     abstract: str
     published: datetime
-    updated: datetime
-    categories: List[str] = Field(default_factory=list)
-    primary_category: str
-    pdf_url: str
-    comment: Optional[str] = None
-    journal_ref: Optional[str] = None
-    doi: Optional[str] = None
 
 
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1)
-    exact_match: bool = True
-    max_results: int = Field(default=5, ge=1, le=20)
+    exact_match: bool
+    max_results: int = Field(ge=1, le=20)
 
 
 class SearchResponse(BaseModel):
-    papers: List[PaperSchema]
+    papers: list[PaperSchema]
 
 
 class EnqueueRequest(BaseModel):
-    papers: List[PaperSchema] = Field(default_factory=list)
+    papers: list[PaperSchema]
 
 
 class EnqueueResponse(BaseModel):
@@ -51,14 +41,9 @@ class JobSchema(BaseModel):
     arxiv_id: str
     title: str
     stage: str
-    message: str
-    progress: float
     is_active: bool
     queue_position: Optional[int]
     error: Optional[str]
-    started_at: Optional[datetime]
-    updated_at: Optional[datetime]
-    completed_at: Optional[datetime]
 
 
 class JobCountsSchema(BaseModel):
@@ -70,23 +55,23 @@ class JobCountsSchema(BaseModel):
 
 class JobsResponse(BaseModel):
     counts: JobCountsSchema
-    jobs: List[JobSchema]
+    jobs: list[JobSchema]
 
 
 class LibraryItemSchema(BaseModel):
     title: str
     arxiv_id: str
-    authors: List[dict]
+    authors: list[AuthorSchema]
     status: str
     listen_status: str
-    last_listened_at: Optional[str]
-    arxiv_url: Optional[str] = None
-    audio_url: Optional[str] = None
+    last_listened_at: Optional[datetime]
+    arxiv_url: str
+    audio_url: Optional[str]
 
 
 class LibraryContentSchema(BaseModel):
     arxiv_id: str
-    summary_text: Optional[str] = None
+    summary_text: Optional[str]
 
 
 class ListenStatusUpdateRequest(BaseModel):
@@ -99,6 +84,6 @@ class ChatMessage(BaseModel):
 
 
 class ChatStreamRequest(BaseModel):
-    arxiv_ids: List[str] = Field(min_length=1, max_length=5)
-    messages: List[ChatMessage] = Field(min_length=1)
+    arxiv_ids: list[str] = Field(min_length=1, max_length=5)
+    messages: list[ChatMessage] = Field(min_length=1)
     session_id: Optional[str] = None
