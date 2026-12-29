@@ -5,6 +5,7 @@ import {
   card,
   chatAnswer,
   chatError,
+  chatImages,
   chatInput,
   chatNew,
   chatRetry,
@@ -66,6 +67,25 @@ test('chat streams through the proxy and is grounded in the stored extract', asy
       text: expect.stringContaining('Body text of the fixture.')
     }
   ]);
+});
+
+test('with no paper selected, the chat finds the papers in the library itself', async ({
+  page,
+  request
+}) => {
+  await queueByApi(request, 'Scripted Paper One');
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await expect(badge(card(page, 'Scripted Paper One'), 'New')).toBeVisible({ timeout: 30_000 });
+  await openChat(page).click();
+
+  await ask(page, 'what do my papers say?');
+  await expect(chatStatus(page)).toContainText('Scripted Paper One');
+
+  await releaseGate(request);
+  await expect(chatAnswer(page, 'Body text of the fixture.')).toBeVisible();
+  // An image in an answer could send the conversation to another site.
+  await expect(chatImages(page)).toHaveCount(0);
 });
 
 test('a follow-up question continues the session, and New starts another', async ({

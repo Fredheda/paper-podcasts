@@ -13,6 +13,7 @@ from src.services.blob_storage_service import BlobStorageService
 from src.services.local_file_storage_service import LocalFileStorageService
 from src.services.metadata_store import MetadataStore
 from src.services.paper_chat_agent import PaperChatAgent
+from src.services.paper_library import PaperLibrary
 from src.services.pdf_service import PdfService
 from src.services.processing_manager import ProcessingManager
 from src.services.speech_service import SpeechService
@@ -30,6 +31,7 @@ class AppState:
     chat_agent: Optional[PaperChatAgent]
     blob_service: ArtifactStore
     metadata_service: MetadataStore
+    paper_library: PaperLibrary
 
 
 state = AppState()
@@ -64,5 +66,8 @@ async def lifespan(_: object):
             metadata_service=state.metadata_service,
         )
     )
-    state.chat_agent = PaperChatAgent.from_lock_file(anthropic_client, AGENT_LOCK_FILE)
+    state.paper_library = PaperLibrary(state.metadata_service, state.blob_service)
+    state.chat_agent = PaperChatAgent.from_lock_file(
+        anthropic_client, state.paper_library, AGENT_LOCK_FILE
+    )
     yield

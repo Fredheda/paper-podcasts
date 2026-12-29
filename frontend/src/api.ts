@@ -83,13 +83,14 @@ export async function updateListenStatus(
 }
 
 /** What a chat without new text is waiting for. */
-export type ChatStatus = 'connecting' | 'reading' | 'retrying';
+export type ChatStatus = 'connecting' | 'thinking' | 'searching' | 'reading' | 'retrying';
 
 export const CHAT_SILENCE_MS = 120_000;
 const CONNECTION_LOST = 'The connection was lost. Please try again.';
 
 export type ChatStreamHandlers = {
-  onStatus: (status: ChatStatus) => void;
+  /** `paper` is the title of the paper being read. */
+  onStatus: (status: ChatStatus, paper?: string) => void;
   onSession: (sessionId: string) => void;
   onToken: (text: string) => void;
   onDone: () => void;
@@ -152,7 +153,7 @@ export async function streamChat(
 
         try {
           const parsed = JSON.parse(data);
-          if (event === 'status') handlers.onStatus(parsed.status);
+          if (event === 'status') handlers.onStatus(parsed.status, parsed.paper);
           else if (event === 'session') handlers.onSession(parsed.session_id);
           else if (event === 'token') handlers.onToken(parsed.text ?? '');
           else if (event === 'done') {

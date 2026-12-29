@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.routes import chat as chat_module
 from backend.app.state import state
-from src.services.paper_chat_agent import ChatPaper
+from src.services.paper_library import ChatPaper
 
 
 class _FailingAgent:

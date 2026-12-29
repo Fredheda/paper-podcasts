@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamChat, type ChatStatus } from './api';
+import { MAX_CHAT_PAPERS } from './lib/constants';
 import type { ChatMessage, LibraryItem } from './types';
 
 type Props = {
@@ -14,7 +15,9 @@ type Props = {
 
 const STATUS_TEXT: Record<ChatStatus, string> = {
   connecting: 'Connecting. This can take a minute if the server was asleep…',
-  reading: 'Claude is reading and thinking…',
+  thinking: 'Claude is thinking…',
+  searching: 'Claude is looking through your library…',
+  reading: 'Claude is reading…',
   retrying: 'Claude hit a problem and is trying again…'
 };
 
@@ -28,7 +31,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
-  const [status, setStatus] = useState<ChatStatus | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sessionRef = useRef<string | null>(null);
@@ -62,7 +65,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
   }, [isOpen, isFullscreen, isMobile]);
 
   const hasSelection = selectedPapers.length > 0;
-  const canSend = hasSelection && input.trim().length > 0 && !streaming;
+  const canSend = input.trim().length > 0 && !streaming;
 
   function handleClose(): void {
     onOpenChange(false);
@@ -85,7 +88,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
     const userMessage: ChatMessage = { role: 'user', content: question };
     setMessages([...history, userMessage, { role: 'assistant', content: '' }]);
     setError(null);
-    setStatus('connecting');
+    setStatus(STATUS_TEXT.connecting);
     setStreaming(true);
 
     const controller = new AbortController();
@@ -96,7 +99,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
       [...history, userMessage],
       sessionRef.current,
       {
-        onStatus: setStatus,
+        onStatus: (next, paper) => setStatus(paper ? `Claude is reading “${paper}”…` : STATUS_TEXT[next]),
         onSession: (sessionId) => {
           sessionRef.current = sessionId;
         },
@@ -204,14 +207,11 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
         )}
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4">
-          {!hasSelection && (
+          {messages.length === 0 && (
             <p className="text-[0.9375rem] text-muted">
-              Select up to 5 completed papers from the library to start chatting.
-            </p>
-          )}
-          {hasSelection && messages.length === 0 && (
-            <p className="text-[0.9375rem] text-muted">
-              Ask a question about the selected paper{selectedPapers.length > 1 ? 's' : ''}.
+              {hasSelection
+                ? `Ask a question about the selected paper${selectedPapers.length > 1 ? 's' : ''}.`
+                : `Ask anything about your library. Claude finds the papers that fit. To choose them yourself, add up to ${MAX_CHAT_PAPERS} to the chat.`}
             </p>
           )}
           <div className="space-y-3.5">
@@ -230,12 +230,15 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
                     <>
                       {m.content && (
                         <div className="chat-markdown">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                          {/* An image address could carry the conversation to another site. */}
+                          <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
+                            {m.content}
+                          </ReactMarkdown>
                         </div>
                       )}
                       {status && i === messages.length - 1 && (
                         <p role="status" className="text-muted">
-                          {STATUS_TEXT[status]}
+                          {status}
                         </p>
                       )}
                     </>
@@ -251,8 +254,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
             <p className="flex-1">{error}</p>
             <button
               type="button"
-              className="h-11 flex-none rounded-full border-[1.5px] border-line px-4 font-semibold text-ink disabled:opacity-50"
-              disabled={!hasSelection}
+              className="h-11 flex-none rounded-full border-[1.5px] border-line px-4 font-semibold text-ink"
               onClick={handleRetry}
             >
               Try again
@@ -270,7 +272,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
             className="field-sizing-content max-h-32 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base outline-none"
             rows={1}
             aria-label="Ask a question"
-            placeholder={hasSelection ? 'Ask a question…' : 'Select papers first'}
+            placeholder="Ask a question…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -279,7 +281,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
                 handleSubmit(e);
               }
             }}
-            disabled={!hasSelection || streaming}
+            disabled={streaming}
           />
           <button
             type="submit"

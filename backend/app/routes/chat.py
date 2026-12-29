@@ -1,4 +1,4 @@
-"""Chat route: stream agent answers grounded in selected library papers."""
+"""Chat route: stream agent answers grounded in library papers."""
 
 import json
 import logging
@@ -9,11 +9,13 @@ from fastapi.responses import StreamingResponse
 
 from src.models.api_schemas import ChatStreamRequest
 from src.services.paper_chat_agent import (
-    ChatPaper,
     ChatTurn,
+    ReadingPaper,
     Retrying,
+    SearchingLibrary,
     SessionStarted,
 )
+from src.services.paper_library import ChatPaper
 
 from ..safe_errors import chat_error_message, redact
 from ..state import state
@@ -24,18 +26,10 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 
 def _load_paper(arxiv_id: str) -> ChatPaper:
-    """Load a paper's title and extracted markdown; raises 404 if missing."""
-    paper = state.metadata_service.get_paper(arxiv_id)
+    paper = state.paper_library.read(arxiv_id)
     if paper is None:
         raise HTTPException(status_code=404, detail=f"No extracted text for {arxiv_id}")
-
-    cleaned_title = paper["cleaned_title"]
-    extract_path = f"{cleaned_title}/extracted/{cleaned_title}.md"
-    if not state.blob_service.exists(extract_path):
-        raise HTTPException(status_code=404, detail=f"No extracted text for {arxiv_id}")
-
-    text = state.blob_service.download(extract_path).decode("utf-8")
-    return ChatPaper(arxiv_id=arxiv_id, title=paper["title"], text=text)
+    return paper
 
 
 def _sse(event: str, data: dict) -> str:
@@ -55,12 +49,16 @@ def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
 
     def event_stream() -> Iterator[str]:
         try:
-            yield _sse("status", {"status": "reading"})
+            yield _sse("status", {"status": "thinking"})
             for item in chat_agent.stream_answer(papers, messages, payload.session_id):
                 if isinstance(item, SessionStarted):
                     yield _sse("session", {"session_id": item.session_id})
                 elif isinstance(item, Retrying):
                     yield _sse("status", {"status": "retrying"})
+                elif isinstance(item, SearchingLibrary):
+                    yield _sse("status", {"status": "searching"})
+                elif isinstance(item, ReadingPaper):
+                    yield _sse("status", {"status": "reading", "paper": item.title})
                 else:
                     yield _sse("token", {"text": item})
             yield _sse("done", {})
