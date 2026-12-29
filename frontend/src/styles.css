@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/onest";
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/shantell-sans/wght.css";
 
 /* Most colours are named by role. The accents (tomato, marigold, pink, plum) keep
    their name and value in dark mode, which replaces the others in the media query
@@ -32,6 +33,13 @@
   --color-pink-soft: #f7cbda;
   --color-plum: #8c2650;
   --color-on-plum: #ffffff;
+
+  --font-hand: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  --color-board-red: #d8431f;
+  --color-board-blue: #1767a3;
+  --color-board-green: #17806c;
+  --color-board-gold: #b87400;
+  --color-board-plum: #a3305f;
 
   --radius-cover: 0.875rem;
   --radius-row: 1.25rem;
@@ -81,6 +89,11 @@
       --color-bad: #ff9f88;
       --color-bar: #24493f;
       --color-bar-track: #58756d;
+      --color-board-red: #ff8a6b;
+      --color-board-blue: #8fc7ea;
+      --color-board-green: #6fcfba;
+      --color-board-gold: #f5bb3d;
+      --color-board-plum: #f0a9c2;
       --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.7);
     }
   }

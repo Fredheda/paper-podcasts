@@ -59,6 +59,12 @@ export const playerBar = (page: Page): Locator => page.getByRole('region', { nam
 export const pauseButton = (within: Locator): Locator =>
   within.getByRole('button', { name: 'Pause' });
 
+// Whiteboard
+export const whiteboard = (page: Page): Locator => page.getByRole('img', { name: /^Whiteboard/ });
+export const boardPart = (page: Page, title: string): Locator =>
+  page.getByRole('group', { name: 'Parts of the board' }).getByRole('button', { name: title });
+export const justListen = (page: Page): Locator => page.getByRole('button', { name: 'Just listen' });
+
 // Chat panel
 export const openChat = (page: Page): Locator => page.getByRole('button', { name: 'Open chat' });
 export const chatInput = (page: Page): Locator => page.getByPlaceholder('Ask a question…');

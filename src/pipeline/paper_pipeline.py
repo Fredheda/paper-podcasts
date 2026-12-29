@@ -1,4 +1,4 @@
-"""Turns one arXiv paper into a summary and its audio."""
+"""Turns one arXiv paper into a summary, its audio and its whiteboard."""
 
 import logging
 from collections.abc import Callable
@@ -11,6 +11,7 @@ from ..services.metadata_store import MetadataStore
 from ..services.pdf_service import PdfService
 from ..services.speech_service import SpeechService
 from ..services.summary_service import SummaryService
+from ..services.whiteboard import time_board
 from .paper_workflow import PaperWorkflow
 
 logger = logging.getLogger(__name__)
@@ -66,14 +67,26 @@ class PaperPipeline:
             workflow.start_summarize()
             on_stage(paper.status)
             summary = self.summaries.summarize(paper, text)
-            self._write(folder / "summaries" / f"summary_{name}.txt", summary.encode())
+            self._write(
+                folder / "summaries" / f"summary_{name}.txt", summary.html.encode()
+            )
             workflow.complete_summarize()
             self._save(paper)
 
             workflow.start_audio_generation()
             on_stage(paper.status)
-            audio = self.speech.generate_audio(summary)
-            self._write(folder / "audio" / f"{name}.mp3", audio)
+            speech = self.speech.generate_audio(summary.html)
+            self._write(folder / "audio" / f"{name}.mp3", speech.audio)
+            board = (
+                time_board(summary.board, speech.spoken)
+                if summary.board and speech.spoken
+                else None
+            )
+            # Also without a board, or an earlier one would play with the new audio
+            self._write(
+                folder / "board" / f"{name}.json",
+                board.model_dump_json().encode() if board else b"null",
+            )
             workflow.complete_audio_generation()
             self._save(paper)
 

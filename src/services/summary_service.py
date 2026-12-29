@@ -2,12 +2,14 @@
 
 import json
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Self
 
 from anthropic import Anthropic
 from anthropic.types.beta.session_create_params import Agent
 
+from ..models.board import Board
 from ..models.paper import Paper
 from .agent_session import (
     ENVIRONMENT_FILE,
@@ -20,6 +22,7 @@ from .agent_session import (
     text_block,
 )
 from .paper_library import ChatPaper, PaperLibrary
+from .whiteboard import parse_board
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +32,12 @@ MAX_READS = 2  # Each paper read costs its full text in tokens
 # AI research, math and biology than the agent's own, but can decline security
 # papers too. Managed Agents does not fall back by itself.
 FALLBACK_MODEL = "claude-opus-5-5"
+
+
+@dataclass(frozen=True)
+class Summary:
+    html: str
+    board: Board | None
 
 
 class SummaryService:
@@ -51,8 +60,8 @@ class SummaryService:
         ids = read_resource_ids(lock_file)
         return cls(client, library, ids[AGENT_FILE], ids[ENVIRONMENT_FILE])
 
-    def summarize(self, paper: Paper, content: str) -> str:
-        """Return an HTML summary, which may compare the paper with the library's.
+    def summarize(self, paper: Paper, content: str) -> Summary:
+        """Return an HTML summary and its whiteboard. The summary may compare the paper with the library's.
 
         Raises if the agent did not finish it.
         """
@@ -73,24 +82,25 @@ class SummaryService:
             }
             return self._run(fallback, message)
 
-    def _run(self, agent: Agent, message: list[ContentBlock]) -> str:
+    def _run(self, agent: Agent, message: list[ContentBlock]) -> Summary:
         session_id = self.client.beta.sessions.create(
             agent=agent, environment_id=self.environment_id
         ).id
-        summary = ""
+        answer = ""
         reads = 0
         for event in run_turn(self.client, session_id, message):
             if event.type == "agent.message":
-                summary += "".join(b.text for b in event.content if b.type == "text")
+                answer += "".join(b.text for b in event.content if b.type == "text")
             elif event.type == "agent.custom_tool_use":
-                # Text before a tool call is a remark, not part of the summary.
-                summary = ""
+                # Text before a tool call is a remark, not part of the answer.
+                answer = ""
                 reads += 1
                 result = self._read(str(event.input.get("arxiv_id")), reads)
                 answer_tool(self.client, session_id, event.id, result)
-        if not summary.strip():
+        html, _, rest = answer.partition("<board>")
+        if not html.strip():
             raise RuntimeError("Claude returned no summary")
-        return summary
+        return Summary(html, parse_board(rest.partition("</board>")[0]))
 
     def _read(self, arxiv_id: str, reads: int) -> ContentBlock:
         if reads > MAX_READS:

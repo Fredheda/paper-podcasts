@@ -1,12 +1,18 @@
 """Tests for the summary service: the real SDK client over a scripted API."""
 
+import json
 from datetime import datetime
 from typing import Any
 from unittest.mock import create_autospec
 
 from src.models.paper import Author, Paper
 from src.services.paper_library import ChatPaper, PaperLibrary
-from src.services.summary_service import FALLBACK_MODEL, MAX_READS, SummaryService
+from src.services.summary_service import (
+    FALLBACK_MODEL,
+    MAX_READS,
+    Summary,
+    SummaryService,
+)
 from tests.services.scripted_sessions import ScriptedApi, idle, message, tool_call
 
 PAPER = Paper(
@@ -24,7 +30,7 @@ def _library() -> Any:
     return library
 
 
-def _summarize(api: ScriptedApi, library: PaperLibrary) -> str:
+def _summarize(api: ScriptedApi, library: PaperLibrary) -> Summary:
     service = SummaryService(api.client(), library, "agent_1", "env_1")
     return service.summarize(PAPER, "New body.")
 
@@ -38,7 +44,7 @@ def test_the_agent_reads_library_papers_and_only_its_last_text_is_the_summary():
         [message("Let me look."), *reads, idle("requires_action"), *SUMMARY]
     )
 
-    assert _summarize(api, _library()) == "<p>Summary</p>"
+    assert _summarize(api, _library()).html == "<p>Summary</p>"
 
     question, first_paper, *_, one_too_many = [content for _, content in api.sent]
     assert question[0]["source"]["data"] == "New body."
@@ -54,7 +60,7 @@ def test_a_refused_paper_is_summarized_by_the_fallback_model():
     }
     api = ScriptedApi([message("<p>Half"), refused], SUMMARY)
 
-    assert _summarize(api, _library()) == "<p>Summary</p>"
+    assert _summarize(api, _library()).html == "<p>Summary</p>"
 
     assert api.created[0]["agent"] == "agent_1"
     assert api.created[1]["agent"]["model"]["id"] == FALLBACK_MODEL
@@ -71,4 +77,19 @@ def test_a_library_paper_that_cannot_be_read_does_not_stop_the_summary():
         ]
     )
 
-    assert _summarize(api, library) == "<p>Summary</p>"
+    assert _summarize(api, library).html == "<p>Summary</p>"
+
+
+def test_a_broken_whiteboard_costs_neither_the_summary_nor_the_good_steps():
+    good = {"section": 0, "cue": "a", "shape": "text", "x": 1, "y": 1, "text": "A"}
+    steps = [good, {**good, "x": 9000}, {**good, "section": 7}]
+    board = json.dumps({"sections": ["1. One"], "steps": steps})
+
+    def summarize(answer: str) -> Summary:
+        return _summarize(ScriptedApi([message(answer), idle("end_turn")]), _library())
+
+    summary = summarize(f"<p>Summary</p>\n<board>{board}</board>")
+    assert summary.html.strip() == "<p>Summary</p>"
+    assert summary.board and len(summary.board.steps) == 1
+
+    assert summarize("<p>Summary</p><board>{oops") == Summary("<p>Summary</p>", None)

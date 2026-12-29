@@ -56,6 +56,24 @@ export type LibraryContent = {
   summary_text: string | null;
 };
 
+type BoardColor = 'ink' | 'muted' | 'red' | 'blue' | 'green' | 'gold' | 'plum';
+export type Point = [x: number, y: number];
+
+/** Coordinates are inside the step's section, which is 800 by 500. */
+export type BoardStep = { section: number; color: BoardColor; start: number } & (
+  | { shape: 'text'; x: number; y: number; text: string; size: 'small' | 'medium' | 'large' }
+  | { shape: 'line' | 'arrow'; points: Point[]; bend: number }
+  | { shape: 'ellipse' | 'point'; x: number; y: number; rx: number; ry: number }
+  | { shape: 'box'; x: number; y: number; width: number; height: number; filled: boolean }
+);
+
+export type Board = {
+  sections: string[];
+  steps: BoardStep[];
+  /** The words of each spoken sentence. */
+  captions: { start: number; text: string }[][];
+};
+
 export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;

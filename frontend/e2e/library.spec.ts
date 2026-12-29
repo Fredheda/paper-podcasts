@@ -4,7 +4,9 @@ import {
   audioError,
   backToLibrary,
   badge,
+  boardPart,
   card,
+  justListen,
   libraryFilter,
   markListened,
   openPaper,
@@ -21,7 +23,9 @@ import {
   selectBox,
   summaryHeading,
   summaryScripts,
-  tab
+  tab,
+  text,
+  whiteboard
 } from './selectors';
 import { queueByApi, resetBackend, watchPageErrors } from './support';
 
@@ -89,6 +93,22 @@ test('audio keeps playing across tabs', async ({ page, request }) => {
 
   await pauseButton(playerBar(page)).click();
   expect(await audio(page).evaluate((element: HTMLAudioElement) => element.paused)).toBe(true);
+});
+
+test('the whiteboard is drawn as the audio plays, and is optional', async ({ page, request }) => {
+  await queueByApi(request, 'Scripted Paper One');
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await playPaper(card(page, 'Scripted Paper One')).click({ timeout: 30_000 });
+
+  await expect(text(whiteboard(page), 'Drawn fixture')).toBeVisible();
+  await expect(text(whiteboard(page), '2. Points')).toHaveCount(0);
+  await boardPart(page, '2. Points').click();
+  await expect(text(whiteboard(page), '2. Points')).toBeVisible();
+
+  await justListen(page).click();
+  await expect(whiteboard(page)).toHaveCount(0);
+  expect(await audio(page).evaluate((element: HTMLAudioElement) => element.paused)).toBe(false);
 });
 
 test('audio that failed to load plays on the next try', async ({ page, request }) => {

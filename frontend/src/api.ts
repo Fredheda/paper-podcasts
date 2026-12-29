@@ -1,4 +1,5 @@
 import type {
+  Board,
   ChatMessage,
   EnqueueResponse,
   JobsResponse,
@@ -68,6 +69,11 @@ export async function fetchLibrary(): Promise<LibraryItem[]> {
 
 export async function fetchLibraryContent(arxivId: string): Promise<LibraryContent> {
   return request<LibraryContent>(`/api/library/${encodeURIComponent(arxivId)}/content`);
+}
+
+/** Null for a paper that has no whiteboard. */
+export async function fetchBoard(arxivId: string): Promise<Board | null> {
+  return request<Board | null>(`/api/library/${encodeURIComponent(arxivId)}/board`);
 }
 
 export async function updateListenStatus(

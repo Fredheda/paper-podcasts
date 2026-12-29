@@ -1,4 +1,4 @@
-"""Library routes: list papers, read a summary, stream audio, mark as listened."""
+"""Library routes: papers, summaries, audio, whiteboards and listen state."""
 
 import json
 from datetime import datetime
@@ -53,6 +53,16 @@ def get_library_content(arxiv_id: str) -> LibraryContentSchema:
     blobs = state.blob_service
     text = blobs.download(path).decode("utf-8") if blobs.exists(path) else None
     return LibraryContentSchema(arxiv_id=arxiv_id, summary_text=text)
+
+
+@router.get("/{arxiv_id}/board")
+def get_library_board(arxiv_id: str) -> Response:
+    """Return the whiteboard (`Board`), or null for a paper that has none."""
+    title = _get_paper(arxiv_id)["cleaned_title"]
+    path = f"{title}/board/{title}.json"
+    blobs = state.blob_service
+    board = blobs.download(path) if blobs.exists(path) else b"null"
+    return Response(board, media_type="application/json")
 
 
 @router.get("/{arxiv_id}/audio")

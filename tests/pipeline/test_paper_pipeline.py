@@ -4,6 +4,8 @@ from unittest.mock import MagicMock
 
 from src.models.paper import Paper
 from src.pipeline.paper_pipeline import PaperPipeline
+from src.services.speech_service import Speech
+from src.services.summary_service import Summary
 
 
 def test_every_artifact_reaches_the_store(tmp_path: Path) -> None:
@@ -15,8 +17,8 @@ def test_every_artifact_reaches_the_store(tmp_path: Path) -> None:
     arxiv, pdf, summaries, speech, blobs = (MagicMock() for _ in range(5))
     arxiv.download_paper.side_effect = lambda _paper, path: path.write_bytes(b"pdf")
     pdf.extract.return_value = "text"
-    summaries.summarize.return_value = "summary"
-    speech.generate_audio.return_value = b"audio"
+    summaries.summarize.return_value = Summary("summary", None)
+    speech.generate_audio.return_value = Speech(b"audio", [("s", 0.0)])
     blobs.upload_file.side_effect = lambda path, local: stored.update(
         {path: local.read_bytes()}
     )
@@ -33,4 +35,6 @@ def test_every_artifact_reaches_the_store(tmp_path: Path) -> None:
         "A_Title/extracted/A_Title.md": b"text",
         "A_Title/summaries/summary_A_Title.txt": b"summary",
         "A_Title/audio/A_Title.mp3": b"audio",
+        # Replaces the board of an earlier run, which would not fit this audio.
+        "A_Title/board/A_Title.json": b"null",
     }
