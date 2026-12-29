@@ -6,11 +6,6 @@ import pytest
 from conftest import REPO_ROOT, FakeAz
 
 
-def _missing(sha: str) -> str:
-    """FAKE_MISSING value: neither image exists in the registry for `sha`."""
-    return f"podcasts-agent:{sha},podcasts-web:{sha}"
-
-
 def _git(repo: Path, *args: str) -> str:
     return subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
@@ -22,7 +17,7 @@ def _git(repo: Path, *args: str) -> str:
 
 
 @pytest.fixture
-def two_commit_repo(tmp_path: Path) -> tuple[Path, str, str]:
+def two_commit_repo(tmp_path: Path) -> tuple[Path, str]:
     """A repo holding the real scripts, then a second commit that changes files."""
     repo = tmp_path / "repo"
     (repo / "scripts" / "lib").mkdir(parents=True)
@@ -37,17 +32,17 @@ def two_commit_repo(tmp_path: Path) -> tuple[Path, str, str]:
     (repo / "only_in_second.txt").write_text("2")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "second")
-    return repo, first, _git(repo, "rev-parse", "HEAD")
+    return repo, first
 
 
 def test_builds_the_requested_commit_not_the_working_tree(
-    fake_az: FakeAz, two_commit_repo: tuple[Path, str, str]
+    fake_az: FakeAz, two_commit_repo: tuple[Path, str]
 ) -> None:
-    repo, first, _ = two_commit_repo
+    repo, first = two_commit_repo
     result = fake_az.run(
         "scripts/build-push.sh",
         first,
-        env={"FAKE_MISSING": _missing(first)},
+        env={"FAKE_MISSING": f"podcasts-agent:{first},podcasts-web:{first}"},
         cwd=repo,
     )
     assert result.returncode == 0, result.stderr

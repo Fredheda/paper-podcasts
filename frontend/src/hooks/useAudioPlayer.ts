@@ -1,5 +1,4 @@
 import { useState, type RefObject } from 'react';
-import { API_BASE_URL } from '../api';
 import type { LibraryItem } from '../types';
 
 const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
@@ -26,7 +25,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement>): PlayerCon
 
     // After a failed load, only setting the source again lets it play.
     if (loadedPaper?.arxiv_id !== paper.arxiv_id || audio.error) {
-      audio.src = `${API_BASE_URL}${paper.audio_url}`;
+      audio.src = paper.audio_url ?? '';
       setLoadedPaper(paper);
     } else if (!audio.paused) {
       audio.pause();

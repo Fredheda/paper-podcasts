@@ -29,14 +29,14 @@ cd frontend && npm test && npm run lint && npm run build
 cd frontend && npm run e2e:install && npm run e2e   # browser suite: real server.js + backend, scripted arXiv/Claude/ElevenLabs
 ```
 
-Tests: unit tests for logic, offline integration tests at the factory seams (`backend/app/state.py`), one e2e per user-visible flow.
+Tests: unit tests for logic, one browser test per user-visible flow. The browser suite is also the integration test of routes, queue, pipeline and local storage.
 
 - **Test value:** a test stays only if a realistic mistake would otherwise reach a user, lose data, expose private data or cost money, and no other test, lint, type check or build catches it. Remove the rest.
 - **No test for:** the wording of a settings file, colours, labels or layout, rare timing, a helper already covered through its route or page. One test per refusal rule, not one per bad input.
 
 CI (`.github/workflows/ci.yml`) runs on pull requests only, never on a push to `main`: `backend` (ruff, pyright, pytest), `frontend` (lint, tests) and `frontend-build`, which skips drafts. `e2e` (Playwright, `frontend/e2e/`) also skips drafts and needs no key and no network beyond localhost. npm is pinned to 12.2.2 in `frontend/Dockerfile` (every stage), `ci.yml` and `security.yml`; Dependabot does not track it, so bump all places together. Installs are cooled and pinned: 14-day cooldown in `frontend/.npmrc` and `poetry.toml`, Poetry and pip pinned exactly in `ci.yml`, `security.yml` and `backend/Dockerfile`, actions pinned by commit, Docker images by digest (`docs/development.md`, "Dependencies"). `tests/test_supply_chain.py` checks only the pinned actions. Docs-only changes (Markdown or `docs/`) skip every job. `.github/workflows/claude-review.yml` runs on ready PRs (not drafts, not Dependabot) and on every push to them: an AI security review, a documentation check ("Docs: current" or a finding), an advisory size check ("Size: OK" or a finding) and a check that reports every test that fails the "Test value" rule above. Every review ends with an advisory `Verdict:` line (`ready to merge` or `changes requested (N open)`); a re-review after a fix push judges the current state. A `@claude` comment by the owner requests one (comment-only). The `CLAUDE_CODE_OAUTH_TOKEN` secret expires about 2027-10-24 (`deployment/expirations.md`).
 
-`frontend/.env.production` is tracked on purpose: it holds only the public, empty `VITE_API_BASE_URL`, so the SPA calls its own origin. `.gitignore` covers the other env, key and state files (`.env*`, `*.pem`, `*.key`, `local.settings.json`, `terraform.tfstate`, `.azure/`), and the review prompt says not to flag that file. Update both if it ever holds a secret.
+`.gitignore` covers every env, key and state file (`.env*`, `*.pem`, `*.key`, `local.settings.json`, `terraform.tfstate`, `.azure/`). None is tracked.
 
 - **Merging:** the owner merges, except the bot and docs classes in the workspace `CLAUDE.md` (Git), which the coordinator merges.
 
@@ -44,17 +44,17 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs labelled `dependencies` f
 
 Security (`.github/workflows/security.yml`, each job commented) runs on pull requests, weekly and on demand (`gh workflow run security.yml --ref main`), never on a merge to `main`. Required on `main` (ruleset id 11380504, file `.github/rulesets/main-protect.json`): `backend`, `frontend`, `frontend-build`, `gitleaks`, `workflow-lint`, `bandit`. Rename no job without changing the file and the ruleset: a missing required check blocks every merge. Apply a ruleset change only on the owner's yes (a repo setting): `gh api -X PUT repos/Fredheda/paper-podcasts/rulesets/11380504 --input .github/rulesets/main-protect.json`. `gitleaks`, `workflow-lint` and `bandit` block. `pip-audit` and `npm-audit` are advisory on PRs and fail the weekly run. `codeql` reports to the Security tab. Locally: `gitleaks git . --redact`, `actionlint`, `pipx run bandit==1.9.4 -r src backend scripts -lll`, `pipx run pip-audit==2.10.1 --path "$(poetry run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" --ignore-vuln PYSEC-2026-2275` after `poetry install --with backend,dev` (audits the installed environment; CI audits the exported lock; dated ignore, see `deployment/expirations.md`), `cd frontend && npm audit --audit-level=high`.
 
-Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `BACKEND_API_KEY`, `RATE_LIMIT_PER_MINUTE`, `FORCE_HTTPS`, `TRUST_PROXY_HEADERS`. Defaults in `docs/development.md`. Anthropic (summaries and chat) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
+Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `RATE_LIMIT_PER_MINUTE`. Defaults in `docs/development.md`. Anthropic (summaries and chat) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
 
 ## Pipeline
 
-`PaperPipeline` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `LLMService`, `AudioService`. LLM and TTS go through `LLMProvider` / `TTSProvider` abstract classes (one implementation each: Claude and ElevenLabs); paper chat does not use them (see "Paper chat"). To add a provider: subclass in `src/services/llm_providers.py` or `tts_providers.py`, implement `generate()` / `generate_audio()`, and wire it in `backend/app/state.py`.
+`PaperPipeline.process_paper` (`src/pipeline/paper_pipeline.py`) runs four services in order: `ArxivService`, `PdfService` (`markitdown`), `SummaryService` (Claude), `SpeechService` (ElevenLabs). It writes and uploads every file itself; the services only return content. `ProcessingManager` (`src/services/processing_manager.py`) calls it from five worker threads and holds the queue in memory only.
 
-The status state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes `new → downloading → downloaded → extracting → extracted → summarizing → summarized → generating_audio → audio_generated → completed`, and any stage can go to `failed`. When changing the pipeline:
+The state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes `new → downloading → downloaded → extracting → extracted → summarizing → summarized → generating_audio → audio_generated → completed`, and any stage can go to `failed`. When changing the pipeline:
 
-- Move `paper.status` only through workflow transitions (e.g. `workflow.complete_download()`), and check `workflow.can_<action>()` first.
-- Call `_save_paper_state(paper)` after each stage.
-- Stages load earlier results lazily, so partial runs (audio only) and resuming from a stable state work.
+- Move `paper.status` only through workflow transitions (e.g. `workflow.complete_download()`).
+- Call `_save(paper)` after each stage.
+- There is no resume: queueing a paper again, after a failure or a success, runs and pays for every stage again.
 
 ## Paper chat
 
@@ -69,16 +69,15 @@ The status state machine (`python-statemachine`, `src/pipeline/paper_workflow.py
 
 - Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there.
 - Per-paper layout: `data/papers/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt` and `audio/<paper>.mp3`.
-- `paper_state.json` is retired. `scripts/migrate_local_json_to_sqlite.py` was a one-time migration; rerun it only when restoring an old backup that still has `paper_state.json` files.
 
 ## Gotchas
 
-- Papers are identified on disk by `cleaned_title`, not `arxiv_id`. `arxiv_id` has its version suffix stripped in `__post_init__`; `clean_filename()` caps titles at 200 chars.
-- Listen state (`listen_status` "unlistened" / "listened", `last_listened_at`) is persisted by `state.metadata_service.update_listen_status(...)` from `POST /api/library/{arxiv_id}/listen`, not by a `Paper` method. It is independent of processing status.
+- Papers are identified on disk by `cleaned_title`, not `arxiv_id`. `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
+- Listen state (`listen_status` "unlistened" / "listened", `last_listened_at`) is persisted by `state.metadata_service.update_listen_status(...)` from `POST /api/library/{arxiv_id}/listen`, not by a `Paper` method. Processing a paper again resets it to "unlistened".
 - No CORS middleware, on purpose: the browser only talks to its own origin, and `frontend/server.js` (prod) or `server.proxy` in `frontend/vite.config.ts` (dev) proxies `/api`. Prod backend has internal ingress only.
 - `frontend/server.js` listens on `127.0.0.1` unless `HOST` is set; `frontend/Dockerfile` sets `HOST=0.0.0.0` so the container is reachable. Every local server binds loopback only.
-- Chat errors: the stream's `error` event carries only `GENERIC_CHAT_ERROR` (`backend/app/safe_errors.py`); the real error is logged through `redact(describe(exc))`, without a traceback. Never put `str(exc)` or a raw event in a response.
-- Prompts in `prompts/` use `.format()` placeholders (`summarize_paper.txt`: `{paper_content}`, `{title}`, `{authors}`, `{published}`). The summary prompt asks for HTML, which `frontend/src/components/RichSummaryBlock.tsx` sanitises (`frontend/src/lib/summaryHtml.ts`) and renders.
+- Chat errors: the stream's `error` event carries only `GENERIC_CHAT_ERROR` (`backend/app/safe_errors.py`); the real error is logged through `redact()`, without a traceback. Never put `str(exc)` or a raw event in a response.
+- `prompts/summarize_paper.txt` uses `.format()` placeholders (`{paper_content}`, `{title}`, `{authors}`, `{published}`). It asks for HTML, which `frontend/src/components/RichSummaryBlock.tsx` sanitises (`frontend/src/lib/summaryHtml.ts`) and renders.
 - The look (colours, fonts, corners, motion, dark mode) is set in `frontend/src/styles.css`. Use its role names (`bg-surface`, `text-muted`), never a Tailwind palette colour, or dark mode breaks (the pink queue panel looks the same in both modes, so its `bg-white` is fine). Whatever floats at the bottom of the screen adds up `--tab-bar-space` and `--player-space`.
 - Frontend polling pauses after `IDLE_PAUSE_MS` (60s) with no active job so the container apps can scale to zero. Do not remove it.
-- Deploy: production changes only when the owner presses the **Deploy** workflow (main only, builds the chosen SHA's images if missing, rollback = an older SHA; see `deployment/github.md`). Every run waits in GitHub for the owner's approval (`production` requires the owner as reviewer). `scripts/ship.sh` is the laptop fallback and refuses a dirty tree on purpose. The deploy scripts have offline tests in `tests/deploy_scripts/` (a fake `az`). First request after idle is slow, and the shared serverless SQL DB can return transient 500s after a pause. Both explained in `deployment/local.md` and `deployment/operations.md`.
+- Deploy: production changes only when the owner presses the **Deploy** workflow (main only, builds the chosen SHA's images if missing, rollback = an older SHA; see `deployment/github.md`). Every run waits in GitHub for the owner's approval (`production` requires the owner as reviewer). `scripts/ship.sh` is the laptop fallback and refuses a dirty tree on purpose. The deploy scripts have offline tests in `tests/deploy_scripts/` (a fake `az`). First request after idle is slow, and the shared serverless SQL DB can return transient 500s after a pause. Both are explained in `deployment/operations.md`.

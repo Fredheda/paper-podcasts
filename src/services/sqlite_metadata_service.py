@@ -1,18 +1,10 @@
-"""Local SQLite MetadataStore -- the "local" STORAGE_BACKEND implementation.
-Stdlib sqlite3 only. Same `papers` table shape as backend/sql/schema.sql
-(Azure SQL), so both implementations are interchangeable from a caller's
-point of view -- see MetadataStore.
+"""The "local" MetadataStore: a SQLite database.
 
-Azure SQL's driver returns real datetime objects for DATETIME2 columns;
-SQLite has no native datetime type and stores them as TEXT. _row_to_dict
-below parses the four date columns back into datetime objects on every read
-so both backends return byte-for-byte the same row shape.
+Same `papers` table as backend/sql/schema.sql (Azure SQL). SQLite has no date
+type and stores dates as text, so `_row_to_dict` turns them back into datetimes.
 """
 
-from __future__ import annotations
-
 import json
-import logging
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -20,8 +12,6 @@ from typing import Any, Optional
 
 from ..models.paper import Paper
 from .metadata_store import MetadataStore
-
-logger = logging.getLogger(__name__)
 
 _DATETIME_COLUMNS = {"published", "last_listened_at", "created_at", "updated_at"}
 
@@ -46,7 +36,7 @@ class SqliteMetadataService(MetadataStore):
     """CRUD for the `papers` table in a local SQLite database."""
 
     def __init__(self, db_path: Path) -> None:
-        self.db_path = Path(db_path)
+        self.db_path = db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(self.db_path)
         try:
@@ -64,9 +54,7 @@ class SqliteMetadataService(MetadataStore):
 
     def upsert_paper(self, paper: Paper) -> None:
         """Insert or update one paper's metadata row, keyed by arxiv_id."""
-        authors_json = json.dumps(
-            [{"name": a.name, "affiliation": a.affiliation} for a in paper.authors]
-        )
+        authors_json = json.dumps([{"name": a.name} for a in paper.authors])
         last_listened_at = (
             paper.last_listened_at.isoformat() if paper.last_listened_at else None
         )
@@ -107,7 +95,6 @@ class SqliteMetadataService(MetadataStore):
                 ),
             )
             conn.commit()
-            logger.debug(f"Upserted metadata for {paper.arxiv_id}")
         finally:
             conn.close()
 

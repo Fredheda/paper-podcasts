@@ -39,7 +39,7 @@ test('search, queue, process, read and play a paper', async ({ page, request }) 
 
   await searchBox(page).fill('rag');
   await searchSubmit(page).click();
-  await expect(resultsCounter(page, 4)).toBeVisible();
+  await expect(resultsCounter(page, 3)).toBeVisible();
   await selectBox(card(page, 'Scripted Paper One')).check();
   await queueSelected(page).click();
 

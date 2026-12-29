@@ -34,7 +34,7 @@ async function searchAndQueue(page: Page, title: string): Promise<void> {
 }
 
 test('a failed job is visible and does not block the queue', async ({ page }) => {
-  const failing = 'FAIL Scripted Paper Three';
+  const failing = 'FAIL Scripted Paper Two';
   await page.goto('/');
   await searchAndQueue(page, failing);
 
@@ -60,7 +60,7 @@ test('a failed job is visible and does not block the queue', async ({ page }) =>
 });
 
 test('queueing a paper that is already active is skipped', async ({ page, request }) => {
-  const held = 'HOLD Scripted Paper Four';
+  const held = 'HOLD Scripted Paper Three';
   await page.goto('/');
   await searchAndQueue(page, held);
   // The scripted summary waits for the gate, so the job stays active.

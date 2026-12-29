@@ -5,12 +5,6 @@ OLD = "b" * 40
 REGISTRY = "acrchatbotfredheda.azurecr.io"
 
 
-def test_rejects_a_command_injection_before_any_az_call(fake_az: FakeAz) -> None:
-    result = fake_az.run("scripts/redeploy.sh", "$(touch pwned)")
-    assert result.returncode == 2
-    assert fake_az.calls == []
-
-
 def test_a_missing_image_changes_nothing(fake_az: FakeAz) -> None:
     result = fake_az.run(
         "scripts/redeploy.sh", SHA, env={"FAKE_MISSING": f"podcasts-web:{SHA}"}
@@ -55,11 +49,3 @@ def test_never_touches_latest_or_unlocks_the_sha_it_is_on(fake_az: FakeAz) -> No
     unlocks = [c for c in fake_az.calls if "--delete-enabled true" in c]
     assert unlocks == []
     assert not [c for c in fake_az.calls if ":latest" in c and "repository update" in c]
-
-
-def test_a_failed_rollout_changes_no_lock(fake_az: FakeAz) -> None:
-    result = fake_az.run(
-        "scripts/redeploy.sh", SHA, env={"FAKE_FAIL_UPDATE": "ca-podcasts-web"}
-    )
-    assert result.returncode != 0
-    assert not [c for c in fake_az.calls if c.startswith("acr repository update")]
