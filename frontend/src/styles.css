@@ -142,10 +142,6 @@
     @apply bg-ink text-on-ink;
   }
 
-  .field {
-    @apply w-full rounded-full border border-line bg-surface px-5 py-2.5 text-ink;
-  }
-
   .primary-btn {
     @apply inline-flex min-h-11 items-center justify-center rounded-full bg-tomato px-6 font-[680] text-on-tomato transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
   }

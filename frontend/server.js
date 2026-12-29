@@ -35,7 +35,7 @@ app.use('/health', createProxyMiddleware({ target: `${BACKEND_URL}/health`, chan
 // Serve static files from the dist directory
 app.use(express.static(path.join(__dirname, 'dist')));
 
-// SPA fallback: serve index.html for all routes (React Router support)
+// SPA fallback: serve index.html for every other path
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });

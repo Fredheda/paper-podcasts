@@ -12,7 +12,7 @@ import {
   pageBody,
   tab
 } from './selectors';
-import { fakeRequests, queueByApi, releaseGate, resetBackend, watchPageErrors } from './support';
+import { chatRequests, queueByApi, releaseGate, resetBackend, watchPageErrors } from './support';
 
 let pageErrors: () => string[];
 
@@ -55,9 +55,8 @@ test('chat streams through the proxy and is grounded in the stored extract', asy
   await releaseGate(request);
   await expect(chatAnswer(page, 'Third chunk.')).toBeVisible();
 
-  const chat = (await fakeRequests(request)).find((entry) => entry.kind === 'chat');
-  expect(chat, 'the chat call reached the fake').toBeDefined();
-  expect(chat?.papers).toEqual([
+  const [chat] = await chatRequests(request);
+  expect(chat.papers).toEqual([
     {
       arxiv_id: '2501.00001',
       title: 'Scripted Paper One',
@@ -81,7 +80,7 @@ test('a follow-up question continues the session, and New starts another', async
   await ask(page, 'third');
   await expect(chatAnswer(page, 'Third chunk.')).toHaveCount(1);
 
-  const chats = (await fakeRequests(request)).filter((entry) => entry.kind === 'chat');
+  const chats = await chatRequests(request);
   expect(chats.map((entry) => entry.session_id)).toEqual([null, 'sesn_e2e', null]);
 });
 
@@ -102,6 +101,6 @@ test('a broken stream shows the fixed error, never the raw one, and the next que
   await expect(chatAnswer(page, 'Third chunk.')).toBeVisible();
   await expect(chatError(page, 'The assistant hit an error. Please try again.')).toHaveCount(0);
 
-  const chats = (await fakeRequests(request)).filter((entry) => entry.kind === 'chat');
+  const chats = await chatRequests(request);
   expect(chats.map((entry) => entry.session_id)).toEqual([null, null]);
 });
