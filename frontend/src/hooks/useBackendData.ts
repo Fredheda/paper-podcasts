@@ -63,7 +63,7 @@ export function useBackendData(): BackendData {
         failingSince = null;
       } catch (error) {
         if (cancelled) return;
-        failingSince ??= startedAt;
+        failingSince ??= Date.now();
         const keepTrying = Date.now() - failingSince < WAKE_LIMIT_MS;
         pollUntil = keepTrying ? Date.now() + IDLE_PAUSE_MS : 0;
         setConnection(keepTrying && isServerError(error) ? 'waking' : 'unreachable');

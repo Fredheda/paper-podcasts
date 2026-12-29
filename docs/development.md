@@ -52,7 +52,7 @@ poetry run uvicorn backend.app.main:app --reload --port 8000
 cd frontend && npm run dev
 ```
 
-There is no CORS middleware, because the browser never talks to the backend directly. In production the web container proxies `/api/*` and `/health` to the backend (`frontend/server.js`). In local development the `server.proxy` setting in `frontend/vite.config.ts` does the same.
+There is no CORS middleware, because the browser never talks to the backend directly. In production the web container proxies `/api/*` to the backend (`frontend/server.js`). In local development the `server.proxy` setting in `frontend/vite.config.ts` does the same.
 
 ## Scripted backend (no keys, no network)
 

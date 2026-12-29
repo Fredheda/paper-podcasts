@@ -9,11 +9,10 @@ export default defineConfig({
     port: 5173,
     open: true,
     // Mirrors server.js's prod proxy: the browser only ever talks to this
-    // dev server (same-origin), which forwards /api and /health to the
+    // dev server (same-origin), which forwards /api to the
     // backend server-side -- so CORS never comes up in dev either.
     proxy: {
-      '/api': { target: 'http://localhost:8000', changeOrigin: true },
-      '/health': { target: 'http://localhost:8000', changeOrigin: true }
+      '/api': { target: 'http://localhost:8000', changeOrigin: true }
     }
   },
   test: {

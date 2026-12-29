@@ -9,7 +9,7 @@ import type {
 } from './types';
 
 // Relative paths (same-origin) by default: in dev, vite.config.ts's server.proxy
-// forwards /api and /health to the backend; in prod, server.js does the same.
+// forwards /api to the backend; in prod, server.js does the same.
 // VITE_API_BASE_URL only needs setting if the backend ever lives on a
 // genuinely different origin than whatever's serving this frontend.
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';

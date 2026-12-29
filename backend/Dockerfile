@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir pip==26.2.2 \
     && poetry config virtualenvs.in-project true
 COPY pyproject.toml poetry.lock ./
 # Bytecode is built here because a scaled-to-zero app would otherwise compile
-# every import again on each cold start, on a quarter of a CPU.
+# its dependencies again on each cold start, on a quarter of a CPU.
 RUN poetry install --only main,backend --compile --no-interaction --no-ansi
 COPY . .
 RUN python -m compileall -q backend src

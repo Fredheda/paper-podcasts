@@ -24,7 +24,7 @@ az containerapp logs show -n <app> -g rg-chatbot --follow
 
 ## Scale to zero and the three idle clocks
 
-Both container apps scale to zero after the platform-default 5-minute cooldown. The first request after idle takes about 15 to 40 seconds. The backend image holds precompiled bytecode (`backend/Dockerfile`), because compiling every import on a quarter of a CPU made that start much slower.
+Both container apps scale to zero after the platform-default 5-minute cooldown. The first request after idle takes about 15 to 40 seconds. The backend image holds precompiled bytecode of the app and its dependencies (`backend/Dockerfile`), which about halves the CPU time of the imports.
 
 There are three independent idle clocks, not one:
 

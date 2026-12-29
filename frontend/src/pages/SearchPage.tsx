@@ -97,7 +97,7 @@ export function SearchPage({
 
       <ConnectionNotice
         connection={connection}
-        wakingMessage="You can search already. Queueing papers works in about a minute."
+        wakingMessage="Your first search may take a moment. You can queue papers in about a minute."
         className="mt-3.5"
       />
       {searchError && <Alert tone="error" message={searchError} className="mt-3.5" />}
