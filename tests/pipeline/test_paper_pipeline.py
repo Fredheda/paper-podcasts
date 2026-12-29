@@ -1,0 +1,36 @@
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import MagicMock
+
+from src.models.paper import Paper
+from src.pipeline.paper_pipeline import PaperPipeline
+
+
+def test_every_artifact_reaches_the_store(tmp_path: Path) -> None:
+    """In Azure the container's disk is lost, so only uploaded files survive.
+
+    The browser suite cannot see this: local storage has nothing to upload.
+    """
+    stored: dict[str, bytes] = {}
+    arxiv, pdf, summaries, speech, blobs = (MagicMock() for _ in range(5))
+    arxiv.download_paper.side_effect = lambda _paper, path: path.write_bytes(b"pdf")
+    pdf.extract.return_value = "text"
+    summaries.summarize.return_value = "summary"
+    speech.generate_audio.return_value = b"audio"
+    blobs.upload_file.side_effect = lambda path, local: stored.update(
+        {path: local.read_bytes()}
+    )
+    pipeline = PaperPipeline(
+        arxiv, pdf, summaries, speech, tmp_path, blobs, MagicMock()
+    )
+
+    pipeline.process_paper(
+        Paper("2501.00001", "A Title", [], "", datetime(2025, 1, 1)), MagicMock()
+    )
+
+    assert stored == {
+        "A_Title/A_Title.pdf": b"pdf",
+        "A_Title/extracted/A_Title.md": b"text",
+        "A_Title/summaries/summary_A_Title.txt": b"summary",
+        "A_Title/audio/A_Title.mp3": b"audio",
+    }

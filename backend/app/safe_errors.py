@@ -17,7 +17,7 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"https?://[^\s'\"<>]+"), "[redacted-url]"),
     (
         re.compile(
-            r"(?i)\b(bearer|api-key|x-functions-key|authorization)\b[\s:=]*"
+            r"(?i)\b(bearer|api-key|authorization)\b[\s:=]*"
             r"(?:bearer\s+)?[^\s'\",;]+"
         ),
         r"\1 [redacted-credential]",
@@ -30,11 +30,3 @@ def redact(text: str) -> str:
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
     return text
-
-
-def describe(exc: BaseException) -> str:
-    """Type and message, with exception groups flattened (httpx and anyio raise them)."""
-    if isinstance(exc, BaseExceptionGroup):
-        inner = "; ".join(describe(e) for e in exc.exceptions)
-        return f"{type(exc).__name__}({len(exc.exceptions)}): {inner}"
-    return f"{type(exc).__name__}: {exc}"
