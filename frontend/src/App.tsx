@@ -9,10 +9,13 @@ import {
   updateListenStatus
 } from './api';
 import { AppHeader } from './components/AppHeader';
-import { NavBar, type Tab } from './components/NavBar';
+import type { Tab } from './components/NavBar';
+import { PlayerBar } from './components/PlayerBar';
 import { Toast, type ToastTone } from './components/Toast';
+import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { MAX_CHAT_PAPERS } from './lib/constants';
-import { LibraryPage, type LibraryStatusFilter, type ListenFilter } from './pages/LibraryPage';
+import { formatPaperCount } from './lib/format';
+import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
 import type { JobsResponse, LibraryContent, LibraryItem, Paper } from './types';
@@ -62,14 +65,35 @@ export default function App(): JSX.Element {
     refreshNowRef.current();
   }
 
-  const [libraryStatusFilter, setLibraryStatusFilter] = useState<LibraryStatusFilter>('all');
-  const [listenFilter, setListenFilter] = useState<ListenFilter>('all');
+  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>('all');
   const [librarySearchQuery, setLibrarySearchQuery] = useState<string>('');
   const [contentByPaperId, setContentByPaperId] = useState<Record<string, LibraryContent>>({});
   const [contentLoadingIds, setContentLoadingIds] = useState<Set<string>>(new Set());
   const [listenUpdatingIds, setListenUpdatingIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<ToastState | null>(null);
   const [selectedForChat, setSelectedForChat] = useState<Set<string>>(new Set());
+
+  // The audio element lives here, outside the tabs, so it keeps playing when
+  // the page around it changes.
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const player = useAudioPlayer(audioRef);
+  const { loadedPaper } = player;
+  const [readingId, setReadingId] = useState<string | null>(null);
+  const [playerPanelVisible, setPlayerPanelVisible] = useState(true);
+  const libraryScrollRef = useRef(0);
+  const showPlayerBar = !(tab === 'library' && !readingId && playerPanelVisible);
+
+  function openSummary(arxivId: string): void {
+    if (tab !== 'library') libraryScrollRef.current = 0;
+    else if (!readingId) libraryScrollRef.current = window.scrollY;
+    setTab('library');
+    setReadingId(arxivId);
+  }
+
+  function closeSummary(): void {
+    setReadingId(null);
+    window.requestAnimationFrame(() => window.scrollTo(0, libraryScrollRef.current));
+  }
 
   function toggleChatSelection(arxivId: string): void {
     setSelectedForChat((prev) => {
@@ -230,7 +254,7 @@ export default function App(): JSX.Element {
       setQueueMessage(`Queued ${result.queued_count}, skipped ${result.skipped_count} already active/queued.`);
       setToast({
         tone: 'success',
-        message: `Queued ${result.queued_count} paper(s).`
+        message: `Queued ${formatPaperCount(result.queued_count)}`
       });
       setSelectedIds(new Set());
       const jobs = await fetchJobs();
@@ -330,54 +354,91 @@ export default function App(): JSX.Element {
   const queueCounts = jobsData?.counts || { active: 0, queued: 0, completed: 0, failed: 0 };
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8">
-      <AppHeader counts={queueCounts} librarySize={library.length} />
-      <NavBar tab={tab} onTabChange={setTab} backendOnline={backendOnline} />
+    <>
+      <AppHeader
+        tab={tab}
+        onTabChange={setTab}
+        unfinishedCount={queueCounts.active + queueCounts.queued}
+        backendOnline={backendOnline}
+      />
 
-      {tab === 'search' && (
-        <SearchPage
-          searchInputRef={searchInputRef}
-          query={query}
-          onQueryChange={setQuery}
-          exactMatch={exactMatch}
-          onExactMatchChange={setExactMatch}
-          maxResults={maxResults}
-          onMaxResultsChange={setMaxResults}
-          searching={searching}
-          searchError={searchError}
-          searchResults={searchResults}
-          selectedIds={selectedIds}
-          selectedCount={selectedPapers.length}
-          queueMessage={queueMessage}
-          onSearch={onSearch}
-          onEnqueue={onEnqueue}
-          onToggleSelection={toggleSelection}
+      <main className="mx-auto w-full max-w-[85rem] px-4 pt-7.5 pb-[calc(var(--tab-bar-space)+var(--player-space)+5.5rem)] md:px-9">
+        {tab === 'search' && (
+          <SearchPage
+            searchInputRef={searchInputRef}
+            query={query}
+            onQueryChange={setQuery}
+            exactMatch={exactMatch}
+            onExactMatchChange={setExactMatch}
+            maxResults={maxResults}
+            onMaxResultsChange={setMaxResults}
+            searching={searching}
+            searchError={searchError}
+            searchResults={searchResults}
+            selectedIds={selectedIds}
+            selectedCount={selectedPapers.length}
+            queueMessage={queueMessage}
+            onSearch={onSearch}
+            onEnqueue={onEnqueue}
+            onToggleSelection={toggleSelection}
+          />
+        )}
+
+        {tab === 'queue' && (
+          <QueuePage
+            counts={queueCounts}
+            jobs={jobsData?.jobs ?? []}
+            error={jobsError}
+            library={library}
+            player={player}
+          />
+        )}
+
+        {tab === 'library' && (
+          <LibraryPage
+            library={library}
+            error={libraryError}
+            searchQuery={librarySearchQuery}
+            onSearchQueryChange={setLibrarySearchQuery}
+            filter={libraryFilter}
+            onFilterChange={setLibraryFilter}
+            contentByPaperId={contentByPaperId}
+            contentLoadingIds={contentLoadingIds}
+            listenUpdatingIds={listenUpdatingIds}
+            onToggleListenStatus={onToggleListenStatus}
+            selectedForChat={selectedForChat}
+            onToggleChat={toggleChatSelection}
+            onClearChat={() => setSelectedForChat(new Set())}
+            audioRef={audioRef}
+            player={player}
+            onPlayerControlsVisibleChange={setPlayerPanelVisible}
+            readingId={readingId}
+            onOpenSummary={openSummary}
+            onCloseSummary={closeSummary}
+          />
+        )}
+      </main>
+
+      <audio
+        ref={audioRef}
+        preload="none"
+        onPlay={() => player.setPlaying(true)}
+        onPause={() => player.setPlaying(false)}
+        onError={() => {
+          player.setPlaying(false);
+          setToast({ tone: 'error', message: 'This audio could not be played.' });
+        }}
+      />
+      {loadedPaper && showPlayerBar && (
+        <PlayerBar
+          audioRef={audioRef}
+          paper={loadedPaper}
+          playing={player.playing}
+          onToggle={() => player.toggle(loadedPaper)}
+          onOpen={() => openSummary(loadedPaper.arxiv_id)}
         />
       )}
-
-      {tab === 'queue' && <QueuePage counts={queueCounts} jobs={jobsData?.jobs ?? []} error={jobsError} />}
-
-      {tab === 'library' && (
-        <LibraryPage
-          library={library}
-          error={libraryError}
-          searchQuery={librarySearchQuery}
-          onSearchQueryChange={setLibrarySearchQuery}
-          statusFilter={libraryStatusFilter}
-          onStatusFilterChange={setLibraryStatusFilter}
-          listenFilter={listenFilter}
-          onListenFilterChange={setListenFilter}
-          contentByPaperId={contentByPaperId}
-          contentLoadingIds={contentLoadingIds}
-          listenUpdatingIds={listenUpdatingIds}
-          onToggleListenStatus={onToggleListenStatus}
-          selectedForChat={selectedForChat}
-          onToggleChat={toggleChatSelection}
-          onClearChat={() => setSelectedForChat(new Set())}
-        />
-      )}
-
       {toast && <Toast tone={toast.tone} message={toast.message} />}
-    </div>
+    </>
   );
 }

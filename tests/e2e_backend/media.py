@@ -1,7 +1,7 @@
 """Binary fixtures built in code, so no binary file is committed."""
 
 MP3_FRAME_BYTES = 417  # MPEG-1 Layer III, 128 kbps, 44.1 kHz, no padding
-MP3_FRAMES = 40  # about one second of silence
+MP3_FRAMES = 2300  # about a minute of silence, so it outlives a tab change
 
 
 def make_pdf(lines: list[str]) -> bytes:
@@ -37,6 +37,6 @@ def make_pdf(lines: list[str]) -> bytes:
 
 
 def make_mp3() -> bytes:
-    """Return about one second of silent MP3 (frames with an empty payload)."""
+    """Return about a minute of silent MP3 (frames with an empty payload)."""
     frame = bytes([0xFF, 0xFB, 0x90, 0x00]) + bytes(MP3_FRAME_BYTES - 4)
     return frame * MP3_FRAMES

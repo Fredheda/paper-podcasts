@@ -6,8 +6,8 @@ import type { Locator, Page } from '@playwright/test';
 export type TabName = 'Search' | 'Queue' | 'Library';
 
 export const tab = (page: Page, name: TabName): Locator =>
-  page.locator('.tab-btn').filter({ hasText: new RegExp(`^${name}$`) });
-export const backendOnline = (page: Page): Locator => page.getByText('Backend online');
+  page.getByRole('navigation').getByRole('button', { name });
+export const backendOnline = (page: Page): Locator => page.getByText('Online', { exact: true });
 
 // Search tab
 export const searchBox = (page: Page): Locator =>
@@ -15,9 +15,9 @@ export const searchBox = (page: Page): Locator =>
 export const searchSubmit = (page: Page): Locator =>
   page.locator('form').getByRole('button', { name: /^Search/ });
 export const queueSelected = (page: Page): Locator =>
-  page.getByRole('button', { name: 'Queue selected papers' });
+  page.getByRole('button', { name: /^Queue \d+ papers?$/ });
 export const resultsCounter = (page: Page, count: number): Locator =>
-  page.getByText(`Results: ${count}`);
+  page.getByText(`${count} papers found`);
 export const queueMessage = (page: Page, text: string): Locator => page.getByText(text);
 export const selectBox = (card: Locator): Locator => card.getByRole('checkbox', { name: 'Select' });
 
@@ -30,15 +30,30 @@ export const badge = (within: Locator, text: string): Locator =>
 export const text = (within: Locator, value: string): Locator => within.getByText(value);
 
 // Library tab
-export const listenButton = (item: Locator, name: 'Mark Listened' | 'Mark Unlistened'): Locator =>
-  item.getByRole('button', { name });
-export const listenFilter = (page: Page): Locator => page.getByLabel('Listen status');
-export const summaryHeading = (item: Locator, name: string): Locator =>
-  item.getByRole('heading', { name });
-export const summaryScripts = (item: Locator): Locator => item.locator('script');
-export const audio = (item: Locator): Locator => item.locator('audio');
+export const libraryFilter = (page: Page, name: 'To hear' | 'Heard'): Locator =>
+  page.getByRole('group', { name: 'Filter library' }).getByRole('button', { name });
+export const openPaper = (item: Locator, title: string): Locator =>
+  item.getByRole('button', { name: title, exact: true });
+export const playPaper = (item: Locator): Locator => item.getByRole('button', { name: /^Play / });
+export const reader = (page: Page): Locator =>
+  page.getByRole('region', { name: 'Summary', exact: true });
+export const markListened = (page: Page): Locator =>
+  reader(page).getByRole('button', { name: 'Mark listened' });
+export const backToLibrary = (page: Page): Locator =>
+  page.getByRole('button', { name: 'Back to Library' });
+export const summaryHeading = (within: Locator, name: string): Locator =>
+  within.getByRole('heading', { name });
+export const summaryScripts = (within: Locator): Locator => within.locator('script');
 export const addToChat = (item: Locator): Locator =>
   item.getByRole('checkbox', { name: 'Add to chat' });
+
+// Player
+export const audio = (page: Page): Locator => page.locator('audio');
+export const audioError = (page: Page): Locator =>
+  page.getByText('This audio could not be played.');
+export const playerBar = (page: Page): Locator => page.getByRole('region', { name: 'Player' });
+export const pauseButton = (within: Locator): Locator =>
+  within.getByRole('button', { name: 'Pause' });
 
 // Chat panel
 export const openChat = (page: Page): Locator => page.getByRole('button', { name: 'Open chat' });

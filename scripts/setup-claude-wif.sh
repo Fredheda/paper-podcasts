@@ -25,7 +25,7 @@ if [ -z "$APP_ID" ]; then
 fi
 az ad app update --id "$APP_ID" \
   --identifier-uris "api://$APP_ID" \
-  --set api.requestedAccessTokenVersion=2 --output none
+  --requested-access-token-version 2 --output none
 if [ -z "$(az ad sp list --filter "appId eq '$APP_ID'" --query "[0].id" -o tsv)" ]; then
   az ad sp create --id "$APP_ID" --output none
 fi
