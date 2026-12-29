@@ -43,7 +43,7 @@ ant apply agents/paper-summary.md   # name only the files you changed; shows the
 
 The backend can use only agents in its own workspace, so apply from any other workspace leaves summaries or chat failing.
 
-Commit the `claude-lock.json` it writes: it holds the IDs (not secrets), and the backend reads them from the image. **Apply a new agent before the deploy that uses it**: the backend does not start without its ID. A later change to a file needs only `ant apply`: new summaries and conversations use the new version. A change to the tools also needs the backend that runs them: deploy that first, then `ant apply`. The same goes for the whiteboard in `agents/paper-summary.md`: a backend that does not know it reads its JSON aloud. Before a rollback to a backend without the tools or the whiteboard, apply the matching older agent file, or the agent fails when it uses one.
+Commit the `claude-lock.json` it writes: it holds the IDs (not secrets), and the backend reads them from the image. **Apply a new agent before the deploy that uses it**: the backend does not start without its ID. A later change to a file needs only `ant apply`: new summaries and conversations use the new version. A change to the tools also needs the backend that runs them: deploy that first, then `ant apply`. The same goes for the whiteboard in `agents/paper-summary.md`: a backend that does not know it reads its JSON aloud. Before a rollback to a backend without the tools or the whiteboard, apply the matching older agent file.
 
 Anthropic keeps each session (one per summary or conversation, with the paper text it read) until it is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**. A summary's session shows which library papers it read.
 

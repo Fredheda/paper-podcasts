@@ -3,8 +3,8 @@ from src.services.whiteboard import time_board
 
 
 def test_steps_start_when_their_cue_is_spoken():
-    text = "Findings\n\nThe cat sat. It\u2019s the cat, p < 0.05."
-    cues = ["the cat", "it's the CAT", "never said"]
+    text = "Findings\n\nThe cat sat. It\u2019s a cat, p < 0.05. So the cat sat."
+    cues = ["it's a CAT", "never said", "the cat"]
     board = Board.model_validate(
         {
             "sections": ["1. Cats"],
@@ -19,7 +19,10 @@ def test_steps_start_when_their_cue_is_spoken():
 
     second = float(text.index("It"))
     assert [step.start for step in timed.steps] == [text.index("The"), second, second]
-    assert [(c.start, c.text) for c in timed.captions][1:] == [
-        (text.index("The"), "The cat sat."),
-        (second, "It\u2019s the cat, p < 0.05."),
+    assert [" ".join(word.text for word in words) for words in timed.captions] == [
+        "Findings",
+        "The cat sat.",
+        "It\u2019s a cat, p < 0.05.",
+        "So the cat sat.",
     ]
+    assert timed.captions[2][1].start == text.index("a cat, p")

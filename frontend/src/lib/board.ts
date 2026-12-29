@@ -27,8 +27,8 @@ export type Drawing = {
 export type BoardPlan = {
   drawings: Drawing[];
   shots: { start: number; view: View }[];
-  /** When each section begins. */
-  sectionStarts: number[];
+  /** In the order in which they are spoken. */
+  parts: { title: string; start: number; end: number }[];
 };
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
@@ -113,7 +113,7 @@ function fitLabel(x: number, y: number, text: string, wanted: number): Label {
   return { x: clamp(x, half, SECTION.width - half), y: y + size * 0.34, text, size };
 }
 
-export function planBoard({ sections, steps }: Board): BoardPlan {
+export function planBoard({ sections, steps, captions }: Board): BoardPlan {
   const columns = sections.length > 4 ? 3 : Math.min(2, sections.length);
   const rows = Math.ceil(sections.length / columns);
   const origin = (section: number): Point => [
@@ -133,7 +133,8 @@ export function planBoard({ sections, steps }: Board): BoardPlan {
 
   const drawings: Drawing[] = [];
   const shots: BoardPlan['shots'] = [];
-  const sectionStarts: number[] = [];
+  const parts: BoardPlan['parts'] = [];
+  const begun = new Set<number>();
   let current = steps[0].section;
   let previous = { start: -1, end: 0 };
 
@@ -157,9 +158,14 @@ export function planBoard({ sections, steps }: Board): BoardPlan {
   for (const step of steps) {
     const ring = step.shape === 'point';
     if (!ring) current = step.section;
-    if (sectionStarts[step.section] === undefined) {
-      sectionStarts[step.section] = step.start;
+    if (!begun.has(step.section)) {
+      begun.add(step.section);
       const title = sections[step.section];
+      const sentence = captions.findLast(([word]) => word.start <= step.start);
+      const start = sentence?.[0].start ?? step.start;
+      const before = parts.at(-1);
+      if (before) before.end = start;
+      parts.push({ title, start, end: start });
       const half = (title.length * FONT_SIZE.title * LETTER_WIDTH) / 2;
       draw(step, [], fitLabel(half, 40, title, FONT_SIZE.title));
     }
@@ -170,11 +176,13 @@ export function planBoard({ sections, steps }: Board): BoardPlan {
   }
   shots.push({ start: previous.end + 2, view: wholeBoard });
 
-  return { drawings, shots, sectionStarts };
+  parts[parts.length - 1].end = Math.max(previous.end, captions.at(-1)?.at(-1)?.start ?? 0);
+
+  return { drawings, shots, parts };
 }
 
-export function progressOf(drawing: Drawing, time: number): number {
-  return clamp((time - drawing.start) / (drawing.end - drawing.start), 0, 1);
+export function progressOf({ start, end }: { start: number; end: number }, time: number): number {
+  return end > start ? clamp((time - start) / (end - start), 0, 1) : Number(time >= start);
 }
 
 export function opacityOf(drawing: Drawing, time: number): number {

@@ -59,14 +59,13 @@ BoardStep = Annotated[
 ]
 
 
-class Caption(BaseModel):
+class SpokenWord(BaseModel):
     start: float
     text: str
 
 
 class Board(BaseModel):
-    sections: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(
-        min_length=1, max_length=6
-    )
+    sections: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
     steps: list[BoardStep] = Field(min_length=1)
-    captions: list[Caption] = []
+    captions: list[list[SpokenWord]] = []
+    """The words of each spoken sentence."""

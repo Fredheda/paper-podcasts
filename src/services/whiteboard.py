@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
-from ..models.board import Board, BoardStep, Caption
+from ..models.board import Board, BoardStep, SpokenWord
 from .speech_service import SpokenCharacter
 
 logger = logging.getLogger(__name__)
@@ -45,26 +45,30 @@ def _parse_step(item: Any) -> BoardStep | None:
 def time_board(board: Board, spoken: list[SpokenCharacter]) -> Board:
     """Start each step when its cue is spoken, and add the spoken sentences.
 
-    A cue that is not in the text starts with the step before it.
+    A step whose cue is not in the text starts with the step before it.
     """
     # Only letters and digits, so quotes, spaces and line breaks need not match
     letters = [(c.lower(), start) for c, start in spoken if c.isalnum()]
     text = "".join(c for c, _ in letters)
-    position = 0
+    start = 0.0
     steps: list[BoardStep] = []
     for step in board.steps:
         cue = "".join(c for c in step.cue.lower() if c.isalnum())
-        found = text.find(cue, position)
+        found = text.find(cue)
         if found >= 0:
-            position = found
-        steps.append(step.model_copy(update={"start": letters[position][1]}))
+            start = letters[found][1]
+        steps.append(step.model_copy(update={"start": start}))
+    steps.sort(key=lambda step: step.start)
     return Board(sections=board.sections, steps=steps, captions=_captions(spoken))
 
 
-def _captions(spoken: list[SpokenCharacter]) -> list[Caption]:
+def _captions(spoken: list[SpokenCharacter]) -> list[list[SpokenWord]]:
     text = "".join(c for c, _ in spoken)
     sentences = re.finditer(r"\S.*?(?:[.!?](?=\s)|\n\n|$)", text, re.DOTALL)
     return [
-        Caption(start=spoken[match.start()][1], text=" ".join(match.group().split()))
-        for match in sentences
+        [
+            SpokenWord(start=spoken[sentence.start() + word.start()][1], text=word[0])
+            for word in re.finditer(r"\S+", sentence[0])
+        ]
+        for sentence in sentences
     ]

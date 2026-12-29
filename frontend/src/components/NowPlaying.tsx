@@ -18,6 +18,8 @@ type Props = {
   content: LibraryContent | undefined;
   isLoadingContent: boolean;
   isListenUpdating: boolean;
+  justListen: boolean;
+  onJustListenChange: (justListen: boolean) => void;
   onToggleListenStatus: () => void;
   onOpenSummary: () => void;
   /** False too while the player holds another paper, which these controls don't reach. */
@@ -53,6 +55,8 @@ export function NowPlaying({
   content,
   isLoadingContent,
   isListenUpdating,
+  justListen,
+  onJustListenChange,
   onToggleListenStatus,
   onOpenSummary,
   onControlsVisibleChange
@@ -63,9 +67,13 @@ export function NowPlaying({
   const loaded = player.loadedPaper?.arxiv_id === paper.arxiv_id;
   const playing = loaded && player.playing;
   const board = useBoard(paper);
-  const [justListen, setJustListen] = useState(false);
   const showBoard = board !== null && !justListen;
   const listened = paper.listen_status === 'listened';
+
+  function playFrom(seconds: number): void {
+    if (!playing) player.toggle(paper);
+    if (audioRef.current) audioRef.current.currentTime = seconds;
+  }
 
   useEffect(() => {
     const controls = controlsRef.current;
@@ -85,14 +93,23 @@ export function NowPlaying({
                 key={label}
                 type="button"
                 aria-pressed={justListen === (index === 1)}
-                onClick={() => setJustListen(index === 1)}
+                onClick={() => onJustListenChange(index === 1)}
                 className="min-h-11 rounded-full px-5 text-sm font-semibold aria-pressed:bg-ink aria-pressed:text-on-ink"
               >
                 {label}
               </button>
             ))}
           </div>
-          {showBoard && <Whiteboard key={paper.arxiv_id} audioRef={audioRef} board={board} loaded={loaded} playing={playing} />}
+          {showBoard && (
+            <Whiteboard
+              audioRef={audioRef}
+              board={board}
+              loaded={loaded}
+              playing={playing}
+              onToggle={() => player.toggle(paper)}
+              onPlayFrom={playFrom}
+            />
+          )}
         </div>
       )}
       <div

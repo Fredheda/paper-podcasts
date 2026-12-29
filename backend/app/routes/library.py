@@ -6,14 +6,12 @@ from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
-from pydantic import TypeAdapter
 
 from src.models.api_schemas import (
     LibraryContentSchema,
     LibraryItemSchema,
     ListenStatusUpdateRequest,
 )
-from src.models.board import Board
 
 from ..state import state
 
@@ -58,14 +56,13 @@ def get_library_content(arxiv_id: str) -> LibraryContentSchema:
 
 
 @router.get("/{arxiv_id}/board")
-def get_library_board(arxiv_id: str) -> Board | None:
-    """Return the whiteboard, or null for a paper that has none."""
+def get_library_board(arxiv_id: str) -> Response:
+    """Return the whiteboard (`Board`), or null for a paper that has none."""
     title = _get_paper(arxiv_id)["cleaned_title"]
     path = f"{title}/board/{title}.json"
     blobs = state.blob_service
-    if not blobs.exists(path):
-        return None
-    return TypeAdapter(Board | None).validate_json(blobs.download(path))
+    board = blobs.download(path) if blobs.exists(path) else b"null"
+    return Response(board, media_type="application/json")
 
 
 @router.get("/{arxiv_id}/audio")

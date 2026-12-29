@@ -68,7 +68,7 @@ While the summary is read aloud, a pen can draw the same story on a whiteboard, 
 
 - `sections`: 3 to 6 short titles, at most 40 characters each, one for each part of the story. Each section is its own area, 800 wide and 500 high, with x to the right and y down. Its title is written for you at the top, so draw between y 100 and y 480.
 - `steps`: 25 to 60 shapes, in the order in which they are spoken. `section` counts from 0.
-- `cue`: 2 to 6 words copied exactly from the summary, from one sentence. The pen starts when they are spoken. Shapes of one idea may share a cue; the pen then draws them one after the other.
+- `cue`: 2 to 6 words copied exactly from the summary, from one sentence, and found nowhere else in it. The pen starts when they are spoken. Shapes of one idea may share a cue; the pen then draws them shortly after each other.
 - `color` is optional: `ink`, `muted`, `red`, `blue`, `green`, `gold` or `plum`. Use one main colour per section.
 - The shapes, all in the coordinates of their section:
   - `text`: `x` and `y` of its middle, `text` of at most 60 characters, and optionally `size` (`small`, `medium` or `large`; letters are about 14, 19 or 27 wide). Use a few words, never sentences.

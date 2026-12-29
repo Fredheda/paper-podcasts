@@ -73,6 +73,7 @@ export function LibraryPage({
   onCloseSummary
 }: Props): JSX.Element {
   const library = useMemo(() => loadedLibrary ?? [], [loadedLibrary]);
+  const [justListen, setJustListen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
 
@@ -154,6 +155,8 @@ export function LibraryPage({
               content={contentByPaperId[featured.arxiv_id]}
               isLoadingContent={contentLoadingIds.has(featured.arxiv_id)}
               isListenUpdating={listenUpdatingIds.has(featured.arxiv_id)}
+              justListen={justListen}
+              onJustListenChange={setJustListen}
               onToggleListenStatus={() => onToggleListenStatus(featured)}
               onOpenSummary={() => onOpenSummary(featured.arxiv_id)}
               onControlsVisibleChange={onPlayerControlsVisibleChange}

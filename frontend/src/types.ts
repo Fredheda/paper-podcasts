@@ -70,7 +70,8 @@ export type BoardStep = { section: number; color: BoardColor; start: number } & 
 export type Board = {
   sections: string[];
   steps: BoardStep[];
-  captions: { start: number; text: string }[];
+  /** The words of each spoken sentence. */
+  captions: { start: number; text: string }[][];
 };
 
 export type ChatMessage = {

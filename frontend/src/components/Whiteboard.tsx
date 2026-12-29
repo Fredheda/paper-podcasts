@@ -49,10 +49,12 @@ type Props = {
   /** The player may hold another paper than this board's. */
   loaded: boolean;
   playing: boolean;
+  onToggle: () => void;
+  onPlayFrom: (seconds: number) => void;
 };
 
 /** A board that a pen draws in time with the audio. */
-export function Whiteboard({ audioRef, board, loaded, playing }: Props): JSX.Element {
+export function Whiteboard({ audioRef, board, loaded, playing, onToggle, onPlayFrom }: Props): JSX.Element {
   const audioTime = useAudioFrame(audioRef, playing);
   const time = loaded ? audioTime : 0;
   const plan = useMemo(() => planBoard(board), [board]);
@@ -60,15 +62,13 @@ export function Whiteboard({ audioRef, board, loaded, playing }: Props): JSX.Ele
   const started = time > 0;
   const view = viewAt(plan, time, still);
   const pen = started ? penAt(plan, time) : null;
-  const caption = board.captions.findLast(({ start }) => start <= time);
-  const currentSection = plan.sectionStarts.reduce(
-    (latest, start, section) => (start <= time && start >= (plan.sectionStarts[latest] ?? -1) ? section : latest),
-    -1
-  );
+  const sentence = board.captions.findLast(([word]) => word.start <= time);
+  const currentPart = plan.parts.findLast((part) => part.start <= time);
 
   return (
     <div className="overflow-hidden rounded-[28px] bg-surface lg:rounded-panel">
-      <div className="relative">
+      {/* A shortcut for the mouse and touch; the Play button is the control. */}
+      <div className="relative cursor-pointer" onClick={onToggle}>
         <svg
           role="img"
           aria-label="Whiteboard, drawn as the audio plays"
@@ -100,27 +100,33 @@ export function Whiteboard({ audioRef, board, loaded, playing }: Props): JSX.Ele
         )}
       </div>
       <div className="bg-bar px-5 py-3 text-on-bar lg:px-8">
-        <p className="min-h-[3em] leading-normal lg:min-h-[1.5em]">{started && caption?.text}</p>
-        <div role="group" aria-label="Parts of the board" className="mt-2 flex gap-1.5">
-          {board.sections.map((title, section) => {
-            const start = plan.sectionStarts[section];
-            return (
-              start !== undefined && (
-                <button
-                  key={section}
-                  type="button"
-                  disabled={!loaded}
-                  aria-current={section === currentSection}
-                  onClick={() => {
-                    if (audioRef.current) audioRef.current.currentTime = start;
-                  }}
-                  className="min-h-11 min-w-0 flex-1 truncate rounded-full px-2.5 text-sm font-semibold text-on-bar-muted aria-[current=true]:bg-on-bar aria-[current=true]:text-bar"
-                >
-                  {title}
-                </button>
-              )
-            );
-          })}
+        <p className="min-h-[3em] leading-normal text-on-bar-muted lg:min-h-[1.5em]">
+          {started &&
+            sentence?.map((word, index) => (
+              <span key={index} className={word.start <= time ? 'text-on-bar' : ''}>
+                {word.text}{' '}
+              </span>
+            ))}
+        </p>
+        <div role="group" aria-label="Parts of the board" className="mt-1 flex gap-1.5">
+          {plan.parts.map((part) => (
+            <button
+              key={part.start}
+              type="button"
+              aria-label={`Play from ${part.title}`}
+              aria-current={started && part === currentPart}
+              onClick={() => onPlayFrom(part.start)}
+              className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-1.5 text-left text-sm text-on-bar-muted aria-[current=true]:text-on-bar"
+            >
+              <span className="w-full truncate max-md:hidden">{part.title}</span>
+              <span className="block h-1.5 w-full overflow-hidden rounded-full bg-bar-track">
+                <span
+                  className="block h-full bg-tomato"
+                  style={{ width: `${started ? progressOf(part, time) * 100 : 0}%` }}
+                />
+              </span>
+            </button>
+          ))}
         </div>
       </div>
     </div>
