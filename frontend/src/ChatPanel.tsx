@@ -5,6 +5,8 @@ import { streamChat } from './api';
 import type { ChatMessage, LibraryItem } from './types';
 
 type Props = {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
   selectedPapers: LibraryItem[];
   onClearSelection: () => void;
   onDeselect: (arxivId: string) => void;
@@ -14,8 +16,7 @@ function isMobileWidth(): boolean {
   return typeof window !== 'undefined' && window.innerWidth <= 768;
 }
 
-export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Props): JSX.Element {
-  const [isOpen, setIsOpen] = useState(false);
+export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelection, onDeselect }: Props): JSX.Element {
   const [isMobile, setIsMobile] = useState(isMobileWidth());
   const [isFullscreen, setIsFullscreen] = useState(isMobileWidth());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -54,13 +55,8 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
   const hasSelection = selectedPapers.length > 0;
   const canSend = hasSelection && input.trim().length > 0 && !streaming;
 
-  function handleOpen(): void {
-    setIsOpen(true);
-    if (isMobile) setIsFullscreen(true);
-  }
-
   function handleClose(): void {
-    setIsOpen(false);
+    onOpenChange(false);
     if (!isMobile) setIsFullscreen(false);
   }
 
@@ -252,8 +248,8 @@ export function ChatPanel({ selectedPapers, onClearSelection, onDeselect }: Prop
 
       <button
         type="button"
-        onClick={handleOpen}
-        className={`fixed right-4 bottom-(--chat-bottom) z-40 inline-flex h-14 items-center rounded-full bg-bar px-6 font-semibold text-on-bar transition-all duration-300 md:right-7
+        onClick={() => onOpenChange(true)}
+        className={`fixed right-4 bottom-(--chat-bottom) z-40 hidden h-14 items-center rounded-full bg-bar px-6 font-semibold text-on-bar transition-all duration-300 md:right-7 md:inline-flex
           ${isOpen ? 'opacity-0 invisible pointer-events-none scale-90' : 'opacity-100 visible scale-100'}`}
         aria-label="Open chat"
       >

@@ -6,13 +6,6 @@ export function formatAuthors(authors: { name?: string }[], max = 3): string {
     : names.join(', ');
 }
 
-export function formatDateLabel(isoDate: string | null): string {
-  if (!isoDate) return 'N/A';
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return 'N/A';
-  return parsed.toLocaleString();
-}
-
 export function formatPaperCount(count: number): string {
   return `${count} ${count === 1 ? 'paper' : 'papers'}`;
 }
@@ -21,8 +14,20 @@ export function formatDay(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export function stageTone(stage: string): string {
-  if (stage === 'completed') return 'text-good';
-  if (stage === 'failed') return 'text-bad';
-  return 'text-muted';
+export function formatLeadAuthor(authors: { name?: string }[]): string {
+  const lead = authors[0]?.name;
+  if (!lead) return 'Unknown authors';
+  return authors.length > 1 ? `${lead} et al.` : lead;
+}
+
+/** `generating_audio` as "Generating audio". */
+export function formatStage(stage: string): string {
+  const words = stage.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function formatClock(seconds: number | null): string {
+  if (seconds === null) return '-:--';
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }

@@ -1,5 +1,6 @@
 import { formatAuthors, formatDay } from '../lib/format';
 import type { Paper } from '../types';
+import { PaperCover } from './PaperCover';
 
 type Props = {
   paper: Paper;
@@ -16,6 +17,7 @@ export function SearchResultCard({ paper, index, selected, onToggle }: Props): J
       }`}
       style={{ animationDelay: `${Math.min(index * 45, 260)}ms` }}
     >
+      <PaperCover arxivId={paper.arxiv_id} className="w-16 rounded-cover md:w-29" />
       <div className="min-w-0 flex-1">
         <h2 className="text-lg leading-[1.15] md:text-[1.375rem]">{paper.title}</h2>
         <p className="mt-1.5 text-[0.8125rem] leading-[1.4] text-muted">

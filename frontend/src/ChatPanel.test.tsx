@@ -20,7 +20,15 @@ describe('ChatPanel', () => {
       handlers.onToken('An answer');
       handlers.onDone();
     });
-    render(<ChatPanel selectedPapers={[alpha]} onClearSelection={vi.fn()} onDeselect={vi.fn()} />);
+    render(
+      <ChatPanel
+        isOpen
+        onOpenChange={vi.fn()}
+        selectedPapers={[alpha]}
+        onClearSelection={vi.fn()}
+        onDeselect={vi.fn()}
+      />
+    );
 
     await user.type(screen.getByPlaceholderText('Ask a question…'), 'hello');
     await user.click(screen.getByRole('button', { name: 'Send' }));

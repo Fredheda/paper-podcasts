@@ -1,4 +1,5 @@
 import type { Job } from '../types';
+import { PaperCover } from './PaperCover';
 
 const STEPS = [
   { stage: 'downloading', label: 'Download' },
@@ -14,8 +15,13 @@ export function ActiveJob({ job }: { job: Job }): JSX.Element {
 
   return (
     <article className="animate-fade-in rounded-[1.75rem] bg-pink p-5 text-on-pink md:rounded-panel md:p-8">
-      <p className="text-[0.9375rem] font-semibold">Making this one now</p>
-      <h2 className="mt-1.5 text-[1.375rem] leading-[1.05] md:text-[2.5rem]">{job.title}</h2>
+      <div className="flex items-center gap-4 md:gap-6">
+        <PaperCover arxivId={job.arxiv_id} className="w-21 rounded-row inset-ring inset-ring-on-pink/25 md:w-33" />
+        <div className="min-w-0">
+          <p className="text-[0.9375rem] font-semibold">Making this one now</p>
+          <h2 className="mt-1.5 text-[1.375rem] leading-[1.05] md:text-[2.5rem]">{job.title}</h2>
+        </div>
+      </div>
       <ol className="mt-5 grid grid-cols-4 gap-2 md:mt-7">
         {STEPS.map((step, index) => (
           <Step
