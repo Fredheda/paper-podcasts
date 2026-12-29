@@ -25,9 +25,10 @@ logger = logging.getLogger(__name__)
 
 AGENT_FILE = "./agents/paper-summary.md"
 MAX_READS = 2  # Each paper read costs its full text in tokens
-# Safety classifiers also decline some harmless papers, for example on security or
-# AI research. This model has none, and Managed Agents does not fall back by itself.
-FALLBACK_MODEL = "claude-opus-4-8"
+# Safety classifiers also decline some harmless papers. This model answers more
+# AI research, math and biology than the agent's own, but can decline security
+# papers too. Managed Agents does not fall back by itself.
+FALLBACK_MODEL = "claude-opus-5-5"
 
 
 class SummaryService:
