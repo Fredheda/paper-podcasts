@@ -9,8 +9,15 @@
     "./agents/paper-chat.md": {
       "kind": "agent",
       "id": "agent_013ceXmgDsBiaRfDmVF86PRR",
+      "version": "2",
+      "hash": "4697891254cd61d39be293d71e4afc6f",
+      "stamp": "2"
+    },
+    "./agents/paper-summary.md": {
+      "kind": "agent",
+      "id": "agent_01DbySftf8d1gwXMGX16VjJY",
       "version": "1",
-      "hash": "7db374ddbc98df33cd9279a0a456019f",
+      "hash": "23b8298527b774c36d4172fd13fc298d",
       "stamp": "1"
     },
     "./environments/paper-chat.yaml": {
