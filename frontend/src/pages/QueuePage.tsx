@@ -1,35 +1,44 @@
 import { ActiveJob } from '../components/ActiveJob';
-import { Alert } from '../components/Alert';
+import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { JobRow } from '../components/JobRow';
 import type { PlayerControls } from '../hooks/useAudioPlayer';
+import type { Connection } from '../hooks/useBackendData';
 import type { Job, JobCounts, LibraryItem } from '../types';
 
 type Props = {
   counts: JobCounts;
-  jobs: Job[];
-  error: string | null;
+  /** Null until the first answer. */
+  jobs: Job[] | null;
+  connection: Connection;
   library: LibraryItem[];
   player: PlayerControls;
 };
 
-export function QueuePage({ counts, jobs, error, library, player }: Props): JSX.Element {
-  const active = jobs.filter((job) => job.is_active);
-  const upNext = jobs.filter((job) => job.stage === 'queued');
-  const finished = jobs.filter((job) => !job.is_active && job.stage !== 'queued');
+export function QueuePage({ counts, jobs, connection, library, player }: Props): JSX.Element {
+  const known = jobs ?? [];
+  const active = known.filter((job) => job.is_active);
+  const upNext = known.filter((job) => job.stage === 'queued');
+  const finished = known.filter((job) => !job.is_active && job.stage !== 'queued');
 
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h1 className="page-title">Queue</h1>
-        <p className="text-[0.9375rem] text-muted">
-          {counts.active} active, {counts.queued} waiting, {counts.completed} done, {counts.failed} failed
-        </p>
+        {jobs && (
+          <p className="text-[0.9375rem] text-muted">
+            {counts.active} active, {counts.queued} waiting, {counts.completed} done, {counts.failed} failed
+          </p>
+        )}
       </div>
 
-      {error && <Alert tone="error" message={error} className="mt-5" />}
+      <ConnectionNotice
+        connection={connection}
+        wakingMessage="The queue will be here in about a minute."
+        className="mt-5"
+      />
 
-      {!jobs.length && (
+      {jobs?.length === 0 && (
         <EmptyState title="Nothing in the queue" description="Pick papers in Search to turn them into audio." className="mt-6" />
       )}
 

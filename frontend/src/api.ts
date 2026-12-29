@@ -9,7 +9,19 @@ import type {
 } from './types';
 
 // Paths are same-origin: vite.config.ts (dev) and server.js (prod) forward /api
-// and /health to the backend.
+// to the backend.
+
+class RequestError extends Error {
+  constructor(readonly status: number) {
+    super(`Request failed (${status}).`);
+  }
+}
+
+/** True for the 5xx answers that a sleeping backend or database gives. */
+export function isServerError(error: unknown): boolean {
+  return error instanceof RequestError && error.status >= 500;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     headers: { 'Content-Type': 'application/json' },
@@ -17,7 +29,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    throw new Error(`Request failed (${response.status}).`);
+    throw new RequestError(response.status);
   }
 
   return (await response.json()) as T;
@@ -68,10 +80,6 @@ export async function updateListenStatus(
       listen_status: listenStatus
     })
   });
-}
-
-export async function checkHealth(): Promise<void> {
-  await request<{ status: string }>('/health');
 }
 
 export type ChatStreamHandlers = {
