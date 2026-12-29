@@ -8,9 +8,14 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from src.models.api_schemas import ChatStreamRequest
-from src.services.paper_chat_agent import ChatPaper, ChatTurn, SessionStarted
+from src.services.paper_chat_agent import (
+    ChatPaper,
+    ChatTurn,
+    Retrying,
+    SessionStarted,
+)
 
-from ..safe_errors import GENERIC_CHAT_ERROR, redact
+from ..safe_errors import chat_error_message, redact
 from ..state import state
 
 logger = logging.getLogger(__name__)
@@ -50,9 +55,12 @@ def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
 
     def event_stream() -> Iterator[str]:
         try:
+            yield _sse("status", {"status": "reading"})
             for item in chat_agent.stream_answer(papers, messages, payload.session_id):
                 if isinstance(item, SessionStarted):
                     yield _sse("session", {"session_id": item.session_id})
+                elif isinstance(item, Retrying):
+                    yield _sse("status", {"status": "retrying"})
                 else:
                     yield _sse("token", {"text": item})
             yield _sse("done", {})
@@ -60,7 +68,7 @@ def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
             logger.error(
                 "Chat stream failed: %s", redact(f"{type(exc).__name__}: {exc}")
             )
-            yield _sse("error", {"message": GENERIC_CHAT_ERROR})
+            yield _sse("error", {"message": chat_error_message(exc)})
 
     return StreamingResponse(
         event_stream(),

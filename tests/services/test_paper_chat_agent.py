@@ -9,8 +9,10 @@ from anthropic import Anthropic
 
 from src.services.paper_chat_agent import (
     ChatPaper,
+    ChatSessionError,
     ChatTurn,
     PaperChatAgent,
+    Retrying,
     SessionStarted,
 )
 
@@ -154,5 +156,30 @@ def test_a_session_that_does_not_fit_is_replaced_with_the_history(session):
     ids=["dropped-stream", "retries-exhausted"],
 )
 def test_an_unfinished_answer_is_an_error(events):
-    with pytest.raises(RuntimeError, match="Chat session"):
+    with pytest.raises(ChatSessionError):
         list(_agent(_ScriptedApi(events)).stream_answer(PAPERS, FIRST))
+
+
+def test_a_retry_is_announced_and_the_final_error_names_its_cause():
+    def error(status: str) -> dict[str, Any]:
+        return {
+            "type": "session.error",
+            "id": f"sevt_{status}",
+            "processed_at": NOW,
+            "error": {
+                "type": "billing_error",
+                "message": "No credit",
+                "retry_status": {"type": status},
+            },
+        }
+
+    api = _ScriptedApi(
+        [error("retrying"), error("exhausted"), _idle("retries_exhausted")]
+    )
+    items = _agent(api).stream_answer(PAPERS, FIRST)
+
+    assert next(items) == SessionStarted("sesn_new")
+    assert next(items) == Retrying()
+    with pytest.raises(ChatSessionError) as raised:
+        next(items)
+    assert raised.value.error_type == "billing_error"

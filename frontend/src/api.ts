@@ -82,12 +82,19 @@ export async function updateListenStatus(
   });
 }
 
+/** What a chat without new text is waiting for. */
+export type ChatStatus = 'connecting' | 'reading' | 'retrying';
+
+export const CHAT_SILENCE_MS = 120_000;
+const CONNECTION_LOST = 'The connection was lost. Please try again.';
+
 export type ChatStreamHandlers = {
+  onStatus: (status: ChatStatus) => void;
   onSession: (sessionId: string) => void;
   onToken: (text: string) => void;
   onDone: () => void;
   onError: (message: string) => void;
-  signal?: AbortSignal;
+  controller: AbortController;
 };
 
 export async function streamChat(
@@ -96,26 +103,38 @@ export async function streamChat(
   sessionId: string | null,
   handlers: ChatStreamHandlers
 ): Promise<void> {
-  const response = await fetch('/api/chat/stream', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-    body: JSON.stringify({ arxiv_ids: arxivIds, messages, session_id: sessionId }),
-    signal: handlers.signal
-  });
+  const { controller } = handlers;
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  const restartSilence = (): void => {
+    clearTimeout(silence);
+    silence = setTimeout(() => {
+      handlers.onError('No answer for two minutes. Please try again.');
+      controller.abort();
+    }, CHAT_SILENCE_MS);
+  };
 
-  if (!response.ok || !response.body) {
-    handlers.onError(`Chat request failed (${response.status}).`);
-    return;
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-
+  restartSilence();
   try {
+    const response = await fetch('/api/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ arxiv_ids: arxivIds, messages, session_id: sessionId }),
+      signal: controller.signal
+    });
+
+    if (!response.ok || !response.body) {
+      handlers.onError(`Chat request failed (${response.status}).`);
+      return;
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      restartSilence();
       buffer += decoder.decode(value, { stream: true });
 
       let idx: number;
@@ -133,7 +152,8 @@ export async function streamChat(
 
         try {
           const parsed = JSON.parse(data);
-          if (event === 'session') handlers.onSession(parsed.session_id);
+          if (event === 'status') handlers.onStatus(parsed.status);
+          else if (event === 'session') handlers.onSession(parsed.session_id);
           else if (event === 'token') handlers.onToken(parsed.text ?? '');
           else if (event === 'done') {
             handlers.onDone();
@@ -147,9 +167,10 @@ export async function streamChat(
         }
       }
     }
-    handlers.onDone();
-  } catch (err) {
-    if ((err as { name?: string }).name === 'AbortError') return;
-    handlers.onError((err as Error).message);
+    handlers.onError(CONNECTION_LOST);
+  } catch {
+    if (!controller.signal.aborted) handlers.onError(CONNECTION_LOST);
+  } finally {
+    clearTimeout(silence);
   }
 }

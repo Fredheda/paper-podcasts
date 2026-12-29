@@ -1,14 +1,21 @@
 """Keep provider error text away from chat clients.
 
 A model or transport error can carry an API key (full or masked), an
-organisation id, a request id, a host or a header value. The client gets one
+organisation id, a request id, a host or a header value. The client gets a
 fixed message; the log gets the real error with secret-shaped parts replaced.
-The client text is a constant, never a filtered string.
+The client text is one of a few constants, never a filtered string.
 """
 
 import re
 
+from anthropic import AuthenticationError
+from anthropic.lib.credentials import WorkloadIdentityError
+
+from src.services.paper_chat_agent import ChatSessionError
+
 GENERIC_CHAT_ERROR = "The assistant hit an error. Please try again."
+_SIGN_IN_FAILED = "The server could not sign in to Claude."
+_BILLING_PROBLEM = "The Claude account has a billing problem, such as no credit left."
 
 _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bsk-[\w*-]{4,}"), "[redacted-key]"),
@@ -23,6 +30,15 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         r"\1 [redacted-credential]",
     ),
 )
+
+
+def chat_error_message(exc: Exception) -> str:
+    """The fixed text the chat shows for this error."""
+    if isinstance(exc, (AuthenticationError, WorkloadIdentityError)):
+        return _SIGN_IN_FAILED
+    if isinstance(exc, ChatSessionError) and exc.error_type == "billing_error":
+        return _BILLING_PROBLEM
+    return GENERIC_CHAT_ERROR
 
 
 def redact(text: str) -> str:

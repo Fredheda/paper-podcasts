@@ -19,6 +19,7 @@ from src.services.paper_chat_agent import (
     ChatPaper,
     ChatTurn,
     PaperChatAgent,
+    Retrying,
     SessionStarted,
 )
 from src.services.speech_service import SpeechService
@@ -81,17 +82,22 @@ def _stream_answer(
     papers: Sequence[ChatPaper],
     messages: Sequence[ChatTurn],
     session_id: Optional[str] = None,
-) -> Iterator[SessionStarted | str]:
+) -> Iterator[SessionStarted | Retrying | str]:
     chat_requests.append(
-        {"papers": [asdict(paper) for paper in papers], "session_id": session_id}
+        {
+            "papers": [asdict(paper) for paper in papers],
+            "messages": messages,
+            "session_id": session_id,
+        }
     )
     question = messages[-1]["content"]
     if session_id is None:
         yield SessionStarted("sesn_e2e")
     yield "First chunk. "
     if "slow" in question:
+        yield Retrying()
         gate.wait(timeout=GATE_TIMEOUT_SECONDS)
-    if "boom" in question:
+    if "boom" in question and len(chat_requests) == 1:
         raise RuntimeError(
             "scripted stream failure: key sk-ant-PLANTEDKEY1234 "
             "at https://planted.invalid/v1/chat"

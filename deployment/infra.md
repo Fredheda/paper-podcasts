@@ -25,7 +25,7 @@ There is no Anthropic API key. The backend exchanges a token of its managed iden
 
 1. Run `./scripts/setup-claude-wif.sh`. It creates the Entra app `podcasts-claude-api`, which names the token audience, and prints the values for the next step.
 2. As an admin in the Claude Console, open [Workload identity](https://platform.claude.com/keys/workload-identity), select **Connect workload**, then **Microsoft Entra ID**. Enter the printed issuer URL, audience, `oid` and `tid`. Use the scope `workspace:developer`, enable the rule for one workspace only, and make sure the service account is a member of that workspace. The wizard waits 15 minutes for a first sign-in; it is fine to let that lapse.
-3. On the **Issuers** tab, raise the issuer's maximum JWT lifetime to `86400` seconds. Managed identity tokens can last 24 hours, and the wizard's 7500 rejects them.
+3. On the **Issuers** tab, raise the issuer's maximum JWT lifetime to 25 hours (`90000` seconds). Managed identity tokens last 24 hours, but 24 hours is refused too (`jwt_lifetime_too_long`), and so is the wizard's 7500 seconds.
 4. Put the rule ID (`fdrl_...`) and the organization ID (Console, **Organization** page) in `.env` as `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID`. They are identifiers, not secrets.
 5. Run `./infra/deploy.sh <deployed-sha>`.
 

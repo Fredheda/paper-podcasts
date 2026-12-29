@@ -14,7 +14,7 @@ export async function releaseGate(request: APIRequestContext): Promise<void> {
   expect(response.ok()).toBeTruthy();
 }
 
-export type ChatRequest = { papers: unknown[]; session_id: string | null };
+export type ChatRequest = { papers: unknown[]; messages: unknown[]; session_id: string | null };
 
 export async function chatRequests(request: APIRequestContext): Promise<ChatRequest[]> {
   const response = await request.get(`${backend}/__chat_requests`);
