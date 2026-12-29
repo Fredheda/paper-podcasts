@@ -111,15 +111,16 @@ test('audio that failed to load plays on the next try', async ({ page, request }
 });
 
 test('another paper can be shown while the audio keeps playing', async ({ page, request }) => {
+  const other = 'FAIL Scripted Paper Two';
   await queueByApi(request, 'Scripted Paper One');
-  await queueByApi(request, 'Scripted Paper Two');
+  await queueByApi(request, other);
   await page.goto('/');
   await tab(page, 'Library').click();
   await playPaper(card(page, 'Scripted Paper One')).click({ timeout: 30_000 });
   await expect(panelTitle(page, 'Scripted Paper One')).toBeVisible();
 
-  await openPaper(card(page, 'Scripted Paper Two'), 'Scripted Paper Two').click();
-  await expect(panelTitle(page, 'Scripted Paper Two')).toBeVisible();
+  await openPaper(card(page, other), other).click();
+  await expect(panelTitle(page, other)).toBeVisible();
   await expect(audio(page)).toHaveAttribute('src', '/api/library/2501.00001/audio');
   await pauseButton(playerBar(page)).click();
 });
