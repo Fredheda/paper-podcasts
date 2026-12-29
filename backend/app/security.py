@@ -6,7 +6,7 @@ Why this exists:
 
 No CORS middleware: the browser only ever talks to whichever server is
 serving the frontend (Vite dev server locally via vite.config.ts's
-server.proxy, server.js in prod) -- that server proxies /api and /health to
+server.proxy, server.js in prod) -- that server proxies /api to
 the backend itself, server-side. The backend is never hit directly by a
 browser from a different origin, so there's nothing for CORS to allow.
 """

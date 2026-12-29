@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import * as api from './api';
 import { emptyJobs, libraryItem } from './test/fixtures';
@@ -9,7 +9,6 @@ vi.mock('./api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api')>();
   return {
     ...actual,
-    checkHealth: vi.fn(),
     searchPapers: vi.fn(),
     fetchJobs: vi.fn(),
     fetchLibrary: vi.fn(),
@@ -28,7 +27,6 @@ function searchSubmitButton(): HTMLElement {
 }
 
 beforeEach(() => {
-  vi.mocked(api.checkHealth).mockReset().mockResolvedValue(undefined);
   vi.mocked(api.fetchJobs).mockReset().mockResolvedValue(emptyJobs);
   vi.mocked(api.fetchLibrary).mockReset().mockResolvedValue([]);
   vi.mocked(api.fetchLibraryContent)
@@ -38,6 +36,50 @@ beforeEach(() => {
 });
 
 describe('App', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  // Answers through fetch, because the wake-up handling reads the status code.
+  async function openLibraryWithSleepingDatabase(wakesAfterMs: number): Promise<void> {
+    const actual = await vi.importActual<typeof api>('./api');
+    vi.mocked(api.fetchLibrary).mockImplementation(actual.fetchLibrary);
+    const wakesAt = Date.now() + wakesAfterMs;
+    vi.stubGlobal('fetch', async () =>
+      Date.now() < wakesAt
+        ? new Response('{}', { status: 500 })
+        : Response.json([libraryItem({ title: 'Alpha Paper' })])
+    );
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+  }
+
+  it('says it is waking up instead of showing an empty library, then loads it', async () => {
+    vi.useFakeTimers();
+    await openLibraryWithSleepingDatabase(90_000);
+
+    await act(() => vi.advanceTimersByTimeAsync(80_000));
+    expect(screen.getByText('Waking up')).toBeInTheDocument();
+    expect(screen.queryByText('No library matches')).not.toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(screen.getByText('Alpha Paper')).toBeInTheDocument();
+    expect(screen.queryByText('Waking up')).not.toBeInTheDocument();
+  });
+
+  it('stops polling a backend that never wakes, so the apps can scale to zero', async () => {
+    vi.useFakeTimers();
+    await openLibraryWithSleepingDatabase(Infinity);
+
+    await act(() => vi.advanceTimersByTimeAsync(200_000));
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    const calls = vi.mocked(api.fetchLibrary).mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(vi.mocked(api.fetchLibrary).mock.calls.length).toBe(calls);
+  });
+
   it('shows the search error message', async () => {
     const user = userEvent.setup();
     vi.mocked(api.searchPapers).mockRejectedValue(new Error('Request failed (500).'));

@@ -1,9 +1,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  checkHealth,
   enqueuePapers,
   fetchJobs,
-  fetchLibrary,
   fetchLibraryContent,
   searchPapers,
   updateListenStatus
@@ -13,20 +11,15 @@ import type { Tab } from './components/NavBar';
 import { PlayerBar } from './components/PlayerBar';
 import { Toast, type ToastTone } from './components/Toast';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
+import { useBackendData } from './hooks/useBackendData';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import { formatPaperCount } from './lib/format';
 import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
-import type { JobsResponse, LibraryContent, LibraryItem, Paper } from './types';
+import type { LibraryContent, LibraryItem, Paper } from './types';
 
 type ToastState = { tone: ToastTone; message: string };
-
-const POLL_INTERVAL_MS = 2500;
-// After this long with no queued/active job, stop polling -- both container
-// apps have a 5-minute scale-to-zero cooldown that never gets a chance to
-// complete while something keeps polling every 2.5s, even with an idle tab.
-const IDLE_PAUSE_MS = 60_000;
 
 export default function App(): JSX.Element {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -42,28 +35,7 @@ export default function App(): JSX.Element {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
 
-  const [jobsData, setJobsData] = useState<JobsResponse | null>(null);
-  const [jobsError, setJobsError] = useState<string | null>(null);
-
-  const [library, setLibrary] = useState<LibraryItem[]>([]);
-  const [libraryError, setLibraryError] = useState<string | null>(null);
-
-  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
-
-  // Refs, not state: read/written from the polling interval and from
-  // event handlers without needing to re-run the polling effect.
-  const idlePausedRef = useRef(false);
-  const idleTimerRef = useRef<number | null>(null);
-  const refreshNowRef = useRef<() => void>(() => {});
-
-  function wakePolling(): void {
-    idlePausedRef.current = false;
-    if (idleTimerRef.current !== null) {
-      window.clearTimeout(idleTimerRef.current);
-      idleTimerRef.current = null;
-    }
-    refreshNowRef.current();
-  }
+  const { jobsData, setJobsData, library, setLibrary, connection, wakePolling } = useBackendData();
 
   const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>('all');
   const [librarySearchQuery, setLibrarySearchQuery] = useState<string>('');
@@ -113,19 +85,6 @@ export default function App(): JSX.Element {
   );
 
   useEffect(() => {
-    async function bootstrap(): Promise<void> {
-      try {
-        await checkHealth();
-        setBackendOnline(true);
-      } catch {
-        setBackendOnline(false);
-      }
-    }
-
-    void bootstrap();
-  }, []);
-
-  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 2800);
     return () => window.clearTimeout(timer);
@@ -157,70 +116,6 @@ export default function App(): JSX.Element {
 
     window.addEventListener('keydown', handleGlobalShortcuts);
     return () => window.removeEventListener('keydown', handleGlobalShortcuts);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function refresh(): Promise<void> {
-      try {
-        const [jobs, items] = await Promise.all([fetchJobs(), fetchLibrary()]);
-        if (cancelled) return;
-        setJobsData(jobs);
-        setLibrary(items);
-        setJobsError(null);
-        setLibraryError(null);
-      } catch (error) {
-        if (cancelled) return;
-        const message = error instanceof Error ? error.message : 'Failed to fetch backend data.';
-        setJobsError(message);
-        setLibraryError(message);
-      }
-    }
-
-    refreshNowRef.current = () => void refresh();
-
-    void refresh();
-    const timer = window.setInterval(() => {
-      // Paused polls are skipped client-side, not just slowed down --
-      // otherwise the backend never stops seeing traffic and can't scale to
-      // zero. See the idle-timer and visibilitychange effects below for how
-      // idlePausedRef gets set and cleared.
-      if (!idlePausedRef.current) void refresh();
-    }, POLL_INTERVAL_MS);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  useEffect(() => {
-    const hasActivity = (jobsData?.counts.active ?? 0) > 0 || (jobsData?.counts.queued ?? 0) > 0;
-
-    if (hasActivity) {
-      idlePausedRef.current = false;
-      if (idleTimerRef.current !== null) {
-        window.clearTimeout(idleTimerRef.current);
-        idleTimerRef.current = null;
-      }
-      return;
-    }
-
-    if (idleTimerRef.current === null) {
-      idleTimerRef.current = window.setTimeout(() => {
-        idlePausedRef.current = true;
-        idleTimerRef.current = null;
-      }, IDLE_PAUSE_MS);
-    }
-  }, [jobsData]);
-
-  useEffect(() => {
-    function handleVisibilityChange(): void {
-      if (document.visibilityState === 'visible') wakePolling();
-    }
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, []);
 
   async function onSearch(event: FormEvent): Promise<void> {
@@ -293,7 +188,7 @@ export default function App(): JSX.Element {
       setContentByPaperId((previous) => ({ ...previous, [arxivId]: content }));
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load paper content.';
-      setLibraryError(message);
+      setToast({ tone: 'error', message });
     } finally {
       setContentLoadingIds((previous) => {
         const next = new Set(previous);
@@ -306,7 +201,7 @@ export default function App(): JSX.Element {
   // Keyed off id:status pairs, not just ids -- a status change (e.g. a paper
   // advancing past the summarize stage) needs to re-trigger the fetch below,
   // since that's when summary_text actually becomes available.
-  const libraryContentKey = library.map((item) => `${item.arxiv_id}:${item.status}`).join(',');
+  const libraryContentKey = (library ?? []).map((item) => `${item.arxiv_id}:${item.status}`).join(',');
 
   useEffect(() => {
     // Keyed off a stable string, not the `library` array itself -- the 2.5s
@@ -333,14 +228,15 @@ export default function App(): JSX.Element {
 
     try {
       const updatedItem = await updateListenStatus(item.arxiv_id, nextStatus);
-      setLibrary((previous) => previous.map((entry) => (entry.arxiv_id === updatedItem.arxiv_id ? updatedItem : entry)));
+      setLibrary((previous) =>
+        (previous ?? []).map((entry) => (entry.arxiv_id === updatedItem.arxiv_id ? updatedItem : entry))
+      );
       setToast({
         tone: 'success',
         message: `${nextStatus === 'listened' ? 'Marked as listened' : 'Marked as unlistened'}: ${updatedItem.title}`
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to update listen status.';
-      setLibraryError(message);
       setToast({ tone: 'error', message });
     } finally {
       setListenUpdatingIds((previous) => {
@@ -359,7 +255,6 @@ export default function App(): JSX.Element {
         tab={tab}
         onTabChange={setTab}
         unfinishedCount={queueCounts.active + queueCounts.queued}
-        backendOnline={backendOnline}
       />
 
       <main className="mx-auto w-full max-w-[85rem] px-4 pt-7.5 pb-[calc(var(--tab-bar-space)+var(--player-space)+5.5rem)] md:px-9">
@@ -378,6 +273,7 @@ export default function App(): JSX.Element {
             selectedIds={selectedIds}
             selectedCount={selectedPapers.length}
             queueMessage={queueMessage}
+            connection={connection}
             onSearch={onSearch}
             onEnqueue={onEnqueue}
             onToggleSelection={toggleSelection}
@@ -387,9 +283,9 @@ export default function App(): JSX.Element {
         {tab === 'queue' && (
           <QueuePage
             counts={queueCounts}
-            jobs={jobsData?.jobs ?? []}
-            error={jobsError}
-            library={library}
+            jobs={jobsData?.jobs ?? null}
+            connection={connection}
+            library={library ?? []}
             player={player}
           />
         )}
@@ -397,7 +293,7 @@ export default function App(): JSX.Element {
         {tab === 'library' && (
           <LibraryPage
             library={library}
-            error={libraryError}
+            connection={connection}
             searchQuery={librarySearchQuery}
             onSearchQueryChange={setLibrarySearchQuery}
             filter={libraryFilter}
