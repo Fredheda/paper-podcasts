@@ -3,6 +3,7 @@
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import arxiv
 import requests
@@ -60,7 +61,7 @@ class ArxivService:
         """Download the paper's PDF to `pdf_path`, whose folder must exist."""
         self._rate_limit()
         deadline = time.monotonic() + MAX_DOWNLOAD_SECONDS
-        url = f"https://export.arxiv.org/pdf/{paper.arxiv_id}"
+        url = f"https://export.arxiv.org/pdf/{quote(paper.arxiv_id)}"
         with self.session.get(url, stream=True) as response:
             response.raise_for_status()
             content_type = response.headers.get("Content-Type", "")
