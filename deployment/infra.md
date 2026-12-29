@@ -31,21 +31,21 @@ There is no Anthropic API key. The backend exchanges a token of its managed iden
 
 A failed exchange returns only "Authentication failed". The reason is in the Console, in the authentication history on the **Workload identity** page.
 
-## Paper chat agent
+## Agents
 
-Paper chat runs on Claude Managed Agents. Two files define it: `agents/paper-chat.md` (model, system prompt and tools) and `environments/paper-chat.yaml`. Create or change them from the repo root with the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) (2.18.0 or later):
+Summaries and paper chat run on Claude Managed Agents. Each agent is one file with its model, system prompt and tools: `agents/paper-summary.md` and `agents/paper-chat.md`. Both use the environment `environments/paper-chat.yaml`. Create or change them from the repo root with the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) (2.18.0 or later):
 
 ```bash
 ant auth login    # pick the workspace that the federation rule above is enabled for
 ant auth status   # check the active workspace
-ant apply agents/paper-chat.md environments/paper-chat.yaml   # shows the plan, then asks
+ant apply agents/paper-summary.md   # name only the files you changed; shows the plan, then asks
 ```
 
-The backend can use only an agent in its own workspace, so apply from any other workspace leaves chat failing.
+The backend can use only agents in its own workspace, so apply from any other workspace leaves summaries or chat failing.
 
-Commit the `claude-lock.json` it writes: it holds the two IDs (not secrets), and the backend reads them from the image. After the first run, press **Deploy** to turn chat on. A later change to a file needs only `ant apply`: new conversations use the new version. A change to the tools also needs the backend that runs them: deploy that first, then `ant apply`. Before a rollback to a backend without the tools, apply the matching older `agents/paper-chat.md`, or chat fails when the agent uses one.
+Commit the `claude-lock.json` it writes: it holds the IDs (not secrets), and the backend reads them from the image. **Apply a new agent before the deploy that uses it**: the backend does not start without its ID. A later change to a file needs only `ant apply`: new summaries and conversations use the new version. A change to the tools also needs the backend that runs them: deploy that first, then `ant apply`. Before a rollback to a backend without the tools, apply the matching older agent file, or the agent fails when it uses one.
 
-Anthropic keeps each conversation (questions, answers and the paper text it read) until its session is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**.
+Anthropic keeps each session (one per summary or conversation, with the paper text it read) until it is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**. A summary's session shows which library papers it read.
 
 ## Design
 

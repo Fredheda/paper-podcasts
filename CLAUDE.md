@@ -17,7 +17,7 @@ You own this codebase and project. You are the main contributor and maintainer, 
 
 ## Commands
 
-One app (`backend/` FastAPI + `frontend/` React/Vite) wraps the shared pipeline (`src/`). Poetry only, Python 3.13; there is no `requirements.txt`. Run from the repo root so `src/`, `prompts/`, `data/` and the root `.env` resolve.
+One app (`backend/` FastAPI + `frontend/` React/Vite) wraps the shared pipeline (`src/`). Poetry only, Python 3.13; there is no `requirements.txt`. Run from the repo root so `src/`, `data/` and the root `.env` resolve.
 
 ```bash
 poetry install --with backend,dev && (cd frontend && npm install)
@@ -56,13 +56,23 @@ The state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes
 - Call `_save(paper)` after each stage.
 - There is no resume: queueing a paper again, after a failure or a success, runs and pays for every stage again.
 
-## Paper chat
+## Agents
 
-`PaperChatAgent` (`src/services/paper_chat_agent.py`) runs on Claude Managed Agents. The agent (`agents/paper-chat.md`: model, system prompt and tools) and its environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json`; without it, chat answers 503 and everything else works. A change to either file takes effect only after `ant apply` (`deployment/infra.md`). `agents/paper-chat.md` is code, not docs: the owner merges a change to it.
+Summaries (`SummaryService`) and paper chat (`PaperChatAgent`) run on Claude Managed Agents and share `src/services/agent_session.py`. The agents (`agents/*.md`: model, system prompt and tools) and their environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json` and does not start without them. A change to these files takes effect only after `ant apply` (`deployment/infra.md`). `agents/*.md` is code, not docs: the owner merges a change to it.
+
+The agents' tools only read the library, on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
+
+### Summaries
+
+- One session per summary. The message holds the paper and the titles, abstracts and listen state of the finished papers. The agent may read up to 2 of them with `read_paper` to compare, only where it helps the listener.
+- Without the library (a database or storage error), the summary is written without a comparison.
+- Managed Agents has no automatic model fallback, so a refused paper is run again on `FALLBACK_MODEL`.
+
+### Paper chat
 
 - One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
 - The user can select up to 5 papers, which go in whole. For anything else the agent finds papers itself with its two tools, `list_library` and `read_paper` (at most 5 reads per question), which the backend runs (`PaperLibrary`, `src/services/paper_library.py`).
-- Both tools only read the library, on purpose: paper text is untrusted, so a prompt injection has nothing to act with. For the same reason the chat renders no images.
+- The chat renders no images: paper text is untrusted, and an image address could leak the conversation.
 
 ## Storage
 
@@ -78,7 +88,7 @@ The state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes
 - No CORS middleware, on purpose: the browser only talks to its own origin, and `frontend/server.js` (prod) or `server.proxy` in `frontend/vite.config.ts` (dev) proxies `/api`. Prod backend has internal ingress only.
 - `frontend/server.js` listens on `127.0.0.1` unless `HOST` is set; `frontend/Dockerfile` sets `HOST=0.0.0.0` so the container is reachable. Every local server binds loopback only.
 - Chat errors: the stream's `error` event carries only the fixed messages in `backend/app/safe_errors.py`; the real error is logged through `redact()`, without a traceback. Never put `str(exc)` or a raw event in a response.
-- `prompts/summarize_paper.txt` uses `.format()` placeholders (`{paper_content}`, `{title}`, `{authors}`, `{published}`). It asks for HTML, which `frontend/src/components/RichSummaryBlock.tsx` sanitises (`frontend/src/lib/summaryHtml.ts`) and renders.
+- The summary agent returns HTML, which `frontend/src/components/RichSummaryBlock.tsx` sanitises (`frontend/src/lib/summaryHtml.ts`) and renders.
 - The look (colours, fonts, corners, motion, dark mode) is set in `frontend/src/styles.css`. Use its role names (`bg-surface`, `text-muted`), never a Tailwind palette colour, or dark mode breaks (the pink queue panel looks the same in both modes, so its `bg-white` is fine). Whatever floats at the bottom of the screen adds up `--tab-bar-space` and `--player-space`.
 - Frontend polling pauses after `IDLE_PAUSE_MS` (60s) with no active job so the container apps can scale to zero. Do not remove it.
 - Deploy: production changes only when the owner presses the **Deploy** workflow (main only, builds the chosen SHA's images if missing, rollback = an older SHA; see `deployment/github.md`). Every run waits in GitHub for the owner's approval (`production` requires the owner as reviewer). `scripts/ship.sh` is the laptop fallback and refuses a dirty tree on purpose. The deploy scripts have offline tests in `tests/deploy_scripts/` (a fake `az`). First request after idle is slow, and the shared serverless SQL DB can return transient 500s after a pause. Both are explained in `deployment/operations.md`.

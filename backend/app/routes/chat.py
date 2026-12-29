@@ -38,10 +38,6 @@ def _sse(event: str, data: dict) -> str:
 
 @router.post("/stream")
 def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
-    chat_agent = state.chat_agent
-    if chat_agent is None:
-        raise HTTPException(status_code=503, detail="Chat is not configured")
-
     papers = [_load_paper(arxiv_id) for arxiv_id in payload.arxiv_ids]
     messages: list[ChatTurn] = [
         {"role": m.role, "content": m.content} for m in payload.messages
@@ -50,7 +46,9 @@ def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
     def event_stream() -> Iterator[str]:
         try:
             yield _sse("status", {"status": "thinking"})
-            for item in chat_agent.stream_answer(papers, messages, payload.session_id):
+            for item in state.chat_agent.stream_answer(
+                papers, messages, payload.session_id
+            ):
                 if isinstance(item, SessionStarted):
                     yield _sse("session", {"session_id": item.session_id})
                 elif isinstance(item, Retrying):

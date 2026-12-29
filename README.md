@@ -45,7 +45,7 @@ The browser only ever talks to the web server that serves the React app, which p
 
 - **Python 3.13, FastAPI, uvicorn**: API, job queue and chat streaming (server-sent events).
 - **python-statemachine**: the paper-processing state machine.
-- **Claude API**: paper summaries, and paper chat on Claude Managed Agents.
+- **Claude Managed Agents**: paper summaries and paper chat.
 - **ElevenLabs API**: text-to-speech audio.
 - **markitdown**: PDF to markdown extraction.
 - **React, TypeScript, Vite, Tailwind CSS**: the web UI.
@@ -58,8 +58,7 @@ The browser only ever talks to the web server that serves the React app, which p
 - `src/`: shared domain models, services and pipeline
 - `backend/`: FastAPI API server
 - `frontend/`: React UI
-- `agents/`, `environments/`: the paper chat agent, applied with `ant apply`
-- `prompts/`: the summary prompt
+- `agents/`, `environments/`: the summary and chat agents, applied with `ant apply`
 - `infra/`, `scripts/`: Azure infrastructure and deploy scripts
 
 ## More

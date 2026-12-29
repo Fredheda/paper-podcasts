@@ -11,7 +11,7 @@
 # The images are built from `git archive <sha>` in a temporary directory, never
 # from the working tree, so the :<git-sha> tag is honest for any commit,
 # including one that is not checked out. The backend context is the repo root
-# because it imports the sibling `src/` and `prompts/` directories.
+# because it imports the sibling `src/` directory.
 #
 # Usage: ./scripts/build-push.sh [full-commit-sha]   (default: HEAD)
 set -euo pipefail

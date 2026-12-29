@@ -2,7 +2,6 @@
 
 import os
 from contextlib import asynccontextmanager
-from typing import Optional
 
 from src.pipeline.paper_pipeline import PaperPipeline
 from src.services.anthropic_client import build_anthropic_client
@@ -20,7 +19,7 @@ from src.services.speech_service import SpeechService
 from src.services.sqlite_metadata_service import SqliteMetadataService
 from src.services.summary_service import SummaryService
 
-from .config import AGENT_LOCK_FILE, DATA_DIR, STORAGE_BACKEND, SUMMARY_PROMPT_FILE
+from .config import AGENT_LOCK_FILE, DATA_DIR, STORAGE_BACKEND
 
 
 class AppState:
@@ -28,7 +27,7 @@ class AppState:
 
     arxiv: ArxivService
     processing: ProcessingManager
-    chat_agent: Optional[PaperChatAgent]
+    chat_agent: PaperChatAgent
     blob_service: ArtifactStore
     metadata_service: MetadataStore
     paper_library: PaperLibrary
@@ -54,19 +53,21 @@ async def lifespan(_: object):
         state.blob_service = LocalFileStorageService(root_dir=papers_dir)
         state.metadata_service = SqliteMetadataService(DATA_DIR / "podcasts.db")
 
+    state.paper_library = PaperLibrary(state.metadata_service, state.blob_service)
     state.arxiv = ArxivService()
     state.processing = ProcessingManager(
         PaperPipeline(
             arxiv_service=state.arxiv,
             pdf_service=PdfService(),
-            summary_service=SummaryService(anthropic_client, SUMMARY_PROMPT_FILE),
+            summary_service=SummaryService.from_lock_file(
+                anthropic_client, state.paper_library, AGENT_LOCK_FILE
+            ),
             speech_service=SpeechService(api_key=elevenlabs_api_key),
             papers_dir=papers_dir,
             blob_service=state.blob_service,
             metadata_service=state.metadata_service,
         )
     )
-    state.paper_library = PaperLibrary(state.metadata_service, state.blob_service)
     state.chat_agent = PaperChatAgent.from_lock_file(
         anthropic_client, state.paper_library, AGENT_LOCK_FILE
     )

@@ -6,7 +6,7 @@ How to run Paper Podcasts locally, run the checks, and make a change.
 
 - Python 3.13 (pinned by `.python-version`), managed with Poetry (`pyproject.toml` and `poetry.lock`). There is no `requirements.txt`.
 - Node 24 (what `frontend/Dockerfile` and CI use)
-- An Anthropic sign-in (summaries and chat): install the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) and run `ant auth login`. No API key is needed; an `ANTHROPIC_API_KEY` would take priority, so leave it unset. Chat also needs the agent in `claude-lock.json`, in the workspace you sign in to: see [infra.md](../deployment/infra.md#paper-chat-agent). Without it, only chat is off.
+- An Anthropic sign-in (summaries and chat): install the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) and run `ant auth login`. No API key is needed; an `ANTHROPIC_API_KEY` would take priority, so leave it unset. Sign in to the workspace that holds the agents in `claude-lock.json`: see [infra.md](../deployment/infra.md#agents).
 - An ElevenLabs API key (audio). The account needs a paid plan: the free tier cannot use voice library voices through the API.
 
 ## Environment variables
@@ -57,7 +57,7 @@ There is no CORS middleware, because the browser never talks to the backend dire
 poetry run python -m tests.e2e_backend.launcher   # 127.0.0.1:8100
 ```
 
-Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary and chat calls, and ElevenLabs text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__chat_requests`, `POST /__gate/release`; only the launcher adds them. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
+Runs the real routes, queue, pipeline and local storage in a temp directory. Only arXiv search and download, the Claude summary and chat agents, and ElevenLabs text-to-speech are scripted (`tests/e2e_backend/fakes.py`). Test-only routes: `POST /__reset`, `GET /__chat_requests`, `POST /__gate/release`; only the launcher adds them. Point `server.js` at it with `BACKEND_URL=http://127.0.0.1:8100`. The browser suite starts it itself.
 
 ## Browser tests
 

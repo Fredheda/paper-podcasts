@@ -1,4 +1,4 @@
-"""The finished papers in the library, as the paper chat reads them."""
+"""The finished papers in the library, as the agents read them."""
 
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -20,9 +20,12 @@ class PaperLibrary:
         self._artifacts = artifacts
 
     def catalogue(self) -> list[dict[str, Any]]:
-        """What identifies each finished paper, without its text."""
+        """What describes each finished paper, without its text."""
         return [
-            {key: row[key] for key in ("arxiv_id", "title", "abstract")}
+            {
+                key: row[key]
+                for key in ("arxiv_id", "title", "abstract", "listen_status")
+            }
             for row in self._metadata.list_papers()
             if row["status"] == "completed"
         ]

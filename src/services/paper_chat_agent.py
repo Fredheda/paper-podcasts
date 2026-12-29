@@ -1,9 +1,7 @@
 """Paper chat on Claude Managed Agents.
 
-The agent and its environment are defined in `agents/` and `environments/` and
-created with `ant apply`, which records their IDs in `claude-lock.json`. This
-module starts and continues sessions of that agent, and answers its two tools:
-`list_library` and `read_paper`. Both only read.
+Starts and continues sessions of the paper chat agent (`agents/paper-chat.md`),
+and answers its two tools: `list_library` and `read_paper`. Both only read.
 """
 
 import json
@@ -16,23 +14,21 @@ from anthropic import Anthropic
 from anthropic.types.beta.sessions.beta_managed_agents_agent_custom_tool_use_event import (
     BetaManagedAgentsAgentCustomToolUseEvent,
 )
-from anthropic.types.beta.sessions.beta_managed_agents_document_block_param import (
-    BetaManagedAgentsDocumentBlockParam,
-)
-from anthropic.types.beta.sessions.beta_managed_agents_text_block_param import (
-    BetaManagedAgentsTextBlockParam,
-)
 
+from .agent_session import (
+    ENVIRONMENT_FILE,
+    ContentBlock,
+    answer_tool,
+    paper_block,
+    read_resource_ids,
+    run_turn,
+    text_block,
+)
 from .paper_library import ChatPaper, PaperLibrary
 
 AGENT_FILE = "./agents/paper-chat.md"
-ENVIRONMENT_FILE = "./environments/paper-chat.yaml"
 PAPERS_KEY = "papers"
 MAX_READS_PER_QUESTION = 5  # Each paper read costs its full text in tokens
-
-type ContentBlock = (
-    BetaManagedAgentsDocumentBlockParam | BetaManagedAgentsTextBlockParam
-)
 
 
 class ChatTurn(TypedDict):
@@ -67,14 +63,6 @@ class ReadingPaper:
 type ChatUpdate = SessionStarted | Retrying | SearchingLibrary | ReadingPaper | str
 
 
-class ChatSessionError(RuntimeError):
-    """A session stopped without an answer; `error_type` is the API's name for why."""
-
-    def __init__(self, reason: str, error_type: str, detail: str) -> None:
-        super().__init__(f"Chat session {reason} ({error_type}: {detail})")
-        self.error_type = error_type
-
-
 class PaperChatAgent:
     """Streams answers from the paper chat agent, one session per conversation."""
 
@@ -93,16 +81,13 @@ class PaperChatAgent:
     @classmethod
     def from_lock_file(
         cls, client: Anthropic, library: PaperLibrary, lock_file: Path
-    ) -> Optional[Self]:
-        """Build from `claude-lock.json`; None when the agent was never applied."""
-        if not lock_file.exists():
-            return None
-        resources = json.loads(lock_file.read_text(encoding="utf-8"))["resources"]
+    ) -> Self:
+        ids = read_resource_ids(lock_file)
         return cls(
             client=client,
             library=library,
-            agent_id=resources[AGENT_FILE]["id"],
-            environment_id=resources[ENVIRONMENT_FILE]["id"],
+            agent_id=ids[AGENT_FILE],
+            environment_id=ids[ENVIRONMENT_FILE],
         )
 
     def stream_answer(
@@ -124,7 +109,7 @@ class PaperChatAgent:
         papers_key = ",".join(sorted(paper.arxiv_id for paper in papers))
 
         if session_id and self._can_continue(session_id, papers_key):
-            content: list[ContentBlock] = [{"type": "text", "text": question}]
+            content: list[ContentBlock] = [text_block(question)]
         else:
             session_id = self.client.beta.sessions.create(
                 agent=self.agent_id,
@@ -133,8 +118,8 @@ class PaperChatAgent:
             ).id
             yield SessionStarted(session_id)
             content = [
-                *(_document(paper) for paper in papers),
-                {"type": "text", "text": _with_history(messages[:-1], question)},
+                *(paper_block(paper) for paper in papers),
+                text_block(_with_history(messages[:-1], question)),
             ]
 
         yield from self._stream_turn(session_id, content)
@@ -154,39 +139,27 @@ class PaperChatAgent:
     ) -> Iterator[ChatUpdate]:
         previews: dict[str, str] = {}
         reads = 0
-        last_error = ("unknown", "no error reported")
-        events = self.client.beta.sessions.events
-        # The stream has no replay, so it is opened before the message is sent.
-        with events.stream(session_id, event_deltas=["agent.message"]) as stream:
-            events.send(
-                session_id, events=[{"type": "user.message", "content": content}]
-            )
-            for event in stream:
-                if event.type == "event_delta":
-                    chunk = event.delta.content.text
-                    previews[event.event_id] = previews.get(event.event_id, "") + chunk
-                    yield chunk
-                elif event.type == "agent.message":
-                    # Deltas can stop early; the message always has the full text.
-                    text = "".join(b.text for b in event.content if b.type == "text")
-                    # Another message can follow a tool call, hence the paragraph end.
-                    yield text[len(previews.pop(event.id, "")) :] + "\n\n"
-                elif event.type == "agent.custom_tool_use":
-                    if event.name == "read_paper":
-                        reads += 1
-                    yield from self._answer_tool(session_id, event, reads)
-                elif event.type == "session.error":
-                    last_error = (event.error.type, event.error.message)
-                    if event.error.retry_status.type == "retrying":
-                        yield Retrying()
-                elif event.type == "session.status_idle":
-                    if event.stop_reason.type == "end_turn":
-                        return
-                    if event.stop_reason.type != "requires_action":
-                        raise ChatSessionError(event.stop_reason.type, *last_error)
-                elif event.type == "session.status_terminated":
-                    raise ChatSessionError("terminated", *last_error)
-        raise ChatSessionError("stream ended early", *last_error)
+        for event in run_turn(
+            self.client, session_id, content, event_deltas=["agent.message"]
+        ):
+            if event.type == "event_delta":
+                chunk = event.delta.content.text
+                previews[event.event_id] = previews.get(event.event_id, "") + chunk
+                yield chunk
+            elif event.type == "agent.message":
+                # Deltas can stop early; the message always has the full text.
+                text = "".join(b.text for b in event.content if b.type == "text")
+                # Another message can follow a tool call, hence the paragraph end.
+                yield text[len(previews.pop(event.id, "")) :] + "\n\n"
+            elif event.type == "agent.custom_tool_use":
+                if event.name == "read_paper":
+                    reads += 1
+                yield from self._answer_tool(session_id, event, reads)
+            elif (
+                event.type == "session.error"
+                and event.error.retry_status.type == "retrying"
+            ):
+                yield Retrying()
 
     def _answer_tool(
         self,
@@ -196,39 +169,20 @@ class PaperChatAgent:
     ) -> Iterator[SearchingLibrary | ReadingPaper]:
         if call.name == "list_library":
             yield SearchingLibrary()
-            result = _text(json.dumps(self.library.catalogue(), ensure_ascii=False))
+            result = text_block(
+                json.dumps(self.library.catalogue(), ensure_ascii=False)
+            )
         elif reads > MAX_READS_PER_QUESTION:
-            result = _text(
+            result = text_block(
                 f"Only {MAX_READS_PER_QUESTION} papers can be read per question. "
                 "Answer from the ones you have, and say which you did not read."
             )
         elif paper := self.library.read(str(call.input.get("arxiv_id"))):
             yield ReadingPaper(paper.title)
-            result = _document(paper)
+            result = paper_block(paper)
         else:
-            result = _text("The library has no paper with this arxiv_id.")
-        self.client.beta.sessions.events.send(
-            session_id,
-            events=[
-                {
-                    "type": "user.custom_tool_result",
-                    "custom_tool_use_id": call.id,
-                    "content": [result],
-                }
-            ],
-        )
-
-
-def _text(text: str) -> BetaManagedAgentsTextBlockParam:
-    return {"type": "text", "text": text}
-
-
-def _document(paper: ChatPaper) -> BetaManagedAgentsDocumentBlockParam:
-    return {
-        "type": "document",
-        "title": f"{paper.title} ({paper.arxiv_id})",
-        "source": {"type": "text", "media_type": "text/plain", "data": paper.text},
-    }
+            result = text_block("The library has no paper with this arxiv_id.")
+        answer_tool(self.client, session_id, call.id, result)
 
 
 def _with_history(earlier: Sequence[ChatTurn], question: str) -> str:

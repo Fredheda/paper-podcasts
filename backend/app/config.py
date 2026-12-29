@@ -9,7 +9,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(REPO_ROOT / ".env")
 
 DATA_DIR = REPO_ROOT / "data"
-SUMMARY_PROMPT_FILE = REPO_ROOT / "prompts" / "summarize_paper.txt"
 
 # IDs of the Managed Agents resources, written by `ant apply`.
 AGENT_LOCK_FILE = REPO_ROOT / "claude-lock.json"
