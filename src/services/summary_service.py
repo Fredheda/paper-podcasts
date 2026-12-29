@@ -57,7 +57,7 @@ class SummaryService:
         """
         message = [
             paper_block(ChatPaper(paper.arxiv_id, paper.title, content)),
-            text_block(_request(paper, self._other_papers(paper))),
+            text_block(_request(paper, self.library.catalogue())),
         ]
         try:
             return self._run(self.agent_id, message)
@@ -90,14 +90,6 @@ class SummaryService:
         if not summary.strip():
             raise RuntimeError("Claude returned no summary")
         return summary
-
-    def _other_papers(self, paper: Paper) -> list[dict[str, Any]]:
-        try:
-            catalogue = self.library.catalogue()
-        except Exception as e:
-            logger.warning(f"Summarizing without the library: {e}")
-            return []
-        return [entry for entry in catalogue if entry["arxiv_id"] != paper.arxiv_id]
 
     def _read(self, arxiv_id: str, reads: int) -> ContentBlock:
         if reads > MAX_READS:

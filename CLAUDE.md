@@ -65,7 +65,7 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 ### Summaries
 
 - One session per summary. The message holds the paper and the titles, abstracts and listen state of the finished papers. The agent may read up to 2 of them with `read_paper` to compare, only where it helps the listener.
-- Without the library (a database or storage error), the summary is written without a comparison.
+- A library paper that cannot be read is left out of the comparison; the summary goes on.
 - Managed Agents has no automatic model fallback, so a refused paper is run again on `FALLBACK_MODEL`.
 
 ### Paper chat

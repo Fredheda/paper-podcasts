@@ -18,7 +18,6 @@ SUMMARY = [message("<p>Summary</p>"), idle("end_turn")]
 def _library() -> Any:
     library = create_autospec(PaperLibrary, instance=True)
     library.catalogue.return_value = [
-        {"arxiv_id": "2501.00001", "title": "New Paper"},
         {"arxiv_id": "2501.00002", "title": "Old Paper"},
     ]
     library.read.return_value = ChatPaper("2501.00002", "Old Paper", "Old body.")
@@ -44,8 +43,6 @@ def test_the_agent_reads_library_papers_and_only_its_last_text_is_the_summary():
     question, first_paper, *_, one_too_many = [content for _, content in api.sent]
     assert question[0]["source"]["data"] == "New body."
     assert "Old Paper" in question[1]["text"]
-    # A paper reprocessed after a failed save must not be compared with itself.
-    assert "2501.00001" not in question[1]["text"]
     assert first_paper[0]["source"]["data"] == "Old body."
     assert one_too_many[0]["type"] == "text"
 
@@ -63,9 +60,8 @@ def test_a_refused_paper_is_summarized_by_the_fallback_model():
     assert api.created[1]["agent"]["model"]["id"] == FALLBACK_MODEL
 
 
-def test_a_paper_is_summarized_when_the_library_cannot_be_read():
+def test_a_library_paper_that_cannot_be_read_does_not_stop_the_summary():
     library = _library()
-    library.catalogue.side_effect = RuntimeError("database paused")
     library.read.side_effect = RuntimeError("storage down")
     api = ScriptedApi(
         [

@@ -24,7 +24,7 @@ flowchart LR
     PM --> P["PaperPipeline<br/>(state machine)"]
     P --> A["arXiv<br/>download"]
     P --> X["PDF to markdown<br/>(markitdown)"]
-    P --> L["LLM summary<br/>(Claude)"]
+    P --> L["LLM summary<br/>(Claude Managed Agents)"]
     P --> T["Text-to-speech<br/>(ElevenLabs)"]
     API --> S[("Artifacts + metadata<br/>local, or Blob Storage + Azure SQL")]
     P --> S
