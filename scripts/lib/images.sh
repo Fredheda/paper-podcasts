@@ -8,7 +8,7 @@ RG=rg-chatbot
 
 # "<acr repository>|<container app>|<dockerfile>|<build context>", in the
 # order the apps are built and rolled. The backend context is the repo root
-# because it imports the sibling `src/` and `prompts/` directories.
+# because it imports the sibling `src/` directory.
 IMAGES=(
   "podcasts-agent|ca-podcasts-agent|backend/Dockerfile|."
   "podcasts-web|ca-podcasts-web|frontend/Dockerfile|frontend"

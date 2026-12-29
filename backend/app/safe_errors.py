@@ -11,7 +11,7 @@ import re
 from anthropic import AuthenticationError
 from anthropic.lib.credentials import WorkloadIdentityError
 
-from src.services.paper_chat_agent import ChatSessionError
+from src.services.agent_session import AgentSessionError
 
 GENERIC_CHAT_ERROR = "The assistant hit an error. Please try again."
 _SIGN_IN_FAILED = "The server could not sign in to Claude."
@@ -36,7 +36,7 @@ def chat_error_message(exc: Exception) -> str:
     """The fixed text the chat shows for this error."""
     if isinstance(exc, (AuthenticationError, WorkloadIdentityError)):
         return _SIGN_IN_FAILED
-    if isinstance(exc, ChatSessionError) and exc.error_type == "billing_error":
+    if isinstance(exc, AgentSessionError) and exc.error_type == "billing_error":
         return _BILLING_PROBLEM
     return GENERIC_CHAT_ERROR
 

@@ -11,8 +11,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from anthropic import Anthropic
-
 from src.models.paper import Author, Paper
 from src.services.arxiv_service import ArxivService
 from src.services.paper_chat_agent import (
@@ -24,7 +22,7 @@ from src.services.paper_chat_agent import (
     SearchingLibrary,
     SessionStarted,
 )
-from src.services.paper_library import ChatPaper, PaperLibrary
+from src.services.paper_library import ChatPaper
 from src.services.speech_service import SpeechService
 from src.services.summary_service import SummaryService
 
@@ -76,14 +74,6 @@ def _generate_audio(_: SpeechService, summary: str) -> bytes:
     return make_mp3()
 
 
-def _agent_from_lock_file(
-    client: Anthropic, library: PaperLibrary, lock_file: Path
-) -> PaperChatAgent:
-    return PaperChatAgent(
-        client, library, agent_id="agent_e2e", environment_id="env_e2e"
-    )
-
-
 def _stream_answer(
     agent: PaperChatAgent,
     papers: Sequence[ChatPaper],
@@ -126,7 +116,6 @@ def install_fakes() -> None:
         (ArxivService, "download_paper", _download_paper),
         (SummaryService, "summarize", _summarize),
         (SpeechService, "generate_audio", _generate_audio),
-        (PaperChatAgent, "from_lock_file", staticmethod(_agent_from_lock_file)),
         (PaperChatAgent, "stream_answer", _stream_answer),
     ]
     for cls, name, fake in fakes:
