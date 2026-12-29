@@ -83,7 +83,7 @@ export async function updateListenStatus(
 }
 
 /** What a chat without new text is waiting for. */
-export type ChatStatus = 'connecting' | 'waking' | 'reading' | 'retrying';
+export type ChatStatus = 'connecting' | 'reading' | 'retrying';
 
 export const CHAT_SILENCE_MS = 120_000;
 const CONNECTION_LOST = 'The connection was lost. Please try again.';
@@ -107,10 +107,10 @@ export async function streamChat(
   let silence: ReturnType<typeof setTimeout> | undefined;
   const restartSilence = (): void => {
     clearTimeout(silence);
-    silence = setTimeout(
-      () => controller.abort(new DOMException('No answer for two minutes. Please try again.', 'TimeoutError')),
-      CHAT_SILENCE_MS
-    );
+    silence = setTimeout(() => {
+      handlers.onError('No answer for two minutes. Please try again.');
+      controller.abort();
+    }, CHAT_SILENCE_MS);
   };
 
   restartSilence();
@@ -170,7 +170,6 @@ export async function streamChat(
     handlers.onError(CONNECTION_LOST);
   } catch {
     if (!controller.signal.aborted) handlers.onError(CONNECTION_LOST);
-    else if (controller.signal.reason.name === 'TimeoutError') handlers.onError(controller.signal.reason.message);
   } finally {
     clearTimeout(silence);
   }

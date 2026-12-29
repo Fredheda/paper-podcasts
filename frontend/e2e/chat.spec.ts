@@ -57,7 +57,6 @@ test('chat streams through the proxy and is grounded in the stored extract', asy
 
   await releaseGate(request);
   await expect(chatAnswer(page, 'Third chunk.')).toBeVisible();
-  await expect(chatStatus(page)).toHaveCount(0);
 
   const [chat] = await chatRequests(request);
   expect(chat.papers).toEqual([

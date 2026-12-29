@@ -14,13 +14,8 @@ from anthropic.lib.credentials import WorkloadIdentityError
 from src.services.paper_chat_agent import ChatSessionError
 
 GENERIC_CHAT_ERROR = "The assistant hit an error. Please try again."
-_CLAUDE_BUSY = "Claude is busy right now. Please try again in a few minutes."
 _SIGN_IN_FAILED = "The server could not sign in to Claude."
-_SESSION_ERRORS = {
-    "billing_error": "The Claude account has a billing problem, such as no credit left.",
-    "model_overloaded_error": _CLAUDE_BUSY,
-    "model_rate_limited_error": _CLAUDE_BUSY,
-}
+_BILLING_PROBLEM = "The Claude account has a billing problem, such as no credit left."
 
 _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bsk-[\w*-]{4,}"), "[redacted-key]"),
@@ -41,8 +36,8 @@ def chat_error_message(exc: Exception) -> str:
     """The fixed text the chat shows for this error."""
     if isinstance(exc, (AuthenticationError, WorkloadIdentityError)):
         return _SIGN_IN_FAILED
-    if isinstance(exc, ChatSessionError):
-        return _SESSION_ERRORS.get(exc.error_type, GENERIC_CHAT_ERROR)
+    if isinstance(exc, ChatSessionError) and exc.error_type == "billing_error":
+        return _BILLING_PROBLEM
     return GENERIC_CHAT_ERROR
 
 

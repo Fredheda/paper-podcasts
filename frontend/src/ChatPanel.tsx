@@ -12,10 +12,8 @@ type Props = {
   onDeselect: (arxivId: string) => void;
 };
 
-const WAKING_AFTER_MS = 4_000;
 const STATUS_TEXT: Record<ChatStatus, string> = {
-  connecting: 'Connecting…',
-  waking: 'The server is waking up. This can take a minute…',
+  connecting: 'Connecting. This can take a minute if the server was asleep…',
   reading: 'Claude is reading and thinking…',
   retrying: 'Claude hit a problem and is trying again…'
 };
@@ -42,12 +40,6 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, status]);
-
-  useEffect(() => {
-    if (status !== 'connecting') return;
-    const timer = setTimeout(() => setStatus('waking'), WAKING_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [status]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
