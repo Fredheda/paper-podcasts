@@ -1,12 +1,9 @@
 # OS / editor
 .DS_Store
 
-# Env / secrets. frontend/.env.production is tracked on purpose (it holds only
-# a public API base URL); an ignore pattern does not untrack a tracked file.
+# Env / secrets.
 .env
 .env*
-!.env.example
-!frontend/.env.production
 *.pem
 *.key
 *.p12
@@ -41,30 +38,16 @@ frontend/test-results/
 *.pdf
 *.mp3
 data/*
-summaries/*
-extracted_content/*
+summaries/
+extracted_content/
 
-# Notebooks / experiments
-notebooks/.DS_Store
-notebooks/papers/*
-notebooks/downloads/*
-notebooks/audio/*
-notebooks/extracted_content/*
-notebooks/summaries/*
-notebooks/experimentation.ipynb
-notebooks/anthropic_experimentation.ipynb
-langgraph.ipynb
+# Local experiments: they can hold keys and must not make the tree dirty
+*.ipynb
+notebooks/
+legacy/
+streamlit/
+examples/
 graph.mmd
-
-# Legacy / examples
-legacy/*
-streamlit/legacy/*
-streamlit/examples/*
-examples/data/*
-examples/papers/*
-
-# Local docs / local overrides
-src/services/llm_service.py
 
 # Frontend build artifacts
 frontend/node_modules

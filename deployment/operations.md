@@ -32,7 +32,7 @@ There are three independent idle clocks, not one:
 2. `PlaygroundDB`, a serverless Azure SQL database shared with `Portfolio`. It auto-pauses after 60 minutes (`autoPauseDelayInMinutes: 60`), independently of the container apps.
 3. The frontend's polling (`POLL_INTERVAL_MS` and `IDLE_PAUSE_MS` in `frontend/src/App.tsx`). It pauses after 60 seconds with no active or queued job and resumes on tab focus or a search or enqueue. Without this, an open tab would poll forever and neither container app could finish its cooldown.
 
-A replica that dies mid-processing loses only the LLM and text-to-speech spend of the stage in flight. Re-triggering the job resumes from the last durably saved stage.
+The job queue lives in memory. A replica that dies mid-processing loses its jobs, and queueing a paper again runs, and pays for, every stage again.
 
 ## Known gotcha: transient 500s after a long idle period
 

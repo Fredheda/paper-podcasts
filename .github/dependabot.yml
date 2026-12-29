@@ -31,7 +31,7 @@ updates:
       npm-minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
-    # Major frontend bumps (express 5, React 19, jsdom 30) need code changes
+    # Major frontend bumps (express 5, React 19) need code changes
     # and are done by hand as planned work, not as Dependabot PRs.
     ignore:
       - dependency-name: "*"

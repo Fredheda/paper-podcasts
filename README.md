@@ -32,12 +32,10 @@ flowchart LR
 ```
 
 A shared pipeline in `src/` takes each paper through four stages. A state machine
-(`python-statemachine`) guards every transition, so a stage never runs twice and a
-failed or interrupted job resumes from the last saved stage. A background
-`ProcessingManager` runs several jobs concurrently and queues the overflow.
+(`python-statemachine`) allows only valid status changes. A background
+`ProcessingManager` runs up to five jobs at once and queues the rest.
 
-Every service sits behind a provider interface (LLM, text-to-speech), and storage sits
-behind an artifact store and a metadata store. Locally these are the filesystem and
+Storage sits behind an artifact store and a metadata store. Locally these are the filesystem and
 SQLite, with no cloud setup. In production they are Azure Blob Storage and Azure SQL.
 
 The browser only ever talks to the web server that serves the React app, which proxies
@@ -61,7 +59,7 @@ The browser only ever talks to the web server that serves the React app, which p
 - `backend/`: FastAPI API server
 - `frontend/`: React UI
 - `agents/`, `environments/`: the paper chat agent, applied with `ant apply`
-- `prompts/`: LLM prompt templates
+- `prompts/`: the summary prompt
 - `infra/`, `scripts/`: Azure infrastructure and deploy scripts
 
 ## More
