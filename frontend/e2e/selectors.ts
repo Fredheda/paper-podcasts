@@ -35,6 +35,11 @@ export const libraryFilter = (page: Page, name: 'To hear' | 'Heard'): Locator =>
 export const openPaper = (item: Locator, title: string): Locator =>
   item.getByRole('button', { name: title, exact: true });
 export const playPaper = (item: Locator): Locator => item.getByRole('button', { name: /^Play / });
+export const panel = (page: Page): Locator => page.getByRole('region', { name: 'Selected paper' });
+export const panelTitle = (page: Page, title: string): Locator =>
+  panel(page).getByRole('heading', { name: title, exact: true });
+export const readSummary = (page: Page): Locator =>
+  panel(page).getByRole('button', { name: 'Read the summary' });
 export const reader = (page: Page): Locator =>
   page.getByRole('region', { name: 'Summary', exact: true });
 export const markListened = (page: Page): Locator =>

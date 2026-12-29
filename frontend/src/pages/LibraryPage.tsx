@@ -68,6 +68,7 @@ export function LibraryPage({
   onCloseSummary
 }: Props): JSX.Element {
   const [chatOpen, setChatOpen] = useState(false);
+  const [chosenId, setChosenId] = useState<string | null>(null);
 
   const selectedForChatPapers = useMemo(
     () => library.filter((item) => selectedForChat.has(item.arxiv_id)),
@@ -87,14 +88,26 @@ export function LibraryPage({
   }, [library, filter, searchQuery]);
 
   const playable = library.filter((item) => item.audio_url);
-  // Until something is played, the panel offers the next paper to hear.
+  const featuredId = chosenId ?? player.loadedPaper?.arxiv_id;
+  // Until a paper is chosen or played, the panel offers the next one to hear.
   const featured =
-    library.find((item) => item.arxiv_id === player.loadedPaper?.arxiv_id) ??
+    library.find((item) => item.arxiv_id === featuredId) ??
     playable.find((item) => item.listen_status !== 'listened') ??
     playable[0];
   const reading = library.find((item) => item.arxiv_id === readingId);
   const isPlaying = (item: LibraryItem): boolean =>
     player.playing && player.loadedPaper?.arxiv_id === item.arxiv_id;
+
+  function showInPanel(item: LibraryItem): void {
+    setChosenId(item.arxiv_id);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  function togglePlay(item: LibraryItem): void {
+    setChosenId(item.arxiv_id);
+    player.toggle(item);
+  }
 
   function askAbout(item: LibraryItem): void {
     if (!selectedForChat.has(item.arxiv_id)) onToggleChat(item.arxiv_id);
@@ -113,7 +126,7 @@ export function LibraryPage({
           isListenUpdating={listenUpdatingIds.has(reading.arxiv_id)}
           playing={isPlaying(reading)}
           onBack={onCloseSummary}
-          onTogglePlay={() => player.toggle(reading)}
+          onTogglePlay={() => togglePlay(reading)}
           onToggleListenStatus={() => onToggleListenStatus(reading)}
           canAsk={
             reading.status === 'completed' &&
@@ -185,11 +198,12 @@ export function LibraryPage({
                   <LibraryCard
                     key={item.arxiv_id}
                     item={item}
+                    showing={item.arxiv_id === featured?.arxiv_id}
                     playing={isPlaying(item)}
                     inChat={selectedForChat.has(item.arxiv_id)}
                     chatLimitReached={selectedForChat.size >= MAX_CHAT_PAPERS}
-                    onOpen={() => onOpenSummary(item.arxiv_id)}
-                    onTogglePlay={() => player.toggle(item)}
+                    onShow={() => showInPanel(item)}
+                    onTogglePlay={() => togglePlay(item)}
                     onToggleChat={() => onToggleChat(item.arxiv_id)}
                   />
                 ))}
