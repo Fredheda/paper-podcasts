@@ -4,7 +4,7 @@ from src.services.whiteboard import time_board
 
 def test_steps_start_when_their_cue_is_spoken():
     text = "Findings\n\nThe cat sat. It\u2019s a cat, p < 0.05. So the cat sat."
-    cues = ["it's a CAT", "never said", "the cat"]
+    cues = ["it's a CAT", "never said", "?!", "the cat"]
     board = Board.model_validate(
         {
             "sections": ["1. Cats"],
@@ -18,7 +18,12 @@ def test_steps_start_when_their_cue_is_spoken():
     timed = time_board(board, [(c, float(i)) for i, c in enumerate(text)])
 
     second = float(text.index("It"))
-    assert [step.start for step in timed.steps] == [text.index("The"), second, second]
+    assert [step.start for step in timed.steps] == [
+        text.index("The"),
+        second,
+        second,
+        second,
+    ]
     assert [" ".join(word.text for word in words) for words in timed.captions] == [
         "Findings",
         "The cat sat.",

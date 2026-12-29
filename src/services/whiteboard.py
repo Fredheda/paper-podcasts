@@ -55,7 +55,7 @@ def time_board(board: Board, spoken: list[SpokenCharacter]) -> Board:
     for step in board.steps:
         cue = "".join(c for c in step.cue.lower() if c.isalnum())
         found = text.find(cue)
-        if found >= 0:
+        if cue and found >= 0:
             start = letters[found][1]
         steps.append(step.model_copy(update={"start": start}))
     steps.sort(key=lambda step: step.start)
