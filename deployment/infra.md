@@ -43,7 +43,7 @@ ant apply agents/paper-chat.md environments/paper-chat.yaml   # shows the plan, 
 
 The backend can use only an agent in its own workspace, so apply from any other workspace leaves chat failing.
 
-Commit the `claude-lock.json` it writes: it holds the two IDs (not secrets), and the backend reads them from the image. After the first run, press **Deploy** to turn chat on. A later change to a file needs only `ant apply`: new conversations use the new version. A change to the tools also needs the backend that runs them: deploy that first, then `ant apply`.
+Commit the `claude-lock.json` it writes: it holds the two IDs (not secrets), and the backend reads them from the image. After the first run, press **Deploy** to turn chat on. A later change to a file needs only `ant apply`: new conversations use the new version. A change to the tools also needs the backend that runs them: deploy that first, then `ant apply`. Before a rollback to a backend without the tools, apply the matching older `agents/paper-chat.md`, or chat fails when the agent uses one.
 
 Anthropic keeps each conversation (questions, answers and the paper text it read) until its session is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**.
 

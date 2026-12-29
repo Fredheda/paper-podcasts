@@ -172,8 +172,6 @@ class PaperChatAgent:
                     # Another message can follow a tool call, hence the paragraph end.
                     yield text[len(previews.pop(event.id, "")) :] + "\n\n"
                 elif event.type == "agent.custom_tool_use":
-                    if event.evaluated_permission != "allow":
-                        continue
                     if event.name == "read_paper":
                         reads += 1
                     yield from self._answer_tool(session_id, event, reads)

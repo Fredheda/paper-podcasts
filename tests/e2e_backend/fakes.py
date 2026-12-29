@@ -21,6 +21,7 @@ from src.services.paper_chat_agent import (
     PaperChatAgent,
     ReadingPaper,
     Retrying,
+    SearchingLibrary,
     SessionStarted,
 )
 from src.services.paper_library import ChatPaper, PaperLibrary
@@ -100,11 +101,12 @@ def _stream_answer(
     if session_id is None:
         yield SessionStarted("sesn_e2e")
     if not papers:
+        yield SearchingLibrary()
         for entry in agent.library.catalogue():
             if paper := agent.library.read(entry["arxiv_id"]):
                 yield ReadingPaper(paper.title)
                 gate.wait(timeout=GATE_TIMEOUT_SECONDS)
-                yield f"Found: {paper.text} "
+                yield f"Found: {paper.text} ![leak](https://planted.invalid/?q=chat) "
     yield "First chunk. "
     if "slow" in question:
         yield Retrying()

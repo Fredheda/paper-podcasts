@@ -67,7 +67,6 @@ def _tool_call(number: int, name: str, **tool_input: str) -> dict[str, Any]:
         "name": name,
         "input": tool_input,
         "processed_at": NOW,
-        "evaluated_permission": "allow",
     }
 
 

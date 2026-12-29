@@ -5,6 +5,7 @@ import {
   card,
   chatAnswer,
   chatError,
+  chatImages,
   chatInput,
   chatNew,
   chatRetry,
@@ -83,6 +84,8 @@ test('with no paper selected, the chat finds the papers in the library itself', 
 
   await releaseGate(request);
   await expect(chatAnswer(page, 'Body text of the fixture.')).toBeVisible();
+  // An image in an answer could send the conversation to another site.
+  await expect(chatImages(page)).toHaveCount(0);
 });
 
 test('a follow-up question continues the session, and New starts another', async ({
