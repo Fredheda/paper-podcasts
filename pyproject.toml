@@ -4,13 +4,14 @@ version = "0.1.0"
 description = ""
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "arxiv==2.3.1",
+    "arxiv==4.1.1",
     "markitdown[pdf]==0.1.4",
     "python-statemachine==2.5.0",
     "anthropic==2.20.0",
     "python-dotenv==1.2.2",
     "pydantic==2.12.5",
     "elevenlabs==2.82.0",
+    "requests==2.34.2",
 ]
 
 [tool.poetry]

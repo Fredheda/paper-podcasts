@@ -78,14 +78,10 @@ jobs:
       # The locked set is audited as exported, not installed: the locked
       # versions are what ships. --no-deps --disable-pip makes pip-audit read
       # the list as it is, with no resolution of its own.
-      # PYSEC-2026-2275 ignored: blocked by arxiv==2.3.1 pin (requests<2.33);
-      # vuln in requests.utils.extract_zipped_paths, not called;
-      # review 2027-03-01; fix tracked in PP-27. Drop the ignore when
-      # requests is bumped.
       - name: Audit backend (locked set)
         run: |
           poetry export --with backend --without-hashes -o "$RUNNER_TEMP/backend.txt"
-          pipx run pip-audit==2.10.1 -r "$RUNNER_TEMP/backend.txt" --no-deps --disable-pip --ignore-vuln PYSEC-2026-2275
+          pipx run pip-audit==2.10.1 -r "$RUNNER_TEMP/backend.txt" --no-deps --disable-pip
 
   npm-audit:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
