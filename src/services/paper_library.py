@@ -1,0 +1,40 @@
+"""The finished papers in the library, as the paper chat reads them."""
+
+from dataclasses import dataclass
+from typing import Any, Optional
+
+from .artifact_store import ArtifactStore
+from .metadata_store import MetadataStore
+
+
+@dataclass(frozen=True)
+class ChatPaper:
+    arxiv_id: str
+    title: str
+    text: str
+
+
+class PaperLibrary:
+    def __init__(self, metadata: MetadataStore, artifacts: ArtifactStore) -> None:
+        self._metadata = metadata
+        self._artifacts = artifacts
+
+    def catalogue(self) -> list[dict[str, Any]]:
+        """What identifies each finished paper, without its text."""
+        return [
+            {key: row[key] for key in ("arxiv_id", "title", "abstract")}
+            for row in self._metadata.list_papers()
+            if row["status"] == "completed"
+        ]
+
+    def read(self, arxiv_id: str) -> Optional[ChatPaper]:
+        """One paper with its extracted text, or None when there is none."""
+        row = self._metadata.get_paper(arxiv_id)
+        if row is None:
+            return None
+        name = row["cleaned_title"]
+        path = f"{name}/extracted/{name}.md"
+        if not self._artifacts.exists(path):
+            return None
+        text = self._artifacts.download(path).decode("utf-8")
+        return ChatPaper(arxiv_id=arxiv_id, title=row["title"], text=text)

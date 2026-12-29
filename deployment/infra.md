@@ -33,7 +33,7 @@ A failed exchange returns only "Authentication failed". The reason is in the Con
 
 ## Paper chat agent
 
-Paper chat runs on Claude Managed Agents. Two files define it: `agents/paper-chat.md` (model and system prompt) and `environments/paper-chat.yaml`. Create or change them from the repo root with the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) (2.18.0 or later):
+Paper chat runs on Claude Managed Agents. Two files define it: `agents/paper-chat.md` (model, system prompt and tools) and `environments/paper-chat.yaml`. Create or change them from the repo root with the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) (2.18.0 or later):
 
 ```bash
 ant auth login    # pick the workspace that the federation rule above is enabled for
@@ -43,9 +43,9 @@ ant apply agents/paper-chat.md environments/paper-chat.yaml   # shows the plan, 
 
 The backend can use only an agent in its own workspace, so apply from any other workspace leaves chat failing.
 
-Commit the `claude-lock.json` it writes: it holds the two IDs (not secrets), and the backend reads them from the image. After the first run, press **Deploy** to turn chat on. A later change to a file needs only `ant apply`: new conversations use the new version.
+Commit the `claude-lock.json` it writes: it holds the two IDs (not secrets), and the backend reads them from the image. After the first run, press **Deploy** to turn chat on. A later change to a file needs only `ant apply`: new conversations use the new version. A change to the tools also needs the backend that runs them: deploy that first, then `ant apply`.
 
-Anthropic keeps each conversation (questions, answers and the attached paper text) until its session is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**.
+Anthropic keeps each conversation (questions, answers and the paper text it read) until its session is deleted. Read or delete sessions in the Claude Console under **Managed Agents**, **Sessions**.
 
 ## Design
 

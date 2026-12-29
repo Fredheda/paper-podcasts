@@ -16,12 +16,14 @@ from anthropic import Anthropic
 from src.models.paper import Author, Paper
 from src.services.arxiv_service import ArxivService
 from src.services.paper_chat_agent import (
-    ChatPaper,
     ChatTurn,
+    ChatUpdate,
     PaperChatAgent,
+    ReadingPaper,
     Retrying,
     SessionStarted,
 )
+from src.services.paper_library import ChatPaper, PaperLibrary
 from src.services.speech_service import SpeechService
 from src.services.summary_service import SummaryService
 
@@ -73,16 +75,20 @@ def _generate_audio(_: SpeechService, summary: str) -> bytes:
     return make_mp3()
 
 
-def _agent_from_lock_file(client: Anthropic, lock_file: Path) -> PaperChatAgent:
-    return PaperChatAgent(client, agent_id="agent_e2e", environment_id="env_e2e")
+def _agent_from_lock_file(
+    client: Anthropic, library: PaperLibrary, lock_file: Path
+) -> PaperChatAgent:
+    return PaperChatAgent(
+        client, library, agent_id="agent_e2e", environment_id="env_e2e"
+    )
 
 
 def _stream_answer(
-    _: PaperChatAgent,
+    agent: PaperChatAgent,
     papers: Sequence[ChatPaper],
     messages: Sequence[ChatTurn],
     session_id: Optional[str] = None,
-) -> Iterator[SessionStarted | Retrying | str]:
+) -> Iterator[ChatUpdate]:
     chat_requests.append(
         {
             "papers": [asdict(paper) for paper in papers],
@@ -93,6 +99,12 @@ def _stream_answer(
     question = messages[-1]["content"]
     if session_id is None:
         yield SessionStarted("sesn_e2e")
+    if not papers:
+        for entry in agent.library.catalogue():
+            if paper := agent.library.read(entry["arxiv_id"]):
+                yield ReadingPaper(paper.title)
+                gate.wait(timeout=GATE_TIMEOUT_SECONDS)
+                yield f"Found: {paper.text} "
     yield "First chunk. "
     if "slow" in question:
         yield Retrying()

@@ -13,7 +13,7 @@ Private deployment behind authentication, not publicly accessible.
 - Browse a library of processed papers, filtered by to hear, heard or in progress.
 - Read an audio-friendly summary for each paper, rendered in the app. The full paper opens on arXiv.
 - Play the generated audio while you move around the app, change its speed, and mark papers as listened.
-- Chat with one or more papers from the library; answers stream in and are grounded in the extracted paper text.
+- Chat with the whole library, or with papers you select; answers stream in and are grounded in the extracted paper text.
 
 ## How it works
 

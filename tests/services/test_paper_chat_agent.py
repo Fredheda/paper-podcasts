@@ -2,19 +2,23 @@
 
 import json
 from typing import Any
+from unittest.mock import create_autospec
 
 import httpx2
 import pytest
 from anthropic import Anthropic
 
 from src.services.paper_chat_agent import (
-    ChatPaper,
+    MAX_READS_PER_QUESTION,
     ChatSessionError,
     ChatTurn,
     PaperChatAgent,
+    ReadingPaper,
     Retrying,
+    SearchingLibrary,
     SessionStarted,
 )
+from src.services.paper_library import ChatPaper, PaperLibrary
 
 NOW = "2026-12-25T00:00:00Z"
 PAPERS = [ChatPaper("2501.00001", "Paper One", "Body of paper one.")]
@@ -56,6 +60,17 @@ def _message(text: str) -> dict[str, Any]:
     }
 
 
+def _tool_call(number: int, name: str, **tool_input: str) -> dict[str, Any]:
+    return {
+        "type": "agent.custom_tool_use",
+        "id": f"sevt_tool_{number}",
+        "name": name,
+        "input": tool_input,
+        "processed_at": NOW,
+        "evaluated_permission": "allow",
+    }
+
+
 ANSWER = [_delta("Hel"), _delta("lo"), _message("Hello there"), _idle("end_turn")]
 
 
@@ -72,6 +87,7 @@ class _ScriptedApi:
         }
         self.created: list[dict[str, Any]] = []
         self.sent: list[tuple[str, list[dict[str, Any]]]] = []
+        self.answered: list[str | None] = []
         self.calls: list[str] = []
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
@@ -89,6 +105,7 @@ class _ScriptedApi:
             self.calls.append("send")
             event = json.loads(request.content)["events"][0]
             self.sent.append((path.split("/")[3], event["content"]))
+            self.answered.append(event.get("custom_tool_use_id"))
             return httpx2.Response(200, json={"data": []})
         if request.method == "POST":
             self.created.append(json.loads(request.content))
@@ -101,7 +118,10 @@ def _agent(api: _ScriptedApi) -> PaperChatAgent:
         api_key="test",
         http_client=httpx2.Client(transport=httpx2.MockTransport(api)),
     )
-    return PaperChatAgent(client, agent_id="agent_1", environment_id="env_1")
+    library = create_autospec(PaperLibrary, instance=True)
+    library.catalogue.return_value = [{"arxiv_id": "2501.00001", "title": "Paper One"}]
+    library.read.return_value = PAPERS[0]
+    return PaperChatAgent(client, library, agent_id="agent_1", environment_id="env_1")
 
 
 def test_first_question_sends_the_papers_and_streams_the_whole_answer():
@@ -111,7 +131,7 @@ def test_first_question_sends_the_papers_and_streams_the_whole_answer():
 
     assert items[0] == SessionStarted("sesn_new")
     # The deltas stopped early; the rest comes from the complete message.
-    assert items[1:] == ["Hel", "lo", " there"]
+    assert items[1:] == ["Hel", "lo", " there\n\n"]
     assert api.calls == ["stream", "send"]
     session_id, content = api.sent[0]
     assert session_id == "sesn_new"
@@ -119,12 +139,46 @@ def test_first_question_sends_the_papers_and_streams_the_whole_answer():
     assert content[1] == {"type": "text", "text": "What is it about?"}
 
 
-def test_follow_up_sends_only_the_question_to_the_same_session():
-    api = _ScriptedApi(ANSWER)
+def test_without_selected_papers_the_agent_reads_them_from_the_library():
+    reads = [
+        _tool_call(number, "read_paper", arxiv_id="2501.00001")
+        for number in range(1, MAX_READS_PER_QUESTION + 2)
+    ]
+    api = _ScriptedApi(
+        [_tool_call(0, "list_library"), *reads, _idle("requires_action"), *ANSWER]
+    )
 
-    items = list(_agent(api).stream_answer(PAPERS, FOLLOW_UP, "sesn_old"))
+    items = list(_agent(api).stream_answer([], FIRST))
 
-    assert "".join(str(item) for item in items) == "Hello there"
+    assert items == [
+        SessionStarted("sesn_new"),
+        SearchingLibrary(),
+        *[ReadingPaper("Paper One")] * MAX_READS_PER_QUESTION,
+        "Hel",
+        "lo",
+        " there\n\n",
+    ]
+    assert api.answered == [None, "sevt_tool_0", *(read["id"] for read in reads)]
+    question, catalogue, first_paper, *_, one_too_many = [
+        content[0] for _, content in api.sent
+    ]
+    assert question["text"] == "What is it about?"
+    assert "Paper One" in catalogue["text"]
+    assert first_paper["source"]["data"] == "Body of paper one."
+    assert one_too_many["type"] == "text"
+
+
+@pytest.mark.parametrize(
+    ("papers", "metadata"),
+    [(PAPERS, {"papers": "2501.00001"}), ([], {})],
+    ids=["selected-papers", "whole-library"],
+)
+def test_follow_up_sends_only_the_question_to_the_same_session(papers, metadata):
+    api = _ScriptedApi(ANSWER, {"metadata": metadata})
+
+    items = list(_agent(api).stream_answer(papers, FOLLOW_UP, "sesn_old"))
+
+    assert "".join(str(item) for item in items).strip() == "Hello there"
     assert api.created == []
     assert api.sent == [("sesn_old", [{"type": "text", "text": "Why?"}])]
 

@@ -58,10 +58,11 @@ The state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes
 
 ## Paper chat
 
-`PaperChatAgent` (`src/services/paper_chat_agent.py`) runs on Claude Managed Agents. The agent (`agents/paper-chat.md`: model and system prompt) and its environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json`; without it, chat answers 503 and everything else works. A change to either file takes effect only after `ant apply` (`deployment/infra.md`). `agents/paper-chat.md` is code, not docs: the owner merges a change to it.
+`PaperChatAgent` (`src/services/paper_chat_agent.py`) runs on Claude Managed Agents. The agent (`agents/paper-chat.md`: model, system prompt and tools) and its environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json`; without it, chat answers 503 and everything else works. A change to either file takes effect only after `ant apply` (`deployment/infra.md`). `agents/paper-chat.md` is code, not docs: the owner merges a change to it.
 
-- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
-- The agent has no tools on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
+- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
+- The user can select up to 5 papers, which go in whole. Otherwise the agent finds papers itself with its two tools, `list_library` and `read_paper` (at most 5 reads per question), which the backend runs (`PaperLibrary`, `src/services/paper_library.py`).
+- Both tools only read the library, on purpose: paper text is untrusted, so a prompt injection has nothing to act with. For the same reason the chat renders no images.
 
 ## Storage
 

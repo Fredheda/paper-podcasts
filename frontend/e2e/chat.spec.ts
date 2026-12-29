@@ -68,6 +68,23 @@ test('chat streams through the proxy and is grounded in the stored extract', asy
   ]);
 });
 
+test('with no paper selected, the chat finds the papers in the library itself', async ({
+  page,
+  request
+}) => {
+  await queueByApi(request, 'Scripted Paper One');
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await expect(badge(card(page, 'Scripted Paper One'), 'New')).toBeVisible({ timeout: 30_000 });
+  await openChat(page).click();
+
+  await ask(page, 'what do my papers say?');
+  await expect(chatStatus(page)).toContainText('Scripted Paper One');
+
+  await releaseGate(request);
+  await expect(chatAnswer(page, 'Body text of the fixture.')).toBeVisible();
+});
+
 test('a follow-up question continues the session, and New starts another', async ({
   page,
   request
