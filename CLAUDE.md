@@ -107,7 +107,7 @@ Everyone who signs in has their own library and queue. The owner is their Entra 
 `ArtifactStore` and `MetadataStore` (`src/services/artifact_store.py`, `metadata_store.py`) are chosen once in `backend/app/state.py` by `STORAGE_BACKEND`: `local` is `LocalFileStorageService` (`data/papers/`) plus `SqliteMetadataService` (`data/podcasts.db`, table created on first use); `azure` is `BlobStorageService` plus `AzureSqlMetadataService`.
 
 - Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there. A failed artifact or metadata write stops the job. Recording the failure itself is best effort.
-- Per-paper layout: `data/papers/<owner>/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt`, `audio/<paper>.mp3` and `board/<paper>.json` (`null` without a board).
+- Per-paper layout: `data/papers/<owner>/<name>/` holds `<name>.pdf`, `extracted/<name>.md`, `summaries/summary_<name>.txt`, `audio/<name>.mp3` and `board/<name>.json` (`null` without a board).
 
 ## Gotchas
 
