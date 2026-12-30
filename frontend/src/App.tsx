@@ -142,6 +142,12 @@ export default function App(): JSX.Element {
     }
   }
 
+  async function showQueue(queuedCount: number): Promise<void> {
+    setToast({ tone: 'success', message: `Queued ${formatPaperCount(queuedCount)}` });
+    setJobsData(await fetchJobs());
+    setTab('queue');
+  }
+
   async function onEnqueue(): Promise<void> {
     if (!selectedPapers.length) return;
 
@@ -149,19 +155,19 @@ export default function App(): JSX.Element {
     try {
       const result = await enqueuePapers(selectedPapers, narration);
       setQueueMessage(`Queued ${result.queued_count}, skipped ${result.skipped_count} already active/queued.`);
-      setToast({
-        tone: 'success',
-        message: `Queued ${formatPaperCount(result.queued_count)}`
-      });
       setSelectedIds(new Set());
-      const jobs = await fetchJobs();
-      setJobsData(jobs);
-      setTab('queue');
+      await showQueue(result.queued_count);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to enqueue papers.';
       setQueueMessage(message);
       setToast({ tone: 'error', message });
     }
+  }
+
+  async function onUploaded(queuedCount: number, allUploaded: boolean): Promise<void> {
+    wakePolling();
+    // Stay on the page that names the file that failed.
+    if (allUploaded) await showQueue(queuedCount).catch(() => setTab('queue'));
   }
 
   function toggleSelection(arxivId: string): void {
@@ -280,6 +286,7 @@ export default function App(): JSX.Element {
             connection={connection}
             onSearch={onSearch}
             onEnqueue={onEnqueue}
+            onUploaded={onUploaded}
             onToggleSelection={toggleSelection}
           />
         )}

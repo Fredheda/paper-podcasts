@@ -24,6 +24,11 @@ export function isServerError(error: unknown): boolean {
   return error instanceof RequestError && error.status >= 500;
 }
 
+/** True when the server refuses what was sent, such as a file that is no PDF. */
+export function isRefused(error: unknown): boolean {
+  return error instanceof RequestError && error.status === 422;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     headers: { 'Content-Type': 'application/json' },
@@ -58,6 +63,16 @@ export async function enqueuePapers(papers: Paper[], narration: Narration): Prom
     method: 'POST',
     body: JSON.stringify({ papers, ...narration })
   });
+}
+
+export async function uploadPdf(file: File, title: string, narration: Narration): Promise<EnqueueResponse> {
+  const body = new FormData();
+  body.append('file', file);
+  body.append('title', title);
+  body.append('voice', narration.voice);
+  body.append('language', narration.language);
+  // No Content-Type of our own: the browser adds the form's boundary to its own.
+  return request<EnqueueResponse>('/api/jobs/upload', { method: 'POST', headers: {}, body });
 }
 
 export async function fetchJobs(): Promise<JobsResponse> {

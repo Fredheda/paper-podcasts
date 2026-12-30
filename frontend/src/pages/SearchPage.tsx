@@ -2,11 +2,12 @@ import type { FormEvent, RefObject } from 'react';
 import { Alert } from '../components/Alert';
 import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
+import { QueueBar } from '../components/QueueBar';
 import { SearchResultCard } from '../components/SearchResultCard';
-import { SelectField } from '../components/SelectField';
+import { UploadPanel } from '../components/UploadPanel';
 import type { Connection } from '../hooks/useBackendData';
 import { formatPaperCount } from '../lib/format';
-import { LANGUAGES, VOICES, type Narration } from '../lib/narration';
+import type { Narration } from '../lib/narration';
 import type { Paper } from '../types';
 
 type Props = {
@@ -28,6 +29,7 @@ type Props = {
   connection: Connection;
   onSearch: (event: FormEvent) => void;
   onEnqueue: () => void;
+  onUploaded: (queuedCount: number, allUploaded: boolean) => Promise<void>;
   onToggleSelection: (arxivId: string) => void;
 };
 
@@ -50,6 +52,7 @@ export function SearchPage({
   connection,
   onSearch,
   onEnqueue,
+  onUploaded,
   onToggleSelection
 }: Props): JSX.Element {
   return (
@@ -101,6 +104,13 @@ export function SearchPage({
         </div>
       </form>
 
+      <UploadPanel
+        disabled={connection !== 'online'}
+        narration={narration}
+        onNarrationChange={onNarrationChange}
+        onUploaded={onUploaded}
+      />
+
       <ConnectionNotice
         connection={connection}
         wakingMessage="Your first search may take a moment. You can queue papers in about a minute."
@@ -112,35 +122,23 @@ export function SearchPage({
       {searchResults.length === 0 ? (
         <EmptyState
           title="No papers to show"
-          description="Search for a topic, then pick the papers you want to hear."
+          description="Search for a topic, then pick the papers you want to hear. Or upload your own PDFs."
           className="mt-6"
         />
       ) : (
         <>
-          <div className="my-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-card bg-bar p-2.5 pl-5 text-on-bar">
-            <p className="flex-1 text-[0.9375rem] font-semibold">
-              {selectedCount
+          <QueueBar
+            message={
+              selectedCount
                 ? `${selectedCount} of ${searchResults.length} selected`
-                : `${formatPaperCount(searchResults.length)} found`}
-            </p>
-            <div className="flex gap-3 text-[0.9375rem] font-medium max-lg:order-last max-lg:w-full max-md:flex-col max-md:pr-2.5">
-              <SelectField
-                label="Voice"
-                options={VOICES}
-                value={narration.voice}
-                onChange={(voice) => onNarrationChange({ ...narration, voice })}
-              />
-              <SelectField
-                label="Language"
-                options={LANGUAGES}
-                value={narration.language}
-                onChange={(language) => onNarrationChange({ ...narration, language })}
-              />
-            </div>
-            <button type="button" className="highlight-btn focus-visible:outline-on-bar max-md:px-4" onClick={onEnqueue} disabled={!selectedCount || connection !== 'online'}>
-              {selectedCount ? `Queue ${formatPaperCount(selectedCount)}` : 'Queue papers'}
-            </button>
-          </div>
+                : `${formatPaperCount(searchResults.length)} found`
+            }
+            count={selectedCount}
+            disabled={connection !== 'online'}
+            narration={narration}
+            onNarrationChange={onNarrationChange}
+            onQueue={onEnqueue}
+          />
           <div className="grid gap-2.5 md:gap-3">
             {searchResults.map((paper, index) => (
               <SearchResultCard

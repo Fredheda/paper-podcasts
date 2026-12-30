@@ -1,4 +1,4 @@
-"""Turns one arXiv paper into a summary, its audio and its whiteboard."""
+"""Turns one paper into a summary, its audio and its whiteboard."""
 
 import logging
 from collections.abc import Callable
@@ -16,6 +16,8 @@ from ..services.whiteboard import time_board
 from .paper_workflow import PaperWorkflow
 
 logger = logging.getLogger(__name__)
+
+UPLOAD_ABSTRACT_LENGTH = 1500
 
 
 class PaperPipeline:
@@ -39,6 +41,12 @@ class PaperPipeline:
         self.blob_service = blob_service
         self.metadata_service = metadata_service
 
+    def save_upload(self, paper: Paper, pdf: bytes) -> None:
+        """Keep an uploaded PDF until `process_paper` runs."""
+        path = self._pdf_path(paper)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(pdf)
+
     def process_paper(
         self, paper: Paper, narration: Narration, on_stage: Callable[[str], None]
     ) -> None:
@@ -48,14 +56,15 @@ class PaperPipeline:
         """
         workflow = PaperWorkflow(paper, state_field="status")
         name = paper.cleaned_title
-        folder = self.papers_dir / name
-        pdf_path = folder / f"{name}.pdf"
+        pdf_path = self._pdf_path(paper)
+        folder = pdf_path.parent
 
         try:
             workflow.start_download()
             on_stage(paper.status)
-            folder.mkdir(parents=True, exist_ok=True)
-            self.arxiv.download_paper(paper, pdf_path)
+            if not paper.is_upload:
+                folder.mkdir(parents=True, exist_ok=True)
+                self.arxiv.download_paper(paper, pdf_path)
             self._upload(pdf_path)
             workflow.complete_download()
             self._save(paper)
@@ -64,6 +73,9 @@ class PaperPipeline:
             on_stage(paper.status)
             text = self.pdf.extract(pdf_path)
             self._write(folder / "extracted" / f"{name}.md", text.encode())
+            if paper.is_upload:
+                # The agents choose library papers by title and abstract
+                paper.abstract = text[:UPLOAD_ABSTRACT_LENGTH]
             workflow.complete_extract()
             self._save(paper)
 
@@ -99,6 +111,10 @@ class PaperPipeline:
             workflow.mark_failed()
             self._save(paper)
             raise
+
+    def _pdf_path(self, paper: Paper) -> Path:
+        name = paper.cleaned_title
+        return self.papers_dir / name / f"{name}.pdf"
 
     def _write(self, path: Path, data: bytes) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

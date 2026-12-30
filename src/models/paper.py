@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
+UPLOAD_PREFIX = "upload-"
+
 
 @dataclass
 class Author:
@@ -12,7 +14,7 @@ class Author:
 
 @dataclass
 class Paper:
-    """A research paper from arXiv and where it is in the pipeline."""
+    """A paper from arXiv, or an uploaded PDF, and where it is in the pipeline."""
 
     arxiv_id: str
     title: str
@@ -28,8 +30,17 @@ class Paper:
         self.arxiv_id = self.arxiv_id.split("v")[0]
 
     @property
+    def is_upload(self) -> bool:
+        return self.arxiv_id.startswith(UPLOAD_PREFIX)
+
+    @property
     def cleaned_title(self) -> str:
-        """The title as a file and directory name, at most 200 characters."""
+        """The paper's file and directory name, at most 200 characters.
+
+        The title, but the ID for an upload: two reports can have the same title.
+        """
+        if self.is_upload:
+            return self.arxiv_id
         cleaned = self.title
         for char in '/\\:*?"<>|':
             cleaned = cleaned.replace(char, "_")

@@ -1,6 +1,6 @@
 # Paper Podcasts
 
-Turn arXiv papers into rich summaries and listenable audio, then chat with the papers in your library.
+Turn arXiv papers and your own PDFs into rich summaries and listenable audio, then chat with the papers in your library.
 
 Private deployment behind authentication, not publicly accessible.
 
@@ -9,9 +9,10 @@ Private deployment behind authentication, not publicly accessible.
 ## What it does
 
 - Search arXiv and queue one or several papers for processing, in the voice and language you choose.
+- Upload your own PDFs, such as old reports, and have them treated the same way.
 - Watch each job move through download, text extraction, summary and audio generation, with live stage and progress updates.
 - Browse a library of processed papers, filtered by to hear, heard or in progress.
-- Read an audio-friendly summary for each paper, rendered in the app. The full paper opens on arXiv.
+- Read an audio-friendly summary for each paper, rendered in the app. An arXiv paper also opens on arXiv.
 - Watch a whiteboard draw itself in time with the audio, or just listen.
 - Play the generated audio while you move around the app, change its speed, and mark papers as listened.
 - Chat with the whole library, or with papers you select; answers stream in and are grounded in the extracted paper text.

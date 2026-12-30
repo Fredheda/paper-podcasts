@@ -22,6 +22,26 @@ export async function chatRequests(request: APIRequestContext): Promise<ChatRequ
   return (await response.json()) as ChatRequest[];
 }
 
+/** A one-page PDF with `text` as its text layer; a scan has none. */
+export function makePdf(text: string): Buffer {
+  const content = `BT /F1 4 Tf 20 700 Td (${text}) Tj ET`;
+  return Buffer.from(
+    [
+      '%PDF-1.4',
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 5000 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
+      `4 0 obj << /Length ${content.length} >>`,
+      'stream',
+      content,
+      'endstream endobj',
+      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+      'trailer << /Size 6 /Root 1 0 R >>',
+      '%%EOF'
+    ].join('\n')
+  );
+}
+
 // Every test fails on a page error or a console.error. Call once per test and
 // assert the returned list is empty in afterEach.
 export function watchPageErrors(page: Page): () => string[] {

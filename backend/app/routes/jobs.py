@@ -1,6 +1,10 @@
-"""Search and queue routes: find papers, queue them, poll their progress."""
+"""Search and queue routes: find or upload papers, queue them, poll their progress."""
 
-from fastapi import APIRouter
+import hashlib
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Form, HTTPException, UploadFile
 
 from src.models.api_schemas import (
     EnqueueRequest,
@@ -10,12 +14,14 @@ from src.models.api_schemas import (
     SearchRequest,
     SearchResponse,
 )
-from src.models.narration import Narration
-from src.models.paper import Author, Paper
+from src.models.narration import Language, Narration, Voice
+from src.models.paper import UPLOAD_PREFIX, Author, Paper
 
 from ..state import state
 
 router = APIRouter(prefix="/api", tags=["jobs"])
+
+MAX_UPLOAD_BYTES = 30 * 1024 * 1024  # The backend has 0.5 GB of memory
 
 
 @router.post("/search")
@@ -47,6 +53,29 @@ def enqueue_jobs(payload: EnqueueRequest) -> EnqueueResponse:
     return EnqueueResponse(
         queued_count=queued.count(True), skipped_count=queued.count(False)
     )
+
+
+@router.post("/jobs/upload")
+def upload_pdf(
+    file: UploadFile,
+    title: Annotated[str, Form(min_length=1, max_length=500)],
+    voice: Annotated[Voice, Form()],
+    language: Annotated[Language, Form()],
+) -> EnqueueResponse:
+    """Queue an uploaded PDF. The same file again replaces its earlier version."""
+    pdf = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(pdf) > MAX_UPLOAD_BYTES or b"%PDF-" not in pdf[:1024]:
+        raise HTTPException(status_code=422, detail="Not a PDF of at most 30 MB")
+    paper = Paper(
+        # 31 characters: the database column holds 32
+        arxiv_id=UPLOAD_PREFIX + hashlib.sha256(pdf).hexdigest()[:24],
+        title=title,
+        authors=[],
+        abstract="",
+        published=datetime.now(),
+    )
+    queued = state.processing.enqueue_upload(paper, Narration(voice, language), pdf)
+    return EnqueueResponse(queued_count=int(queued), skipped_count=int(not queued))
 
 
 @router.get("/jobs")

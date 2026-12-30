@@ -25,6 +25,7 @@ uvicorn = {version = "0.55.0", extras = ["standard"]}
 azure-storage-blob = "12.31.1"
 azure-identity = "1.27.1"
 mssql-python = "1.19.0"
+python-multipart = "0.0.34"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "9.2.0"

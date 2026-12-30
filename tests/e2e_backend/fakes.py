@@ -106,7 +106,7 @@ def _search_by_topic(*_: object, **__: object) -> list[Paper]:
 
 
 def _download_paper(_: ArxivService, paper: Paper, pdf_path: Path) -> None:
-    pdf_path.write_bytes(make_pdf([paper.title, "Body text of the fixture."]))
+    pdf_path.write_bytes(make_pdf([paper.title, *["Body text of the fixture."] * 25]))
 
 
 def _summarize(

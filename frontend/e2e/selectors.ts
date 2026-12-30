@@ -13,6 +13,9 @@ export const searchBox = (page: Page): Locator =>
   page.getByPlaceholder('Try: retrieval augmented generation');
 export const searchSubmit = (page: Page): Locator =>
   page.locator('form').getByRole('button', { name: /^Search/ });
+export const uploadInput = (page: Page): Locator => page.getByLabel('Upload your own PDFs');
+export const uploadTitle = (page: Page, fileName: string): Locator =>
+  page.getByLabel(`Title of ${fileName}`);
 export const queueSelected = (page: Page): Locator =>
   page.getByRole('button', { name: /^Queue \d+ papers?$/ });
 export const voiceSelect = (page: Page): Locator => page.getByLabel('Voice');
@@ -43,6 +46,7 @@ export const readSummary = (page: Page): Locator =>
   panel(page).getByRole('button', { name: 'Read the summary' });
 export const reader = (page: Page): Locator =>
   page.getByRole('region', { name: 'Summary', exact: true });
+export const arxivLink = (within: Locator): Locator => within.getByRole('link', { name: 'arXiv' });
 export const markListened = (page: Page): Locator =>
   reader(page).getByRole('button', { name: 'Mark listened' });
 export const backToLibrary = (page: Page): Locator =>

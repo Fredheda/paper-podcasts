@@ -1,5 +1,8 @@
+// arXiv always names the authors, so only an uploaded PDF has none.
+const NO_AUTHORS = 'Uploaded PDF';
+
 export function formatAuthors(authors: { name?: string }[], max = 3): string {
-  if (!authors.length) return 'Unknown authors';
+  if (!authors.length) return NO_AUTHORS;
   const names = authors.slice(0, max).map((author) => author.name || 'Unknown');
   return authors.length > max
     ? `${names.join(', ')} + ${authors.length - max} more`
@@ -16,7 +19,7 @@ export function formatDay(isoDate: string): string {
 
 export function formatLeadAuthor(authors: { name?: string }[]): string {
   const lead = authors[0]?.name;
-  if (!lead) return 'Unknown authors';
+  if (!lead) return NO_AUTHORS;
   return authors.length > 1 ? `${lead} et al.` : lead;
 }
 

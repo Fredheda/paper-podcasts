@@ -55,6 +55,17 @@ def test_the_agent_reads_library_papers_and_only_its_last_text_is_the_summary():
     assert one_too_many[0]["type"] == "text"
 
 
+def test_an_upload_gets_no_invented_publication_date():
+    api = ScriptedApi(SUMMARY)
+    service = SummaryService(api.client(), _library(), "agent_1", "env_1")
+    upload = Paper("upload-1", "My Thesis", [], "", datetime(2026, 12, 30))
+
+    service.summarize(upload, "Body.", Language.ENGLISH)
+
+    [(_, question)] = api.sent
+    assert "2026" not in question[1]["text"]
+
+
 def test_a_refused_paper_is_summarized_by_the_fallback_model():
     refused = {
         **idle("end_turn"),
