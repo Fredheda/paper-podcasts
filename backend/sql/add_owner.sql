@@ -2,6 +2,11 @@
 -- owner. Run in the Portal Query Editor, signed in as the Entra ID admin,
 -- before deploying the version with owners. The version before it keeps
 -- working, because the column has a default.
+--
+-- First copy the files into the owner's folder (the originals stay):
+--   az storage blob copy start-batch --account-name fhstorageportfolio \
+--     --source-container paper-podcasts --destination-container paper-podcasts \
+--     --destination-path <Entra object ID>
 DECLARE @owner NVARCHAR(64) = N'<Entra object ID>';
 DECLARE @primary_key SYSNAME = (
     SELECT name FROM sys.key_constraints

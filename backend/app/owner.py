@@ -12,7 +12,10 @@ OWNER_HEADER = "X-MS-CLIENT-PRINCIPAL-ID"
 
 
 def _owner(
-    user_id: Annotated[str | None, Header(alias=OWNER_HEADER)] = None,
+    # The pattern, because the owner is also a folder name.
+    user_id: Annotated[
+        str | None, Header(alias=OWNER_HEADER, pattern=r"^[\w-]+$")
+    ] = None,
 ) -> str:
     if user_id:
         return user_id
