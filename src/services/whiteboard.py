@@ -26,7 +26,9 @@ def parse_board(raw: str) -> Board | None:
         steps = [
             step
             for item in data["steps"]
-            if (step := _parse_step(item)) and step.section < len(sections)
+            if (step := _parse_step(item))
+            and max(step.section, getattr(step, "to_section", None) or 0)
+            < len(sections)
         ]
         return Board(sections=sections, steps=steps)
     except (ValueError, KeyError, TypeError) as e:

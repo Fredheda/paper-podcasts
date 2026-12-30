@@ -52,7 +52,7 @@ function wobble(seed: number): number {
   return (value - Math.floor(value) - 0.5) * 2.4;
 }
 
-export function lengthOf(line: Point[]): number {
+function lengthOf(line: Point[]): number {
   return line.slice(1).reduce((total, [x, y], index) => total + Math.hypot(x - line[index][0], y - line[index][1]), 0);
 }
 
@@ -219,8 +219,12 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
 
   let cue = 0;
   for (const step of steps) {
-    const others = steps.filter((other) => other.start === step.start).length - 1;
+    const together = steps.filter((other) => other.start === step.start);
+    const labels = together.filter((other) => other.shape !== 'text' && labelOf(other)).length;
+    const titles = Number(together.some((other) => !begun.has(other.section)));
+    const others = together.length + labels + titles - 1;
     cue = Math.max(cue, step.start - Math.min(LEAD_SECONDS + others * NEXT_SECONDS, MAX_LEAD_SECONDS));
+    const shotStart = Math.max(cue, previous.start + NEXT_SECONDS);
     const ring = step.shape === 'point';
     if (!ring) current = step.section;
     if (!begun.has(step.section)) {
@@ -237,7 +241,7 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
     const target = 'to_section' in step ? (step.to_section ?? step.section) : step.section;
     const view =
       step.section !== current ? wholeBoard : target === current ? closeUp(current) : around(closeUp(current), closeUp(target));
-    if (shots.at(-1)?.view.join() !== view.join()) shots.push({ start: cue, view });
+    if (shots.at(-1)?.view.join() !== view.join()) shots.push({ start: shotStart, view });
     if (isFigure(step)) draw(step, cue, { figure: step, strokes: [scribble(step)] });
     else if (step.shape !== 'text') {
       const [fromX, fromY] = origin(step.section);
@@ -320,10 +324,15 @@ export function penAt({ drawings }: BoardPlan, time: number): Point | null {
 }
 
 export function viewAt({ shots }: BoardPlan, time: number, still: boolean): View {
-  const index = Math.max(0, shots.findLastIndex((shot) => shot.start <= time));
+  return shown(shots, Math.max(0, shots.findLastIndex((shot) => shot.start <= time)), time, still);
+}
+
+/** Moves on from wherever the view was when the shot started, also in the middle of a move. */
+function shown(shots: BoardPlan['shots'], index: number, time: number, still: boolean): View {
   const { start, view } = shots[index];
-  if (index === 0 || still) return view;
   const share = clamp((time - start) / CAMERA_SECONDS, 0, 1);
+  if (index === 0 || still || share === 1) return view;
+  const before = shown(shots, index - 1, start, still);
   const eased = share * share * (3 - 2 * share);
-  return view.map((value, side) => mix(shots[index - 1].view[side], value, eased)) as View;
+  return view.map((value, side) => mix(before[side], value, eased)) as View;
 }
