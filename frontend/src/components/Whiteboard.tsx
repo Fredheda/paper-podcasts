@@ -1,7 +1,10 @@
 import { memo, useMemo, type RefObject } from 'react';
 import { useAudioFrame } from '../hooks/useAudioFrame';
-import { drawnPart, opacityOf, penAt, planBoard, progressOf, viewAt, type Drawing } from '../lib/board';
+import { drawnPart, moves, opacityOf, penAt, planBoard, pointAlong, progressOf, viewAt, type Drawing } from '../lib/board';
 import type { Board } from '../types';
+import { BoardFigure } from './BoardFigure';
+
+const FLOW_SECONDS = 2.4;
 
 const COLORS: Record<Drawing['color'], string> = {
   ink: 'var(--color-ink)',
@@ -16,19 +19,37 @@ const COLORS: Record<Drawing['color'], string> = {
 const Shape = memo(function Shape({
   drawing,
   progress,
-  opacity
+  opacity,
+  age
 }: {
   drawing: Drawing;
   progress: number;
   opacity: number;
+  age: number;
 }): JSX.Element {
-  const { label, strokes, ring } = drawing;
+  const { label, strokes, ring, figure, flow } = drawing;
   const color = COLORS[drawing.color];
 
+  if (figure) {
+    return (
+      <g transform={`translate(${figure.left} ${figure.top})`}>
+        <BoardFigure figure={figure} color={color} progress={progress} age={age} />
+      </g>
+    );
+  }
   if (label) {
     const written = Math.ceil(progress * label.text.length);
     return (
-      <text x={label.x} y={label.y} fontSize={label.size} fill={color} textAnchor="middle">
+      <text
+        x={label.x}
+        y={label.y}
+        fontSize={label.size}
+        fill={color}
+        textAnchor="middle"
+        stroke="var(--color-surface)"
+        strokeWidth={label.size / 4}
+        paintOrder="stroke"
+      >
         {label.text.slice(0, written)}
         <tspan opacity={0}>{label.text.slice(written)}</tspan>
       </text>
@@ -39,6 +60,12 @@ const Shape = memo(function Shape({
       {drawnPart(strokes, progress).map((stroke, index) => (
         <polyline key={index} points={stroke.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} />
       ))}
+      {flow &&
+        age > 0 &&
+        [0, 1 / 3, 2 / 3].map((offset) => {
+          const [x, y] = pointAlong(strokes[0], (age / FLOW_SECONDS + offset) % 1);
+          return <circle key={offset} cx={x} cy={y} r={8} fill="var(--color-board-gold)" stroke="var(--color-surface)" strokeWidth={2} />;
+        })}
     </g>
   );
 });
@@ -84,6 +111,7 @@ export function Whiteboard({ audioRef, board, loaded, playing, onToggle, onPlayF
                   drawing={drawing}
                   progress={still ? 1 : progressOf(drawing, time)}
                   opacity={opacityOf(drawing, time)}
+                  age={!still && moves(drawing) ? Math.max(0, time - drawing.end) : 0}
                 />
               ))}
           {pen && !still && (

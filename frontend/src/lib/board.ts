@@ -1,4 +1,4 @@
-import type { Board, BoardStep, Point } from '../types';
+import type { Board, BoardFigure, BoardStep, Point } from '../types';
 
 // Everything on the whiteboard is a function of the audio position, so pausing,
 // seeking and changing the speed need no extra code.
@@ -8,8 +8,9 @@ const GAP = 70;
 const CAMERA_SECONDS = 1.2;
 const PEN_SECONDS = 0.3;
 const RING_SECONDS = 3;
+const FIGURE_SECONDS = 1.4;
 const FONT_SIZE = { small: 26, medium: 36, large: 50, title: 44 };
-const LETTER_WIDTH = 0.54; // of the font size
+export const LETTER_WIDTH = 0.54; // of the font size
 
 type View = [x: number, y: number, width: number, height: number];
 type Label = { x: number; y: number; text: string; size: number };
@@ -18,6 +19,10 @@ export type Drawing = {
   color: BoardStep['color'];
   strokes: Point[][];
   label: Label | null;
+  /** Placed at `left` and `top`, the corner of its section. */
+  figure: (BoardFigure & { left: number; top: number }) | null;
+  /** Dots keep running along the first stroke. */
+  flow: boolean;
   start: number;
   end: number;
   /** A ring points at something and then fades. */
@@ -31,7 +36,7 @@ export type BoardPlan = {
   parts: { title: string; start: number; end: number }[];
 };
 
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 
 /** The same small wobble on every render, so lines look drawn by hand. */
@@ -76,7 +81,7 @@ function arrowHead(line: Point[]): Point[] {
   return [side(0.5), [x, y], side(-0.5)];
 }
 
-function strokesOf(step: BoardStep): Point[][] {
+function strokesOf(step: Exclude<BoardStep, BoardFigure>): Point[][] {
   switch (step.shape) {
     case 'text':
       return [];
@@ -106,9 +111,37 @@ function strokesOf(step: BoardStep): Point[][] {
   }
 }
 
-/** Keeps the whole text inside its section, whatever position was asked for. */
-function fitLabel(x: number, y: number, text: string, wanted: number): Label {
-  const size = Math.min(wanted, SECTION.width / (text.length * LETTER_WIDTH));
+function isFigure(step: BoardStep): step is BoardStep & BoardFigure {
+  return ['picture', 'sketch', 'chart', 'heatmap', 'network'].includes(step.shape);
+}
+
+/** Where the pen moves while it draws a figure: down over its area, left to right and back. */
+function scribble(figure: BoardFigure): Point[] {
+  const area =
+    'size' in figure
+      ? { x: figure.x - figure.size / 2, y: figure.y - figure.size / 2, width: figure.size, height: figure.size }
+      : figure;
+  return Array.from({ length: 9 }, (_, index) => [
+    area.x + area.width * (index % 2 ? 0.85 : 0.15),
+    area.y + (area.height * index) / 8
+  ]);
+}
+
+/** The words that belong to a shape, inside it or under it. */
+function labelOf(step: BoardStep): Label | null {
+  if (step.shape === 'text') return fitLabel(step.x, step.y, step.text, FONT_SIZE[step.size]);
+  if (!('label' in step) || !step.label) return null;
+  if (step.shape === 'ellipse') return fitLabel(step.x, step.y, step.label, 30, step.rx * 1.7);
+  if (step.shape === 'box') {
+    return fitLabel(step.x + step.width / 2, step.y + step.height / 2, step.label, 30, step.width - 16);
+  }
+  if ('size' in step) return fitLabel(step.x, step.y + step.size / 2 + 20, step.label, FONT_SIZE.small);
+  return null;
+}
+
+/** Keeps the text inside the left and right edge of its section. */
+function fitLabel(x: number, y: number, text: string, wanted: number, width = SECTION.width): Label {
+  const size = Math.min(wanted, width / (text.length * LETTER_WIDTH));
   const half = (text.length * size * LETTER_WIDTH) / 2;
   return { x: clamp(x, half, SECTION.width - half), y: y + size * 0.34, text, size };
 }
@@ -138,16 +171,22 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
   let current = steps[0].section;
   let previous = { start: -1, end: 0 };
 
-  function draw(step: Pick<BoardStep, 'color' | 'section' | 'start'>, strokes: Point[][], label: Label | null, ring = false): void {
-    const [left, top] = origin(step.section);
+  function draw(
+    { color, section, start: cue }: Pick<BoardStep, 'color' | 'section' | 'start'>,
+    part: Partial<Pick<Drawing, 'strokes' | 'label' | 'ring' | 'flow'>> & { figure?: BoardFigure }
+  ): void {
+    const [left, top] = origin(section);
+    const { strokes = [], label = null, figure = null, ring = false, flow = false } = part;
     const amount = label ? label.text.length / 20 : strokes.flat().length / 40;
     // Shapes that share a cue follow each other instead of appearing at once.
-    const start = Math.max(step.start, previous.start + 0.3);
-    const end = start + clamp(amount, 0.4, 1.6);
+    const start = Math.max(cue, previous.start + 0.3);
+    const end = start + (figure ? FIGURE_SECONDS : clamp(amount, 0.4, 1.6));
     drawings.push({
-      color: step.color,
+      color,
       strokes: strokes.map((stroke) => stroke.map(([x, y]) => [x + left, y + top])),
       label: label && { ...label, x: label.x + left, y: label.y + top },
+      figure: figure && { ...figure, left, top },
+      flow,
       start,
       end,
       ring
@@ -167,12 +206,16 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
       if (before) before.end = start;
       parts.push({ title, start, end: start });
       const half = (title.length * FONT_SIZE.title * LETTER_WIDTH) / 2;
-      draw(step, [], fitLabel(half, 40, title, FONT_SIZE.title));
+      draw(step, { label: fitLabel(half, 40, title, FONT_SIZE.title) });
     }
     const view = step.section === current ? closeUp(current) : wholeBoard;
     if (shots.at(-1)?.view.join() !== view.join()) shots.push({ start: step.start, view });
-    const label = step.shape === 'text' ? fitLabel(step.x, step.y, step.text, FONT_SIZE[step.size]) : null;
-    draw(step, strokesOf(step), label, ring);
+    if (isFigure(step)) draw(step, { figure: step, strokes: [scribble(step)] });
+    else if (step.shape !== 'text') {
+      draw(step, { strokes: strokesOf(step), ring, flow: 'flow' in step && step.flow });
+    }
+    const label = labelOf(step);
+    if (label) draw(step, { label });
   }
   shots.push({ start: previous.end + 2, view: wholeBoard });
 
@@ -207,12 +250,25 @@ export function drawnPart(strokes: Point[][], progress: number): Point[][] {
   return drawn;
 }
 
+function endOf(strokes: Point[][], progress: number): Point {
+  return drawnPart(strokes, Math.max(progress, 0.001)).at(-1)?.at(-1) ?? strokes[0][0];
+}
+
+export function pointAlong(stroke: Point[], share: number): Point {
+  return endOf([stroke], share);
+}
+
+/** Whether it keeps moving after it is drawn. */
+export function moves({ flow, figure }: Drawing): boolean {
+  return flow || figure?.shape === 'network' || figure?.shape === 'heatmap';
+}
+
 function tipOf({ strokes, label }: Drawing, progress: number): Point {
   if (label) {
     const width = label.text.length * label.size * LETTER_WIDTH;
     return [label.x + (progress - 0.5) * width, label.y];
   }
-  return drawnPart(strokes, Math.max(progress, 0.001)).at(-1)?.at(-1) ?? strokes[0][0];
+  return endOf(strokes, progress);
 }
 
 /** Where the pen is: on the newest line, or resting where that one ended. */
