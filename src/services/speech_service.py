@@ -9,10 +9,11 @@ from html import unescape
 from elevenlabs.client import ElevenLabs
 from elevenlabs.core.api_error import ApiError
 
+from ..models.narration import Narration
+
 logger = logging.getLogger(__name__)
 
 MODEL = "eleven_v4"
-VOICE = "WQP7cQUF5aAS6Axh5yaa"  # "Elara", a narrator
 FORMAT = "mp3_44100_128"
 
 
@@ -41,19 +42,27 @@ class SpeechService:
     def __init__(self, api_key: str) -> None:
         self.client = ElevenLabs(api_key=api_key)
 
-    def generate_audio(self, summary: str) -> Speech:
+    def generate_audio(self, summary: str, narration: Narration) -> Speech:
         """Return an MP3 of the summary being read, and when each character is."""
         text = html_to_speech_text(summary)
         try:
             response = self.client.text_to_speech.convert_with_timestamps(
-                voice_id=VOICE, text=text, model_id=MODEL, output_format=FORMAT
+                voice_id=narration.voice,
+                text=text,
+                model_id=MODEL,
+                language_code=narration.language,
+                output_format=FORMAT,
             )
         except ApiError as e:
             # ElevenLabs does not document timings for this model. Without them
             # there is no whiteboard, but there must still be audio.
             logger.warning(f"No audio with timings, status {e.status_code}")
             audio = self.client.text_to_speech.convert(
-                voice_id=VOICE, text=text, model_id=MODEL, output_format=FORMAT
+                voice_id=narration.voice,
+                text=text,
+                model_id=MODEL,
+                language_code=narration.language,
+                output_format=FORMAT,
             )
             return Speech(b"".join(audio), [])
         timings = response.alignment

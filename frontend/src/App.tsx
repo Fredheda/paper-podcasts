@@ -14,6 +14,7 @@ import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { useBackendData } from './hooks/useBackendData';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import { formatPaperCount } from './lib/format';
+import { DEFAULT_NARRATION } from './lib/narration';
 import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
@@ -33,6 +34,7 @@ export default function App(): JSX.Element {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<Paper[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [narration, setNarration] = useState(DEFAULT_NARRATION);
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
 
   const { jobsData, setJobsData, library, setLibrary, connection, wakePolling } = useBackendData();
@@ -145,7 +147,7 @@ export default function App(): JSX.Element {
 
     wakePolling();
     try {
-      const result = await enqueuePapers(selectedPapers);
+      const result = await enqueuePapers(selectedPapers, narration);
       setQueueMessage(`Queued ${result.queued_count}, skipped ${result.skipped_count} already active/queued.`);
       setToast({
         tone: 'success',
@@ -272,6 +274,8 @@ export default function App(): JSX.Element {
             searchResults={searchResults}
             selectedIds={selectedIds}
             selectedCount={selectedPapers.length}
+            narration={narration}
+            onNarrationChange={setNarration}
             queueMessage={queueMessage}
             connection={connection}
             onSearch={onSearch}

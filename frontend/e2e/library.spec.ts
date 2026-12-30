@@ -7,6 +7,7 @@ import {
   boardPart,
   card,
   justListen,
+  languageSelect,
   libraryFilter,
   markListened,
   openPaper,
@@ -25,6 +26,7 @@ import {
   summaryScripts,
   tab,
   text,
+  voiceSelect,
   whiteboard
 } from './selectors';
 import { queueByApi, resetBackend, watchPageErrors } from './support';
@@ -111,6 +113,25 @@ test('the whiteboard is drawn as the audio plays, and is optional', async ({ pag
   await justListen(page).click();
   await expect(whiteboard(page)).toHaveCount(0);
   expect(await audio(page).evaluate((element: HTMLAudioElement) => element.paused)).toBe(false);
+});
+
+test('a paper is written and read in the chosen language and voice', async ({ page }) => {
+  await page.goto('/');
+  await searchBox(page).fill('rag');
+  await searchSubmit(page).click();
+  await selectBox(card(page, 'Scripted Paper One')).check();
+  await voiceSelect(page).selectOption('Talia, warm and soft');
+  await languageSelect(page).selectOption('German');
+  await queueSelected(page).click();
+  await expect(badge(card(page, 'Scripted Paper One'), 'Ready to play')).toBeVisible({
+    timeout: 30_000
+  });
+
+  await tab(page, 'Library').click();
+  await playPaper(card(page, 'Scripted Paper One')).click();
+  await expect(text(panel(page), 'Written in GERMAN.')).toBeVisible();
+  await boardPart(page, '2. Points').click();
+  await expect(text(panel(page), 'TALIA')).toBeVisible({ timeout: 15_000 });
 });
 
 test('audio that failed to load plays on the next try', async ({ page, request }) => {

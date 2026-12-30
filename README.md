@@ -8,7 +8,7 @@ Private deployment behind authentication, not publicly accessible.
 
 ## What it does
 
-- Search arXiv and queue one or several papers for processing.
+- Search arXiv and queue one or several papers for processing, in the voice and language you choose.
 - Watch each job move through download, text extraction, summary and audio generation, with live stage and progress updates.
 - Browse a library of processed papers, filtered by to hear, heard or in progress.
 - Read an audio-friendly summary for each paper, rendered in the app. The full paper opens on arXiv.

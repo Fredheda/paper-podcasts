@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 from unittest.mock import create_autospec
 
+from src.models.narration import Language
 from src.models.paper import Author, Paper
 from src.services.paper_library import ChatPaper, PaperLibrary
 from src.services.summary_service import (
@@ -32,7 +33,7 @@ def _library() -> Any:
 
 def _summarize(api: ScriptedApi, library: PaperLibrary) -> Summary:
     service = SummaryService(api.client(), library, "agent_1", "env_1")
-    return service.summarize(PAPER, "New body.")
+    return service.summarize(PAPER, "New body.", Language.GERMAN)
 
 
 def test_the_agent_reads_library_papers_and_only_its_last_text_is_the_summary():
@@ -49,6 +50,7 @@ def test_the_agent_reads_library_papers_and_only_its_last_text_is_the_summary():
     question, first_paper, *_, one_too_many = [content for _, content in api.sent]
     assert question[0]["source"]["data"] == "New body."
     assert "Old Paper" in question[1]["text"]
+    assert "in German" in question[1]["text"]
     assert first_paper[0]["source"]["data"] == "Old body."
     assert one_too_many[0]["type"] == "text"
 

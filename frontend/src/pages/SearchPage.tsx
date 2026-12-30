@@ -3,8 +3,10 @@ import { Alert } from '../components/Alert';
 import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { SearchResultCard } from '../components/SearchResultCard';
+import { SelectField } from '../components/SelectField';
 import type { Connection } from '../hooks/useBackendData';
 import { formatPaperCount } from '../lib/format';
+import { LANGUAGES, VOICES, type Narration } from '../lib/narration';
 import type { Paper } from '../types';
 
 type Props = {
@@ -20,6 +22,8 @@ type Props = {
   searchResults: Paper[];
   selectedIds: Set<string>;
   selectedCount: number;
+  narration: Narration;
+  onNarrationChange: (narration: Narration) => void;
   queueMessage: string | null;
   connection: Connection;
   onSearch: (event: FormEvent) => void;
@@ -40,6 +44,8 @@ export function SearchPage({
   searchResults,
   selectedIds,
   selectedCount,
+  narration,
+  onNarrationChange,
   queueMessage,
   connection,
   onSearch,
@@ -111,12 +117,26 @@ export function SearchPage({
         />
       ) : (
         <>
-          <div className="my-3.5 flex items-center justify-between gap-3.5 rounded-card bg-bar p-2.5 pl-5 text-on-bar">
-            <p className="text-[0.9375rem] font-semibold">
+          <div className="my-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-card bg-bar p-2.5 pl-5 text-on-bar">
+            <p className="flex-1 text-[0.9375rem] font-semibold">
               {selectedCount
                 ? `${selectedCount} of ${searchResults.length} selected`
                 : `${formatPaperCount(searchResults.length)} found`}
             </p>
+            <div className="flex gap-3 text-[0.9375rem] font-medium max-lg:order-last max-lg:w-full max-md:flex-col max-md:pr-2.5">
+              <SelectField
+                label="Voice"
+                options={VOICES}
+                value={narration.voice}
+                onChange={(voice) => onNarrationChange({ ...narration, voice })}
+              />
+              <SelectField
+                label="Language"
+                options={LANGUAGES}
+                value={narration.language}
+                onChange={(language) => onNarrationChange({ ...narration, language })}
+              />
+            </div>
             <button type="button" className="highlight-btn focus-visible:outline-on-bar max-md:px-4" onClick={onEnqueue} disabled={!selectedCount || connection !== 'online'}>
               {selectedCount ? `Queue ${formatPaperCount(selectedCount)}` : 'Queue papers'}
             </button>

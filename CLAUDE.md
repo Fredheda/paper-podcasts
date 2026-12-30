@@ -68,6 +68,12 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 - A library paper that cannot be read is left out of the comparison; the summary goes on.
 - Managed Agents has no automatic model fallback, so a refused paper is run again on `FALLBACK_MODEL`.
 
+### Voice and language
+
+- Chosen on the Search page for the papers queued together, and not stored. Queueing a paper again replaces its one version.
+- The language goes to the summary agent in the message of each paper, not in `agents/paper-summary.md`: the agent is shared by every environment.
+- `src/models/narration.py` and `frontend/src/lib/narration.ts` list the same options. Offer only "Infinity" voices, and only languages that put spaces between words, or the captions break.
+
 ### Whiteboard
 
 - The summary agent's answer is the summary's HTML, then the whiteboard as JSON between `<board>` and `</board>`. `SummaryService` splits them, so the board is never read aloud.
