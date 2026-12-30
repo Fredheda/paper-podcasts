@@ -32,10 +32,20 @@ if [ -z "$USER_ID" ]; then
 fi
 
 echo "Assigning $EMAIL to the podcasts app..."
-az rest --method POST \
-  --url "$GRAPH/servicePrincipals/$SP_OBJ/appRoleAssignedTo" \
-  --headers "Content-Type=application/json" \
-  --body "{\"principalId\": \"$USER_ID\", \"resourceId\": \"$SP_OBJ\", \"appRoleId\": \"00000000-0000-0000-0000-000000000000\"}" \
-  --output none
-
-echo "Done. $EMAIL can access https://$FQDN once they've accepted the invitation."
+# Entra can take minutes to know a new guest everywhere. Until then it refuses
+# the assignment with "Not a valid reference update".
+for _ in {1..20}; do
+  if error=$(az rest --method POST \
+    --url "$GRAPH/servicePrincipals/$SP_OBJ/appRoleAssignedTo" \
+    --headers "Content-Type=application/json" \
+    --body "{\"principalId\": \"$USER_ID\", \"resourceId\": \"$SP_OBJ\", \"appRoleId\": \"00000000-0000-0000-0000-000000000000\"}" \
+    --output none 2>&1); then
+    echo "Done. $EMAIL can access https://$FQDN once they've accepted the invitation."
+    exit 0
+  fi
+  [[ "$error" == *"Not a valid reference update"* ]] || break
+  echo "Entra does not know the new guest everywhere yet. Trying again in 15 seconds..."
+  sleep 15
+done
+echo "$error" >&2
+exit 1
