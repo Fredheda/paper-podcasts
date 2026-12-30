@@ -7,8 +7,9 @@ import { NowPlaying } from '../components/NowPlaying';
 import { SummaryReader } from '../components/SummaryReader';
 import type { PlayerControls } from '../hooks/useAudioPlayer';
 import type { Connection } from '../hooks/useBackendData';
+import { usePaperContent } from '../hooks/usePaperContent';
 import { MAX_CHAT_PAPERS } from '../lib/constants';
-import type { LibraryContent, LibraryItem } from '../types';
+import type { LibraryItem } from '../types';
 
 export type LibraryFilter = 'all' | 'toHear' | 'heard' | 'inProgress';
 
@@ -36,8 +37,6 @@ type Props = {
   onSearchQueryChange: (query: string) => void;
   filter: LibraryFilter;
   onFilterChange: (filter: LibraryFilter) => void;
-  contentByPaperId: Record<string, LibraryContent>;
-  contentLoadingIds: Set<string>;
   listenUpdatingIds: Set<string>;
   onToggleListenStatus: (item: LibraryItem) => void;
   selectedForChat: Set<string>;
@@ -58,8 +57,6 @@ export function LibraryPage({
   onSearchQueryChange,
   filter,
   onFilterChange,
-  contentByPaperId,
-  contentLoadingIds,
   listenUpdatingIds,
   onToggleListenStatus,
   selectedForChat,
@@ -102,6 +99,7 @@ export function LibraryPage({
     playable.find((item) => item.listen_status !== 'listened') ??
     playable[0];
   const reading = library.find((item) => item.arxiv_id === readingId);
+  const { content, isLoadingContent, error } = usePaperContent(reading ?? featured);
   const isPlaying = (item: LibraryItem): boolean =>
     player.playing && player.loadedPaper?.arxiv_id === item.arxiv_id;
 
@@ -129,11 +127,12 @@ export function LibraryPage({
         className="mb-5"
       />
 
+      {error && <p role="alert" className="text-bad">{error}</p>}
       {reading ? (
         <SummaryReader
           item={reading}
-          content={contentByPaperId[reading.arxiv_id]}
-          isLoadingContent={contentLoadingIds.has(reading.arxiv_id)}
+          content={content}
+          isLoadingContent={isLoadingContent}
           isListenUpdating={listenUpdatingIds.has(reading.arxiv_id)}
           playing={isPlaying(reading)}
           onBack={onCloseSummary}
@@ -152,8 +151,8 @@ export function LibraryPage({
               audioRef={audioRef}
               player={player}
               paper={featured}
-              content={contentByPaperId[featured.arxiv_id]}
-              isLoadingContent={contentLoadingIds.has(featured.arxiv_id)}
+              content={content}
+              isLoadingContent={isLoadingContent}
               isListenUpdating={listenUpdatingIds.has(featured.arxiv_id)}
               justListen={justListen}
               onJustListenChange={setJustListen}
