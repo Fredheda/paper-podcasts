@@ -12,6 +12,7 @@ from src.models.api_schemas import (
     LibraryItemSchema,
     ListenStatusUpdateRequest,
 )
+from src.models.paper import UPLOAD_PREFIX
 
 from ..state import state
 
@@ -28,7 +29,9 @@ def _library_item(row: dict[str, Any]) -> LibraryItemSchema:
         status=row["status"],
         listen_status=row["listen_status"],
         last_listened_at=row["last_listened_at"],
-        arxiv_url=f"https://arxiv.org/abs/{arxiv_id}",
+        arxiv_url=None
+        if arxiv_id.startswith(UPLOAD_PREFIX)
+        else f"https://arxiv.org/abs/{arxiv_id}",
         audio_url=f"/api/library/{arxiv_id}/audio" if has_audio else None,
     )
 

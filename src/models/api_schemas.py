@@ -69,7 +69,7 @@ class LibraryItemSchema(BaseModel):
     status: str
     listen_status: str
     last_listened_at: Optional[datetime]
-    arxiv_url: str
+    arxiv_url: Optional[str]  # None for an uploaded PDF
     audio_url: Optional[str]
 
 

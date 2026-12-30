@@ -12,13 +12,14 @@ import { PlayerBar } from './components/PlayerBar';
 import { Toast, type ToastTone } from './components/Toast';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { useBackendData } from './hooks/useBackendData';
+import { useUploads } from './hooks/useUploads';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import { formatPaperCount } from './lib/format';
 import { DEFAULT_NARRATION } from './lib/narration';
 import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
-import type { LibraryContent, LibraryItem, Paper } from './types';
+import type { EnqueueResponse, LibraryContent, LibraryItem, Paper } from './types';
 
 type ToastState = { tone: ToastTone; message: string };
 
@@ -35,6 +36,7 @@ export default function App(): JSX.Element {
   const [searchResults, setSearchResults] = useState<Paper[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [narration, setNarration] = useState(DEFAULT_NARRATION);
+  const uploads = useUploads();
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
 
   const { jobsData, setJobsData, library, setLibrary, connection, wakePolling } = useBackendData();
@@ -142,26 +144,33 @@ export default function App(): JSX.Element {
     }
   }
 
+  async function showQueue({ queued_count, skipped_count }: EnqueueResponse): Promise<void> {
+    setQueueMessage(`Queued ${queued_count}, skipped ${skipped_count} already active/queued.`);
+    setToast({ tone: 'success', message: `Queued ${formatPaperCount(queued_count)}` });
+    setJobsData(await fetchJobs());
+    setTab('queue');
+  }
+
   async function onEnqueue(): Promise<void> {
     if (!selectedPapers.length) return;
 
     wakePolling();
     try {
       const result = await enqueuePapers(selectedPapers, narration);
-      setQueueMessage(`Queued ${result.queued_count}, skipped ${result.skipped_count} already active/queued.`);
-      setToast({
-        tone: 'success',
-        message: `Queued ${formatPaperCount(result.queued_count)}`
-      });
       setSelectedIds(new Set());
-      const jobs = await fetchJobs();
-      setJobsData(jobs);
-      setTab('queue');
+      await showQueue(result);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to enqueue papers.';
       setQueueMessage(message);
       setToast({ tone: 'error', message });
     }
+  }
+
+  async function onUpload(): Promise<void> {
+    const { result, error } = await uploads.send(narration);
+    wakePolling();
+    if (error) setToast({ tone: 'error', message: error });
+    else await showQueue(result).catch(() => setTab('queue'));
   }
 
   function toggleSelection(arxivId: string): void {
@@ -280,6 +289,8 @@ export default function App(): JSX.Element {
             connection={connection}
             onSearch={onSearch}
             onEnqueue={onEnqueue}
+            uploads={uploads}
+            onUpload={onUpload}
             onToggleSelection={toggleSelection}
           />
         )}

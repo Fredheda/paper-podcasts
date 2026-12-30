@@ -9,6 +9,7 @@ from typing import Optional
 from ..models.narration import Narration
 from ..models.paper import Paper
 from ..pipeline.paper_pipeline import PaperPipeline
+from .pdf_service import UnreadablePdfError
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,11 @@ class ProcessingManager:
             self._queue.put((paper, narration))
         return True
 
+    def enqueue_upload(self, paper: Paper, narration: Narration, pdf: bytes) -> bool:
+        """Queue an uploaded PDF. Returns False if it is already queued or active."""
+        self._pipeline.save_upload(paper, pdf)
+        return self.enqueue(paper, narration)
+
     def get_jobs(self) -> list[ProcessingJob]:
         """Return a snapshot of all jobs: active, then waiting, then finished."""
         with self._lock:
@@ -84,6 +90,14 @@ class ProcessingManager:
             try:
                 self._pipeline.process_paper(paper, narration, set_stage)
                 end = replace(job, stage="completed")
+            except UnreadablePdfError:
+                logger.warning("No readable text in %s", paper.arxiv_id)
+                end = replace(
+                    job,
+                    stage="failed",
+                    error="No text could be read from this PDF, so nothing was made. "
+                    "It may be a scan, or locked with a password.",
+                )
             except Exception:
                 logger.exception("Processing failed for %s", paper.arxiv_id)
                 end = replace(

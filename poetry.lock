@@ -1693,6 +1693,18 @@ files = [
 cli = ["click (>=5.0)"]
 
 [[package]]
+name = "python-multipart"
+version = "0.0.34"
+description = "A streaming multipart parser for Python"
+optional = false
+python-versions = ">=3.11"
+groups = ["backend"]
+files = [
+    {file = "python_multipart-0.0.34-py3-none-any.whl", hash = "sha256:ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91"},
+    {file = "python_multipart-0.0.34.tar.gz", hash = "sha256:b998ae90ca6e1e363261ce2e0e230281b8af53867b757970abd69ee9edcd843a"},
+]
+
+[[package]]
 name = "python-statemachine"
 version = "2.5.0"
 description = "Python Finite State Machines made easy."
@@ -2301,4 +2313,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<3.14"
-content-hash = "1e9b32d6564b380cd10fcdbc2a2d2ac1fb452e31204938df144b15c096a7baff"
+content-hash = "e9d1c71820ba04cb0a5167a8c16e739c14b330bdf5e5d7c923809fa941f659e8"

@@ -47,7 +47,8 @@ export type LibraryItem = {
   status: string;
   listen_status: string;
   last_listened_at: string | null;
-  arxiv_url: string;
+  /** Null for an uploaded PDF. */
+  arxiv_url: string | null;
   audio_url: string | null;
 };
 

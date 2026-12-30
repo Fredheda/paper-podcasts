@@ -124,8 +124,19 @@ def _request(
         "whiteboard's section titles, cues, labels and texts in that language too, "
         "but keep its keys, shapes, colours and picture names as they are.\n\n"
         f"Title: {paper.title}\n"
-        f"Authors: {', '.join(author.name for author in paper.authors)}\n"
-        f"Published: {paper.published.strftime('%B %Y')}\n\n"
+        f"{_origin(paper)}\n\n"
         "Other papers in the library:\n"
         f"{json.dumps(other_papers, ensure_ascii=False)}"
+    )
+
+
+def _origin(paper: Paper) -> str:
+    if paper.is_upload:
+        return (
+            "The listener uploaded this document. Take its authors and its date only "
+            "from its text, and leave out what the text does not say."
+        )
+    return (
+        f"Authors: {', '.join(author.name for author in paper.authors)}\n"
+        f"Published: {paper.published.strftime('%B %Y')}"
     )

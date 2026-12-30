@@ -68,9 +68,16 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 - A library paper that cannot be read is left out of the comparison; the summary goes on.
 - Managed Agents has no automatic model fallback, so a refused paper is run again on `FALLBACK_MODEL`.
 
+### Uploaded PDFs
+
+- An upload is a `Paper` whose ID is `upload-` plus a hash of the file, so the same file again replaces its earlier version. It has no authors, no arXiv link and no known date.
+- Its folder is named by that ID, not by its title: two reports can have the same title.
+- Its abstract is the start of its text, because the agents choose library papers by title and abstract.
+- `PdfService` refuses a PDF with too little text (a scan, or one with a password) before the paid stages, for arXiv papers too.
+
 ### Voice and language
 
-- Chosen on the Search page for the papers queued together, and not stored. Queueing a paper again replaces its one version.
+- Chosen on the Search page for the papers or uploads queued together, and not stored. Queueing a paper again replaces its one version.
 - The language goes to the summary agent in the message of each paper, not in `agents/paper-summary.md`: the agent is shared by every environment.
 - `src/models/narration.py` and `frontend/src/lib/narration.ts` list the same options. Offer only "Infinity" voices, and only languages that put spaces between words, or the captions break.
 
@@ -96,7 +103,7 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 
 ## Gotchas
 
-- Papers are identified on disk by `cleaned_title`, not `arxiv_id`. `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
+- Papers are identified on disk by `cleaned_title`, not `arxiv_id` (uploads: their ID). `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
 - Listen state (`listen_status` "unlistened" / "listened", `last_listened_at`) is persisted by `state.metadata_service.update_listen_status(...)` from `POST /api/library/{arxiv_id}/listen`, not by a `Paper` method. Processing a paper again resets it to "unlistened".
 - No CORS middleware, on purpose: the browser only talks to its own origin, and `frontend/server.js` (prod) or `server.proxy` in `frontend/vite.config.ts` (dev) proxies `/api`. Prod backend has internal ingress only.
 - `frontend/server.js` listens on `127.0.0.1` unless `HOST` is set; `frontend/Dockerfile` sets `HOST=0.0.0.0` so the container is reachable. Every local server binds loopback only.

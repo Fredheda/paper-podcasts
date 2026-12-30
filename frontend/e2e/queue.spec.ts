@@ -1,8 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   addToChat,
+  arxivLink,
   badge,
   card,
+  panel,
+  panelTitle,
   playPaper,
   queueMessage,
   queueSelected,
@@ -10,9 +13,11 @@ import {
   searchSubmit,
   selectBox,
   tab,
-  text
+  text,
+  uploadInput,
+  uploadTitle
 } from './selectors';
-import { releaseGate, resetBackend, watchPageErrors } from './support';
+import { makePdf, releaseGate, resetBackend, watchPageErrors } from './support';
 
 let pageErrors: () => string[];
 
@@ -76,4 +81,22 @@ test('queueing a paper that is already active is skipped', async ({ page, reques
   await releaseGate(request);
   await tab(page, 'Queue').click();
   await expect(badge(card(page, held), 'Ready to play')).toBeVisible({ timeout: 30_000 });
+});
+
+test('uploaded PDFs become podcasts, except a scan without text', async ({ page }) => {
+  await page.goto('/');
+  await uploadInput(page).setInputFiles([
+    { name: 'thesis_final.pdf', mimeType: 'application/pdf', buffer: makePdf('My findings on bridges. '.repeat(30)) },
+    { name: 'scan.pdf', mimeType: 'application/pdf', buffer: makePdf('Page 1') }
+  ]);
+  await uploadTitle(page, 'thesis_final.pdf').fill('My Thesis');
+  await queueSelected(page).click();
+
+  await expect(badge(card(page, 'My Thesis'), 'Ready to play')).toBeVisible({ timeout: 30_000 });
+  await expect(text(card(page, 'scan'), 'No text could be read from this PDF')).toBeVisible();
+
+  await tab(page, 'Library').click();
+  await playPaper(card(page, 'My Thesis')).click();
+  await expect(panelTitle(page, 'My Thesis')).toBeVisible();
+  await expect(arxivLink(panel(page))).toHaveCount(0);
 });
