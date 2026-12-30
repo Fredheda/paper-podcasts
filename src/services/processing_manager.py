@@ -81,12 +81,17 @@ class ProcessingManager:
 
         A queue position counts everyone's waiting jobs: all share the workers.
         """
+        own = []
+        position = 0
         with self._lock:
-            jobs = [replace(job) for job in self._jobs.values()]
-        waiting = [job for job in jobs if job.stage == "queued"]
-        for position, job in enumerate(waiting, start=1):
-            job.queue_position = position
-        own = [job for job in jobs if job.owner == owner]
+            for job in self._jobs.values():
+                queued = job.stage == "queued"
+                if queued:
+                    position += 1
+                if job.owner == owner:
+                    own.append(
+                        replace(job, queue_position=position if queued else None)
+                    )
         return sorted(own, key=lambda job: _STAGES.index(job.stage))
 
     def _work(self) -> None:
