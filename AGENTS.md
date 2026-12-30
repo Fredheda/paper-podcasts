@@ -18,3 +18,12 @@ Prefer the simplest design that handles today's requirements and failure cases. 
 ### Findings
 
 Report only issues introduced or exposed by this PR. Cite the changed line, explain the consequence and suggest the smallest fix. Separate bugs from optional simplifications. Flag stale instructions that would mislead a reader. Skip formatting, personal preferences, unrelated cleanup and resolved findings. If nothing warrants a change, leave no findings.
+
+### Verdict
+
+End every review, including a re-review, with exactly one of these lines:
+
+- `Verdict: ready to merge` when no required changes remain.
+- `Verdict: changes requested (N open)` when fixes are required. Replace N with the number of unresolved findings that require a fix.
+
+Judge the latest diff. Exclude resolved issues and optional suggestions from the count. The verdict is advisory.
