@@ -37,7 +37,8 @@ def _add_test_routes(app: FastAPI, data_dir: Path) -> None:
         gate.set()
         processing = state_module.state.processing
         while any(
-            job.is_active or job.stage == "queued" for job in processing.get_jobs()
+            job.is_active or job.stage == "queued"
+            for job in list(processing._jobs.values())
         ):
             time.sleep(0.05)
         processing._jobs.clear()

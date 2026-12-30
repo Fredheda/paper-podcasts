@@ -33,7 +33,7 @@ def _library() -> Any:
 
 def _summarize(api: ScriptedApi, library: PaperLibrary) -> Summary:
     service = SummaryService(api.client(), library, "agent_1", "env_1")
-    return service.summarize(PAPER, "New body.", Language.GERMAN)
+    return service.summarize("fred", PAPER, "New body.", Language.GERMAN)
 
 
 def test_the_agent_reads_library_papers_and_only_its_last_text_is_the_summary():
@@ -60,7 +60,7 @@ def test_an_upload_gets_no_invented_publication_date():
     service = SummaryService(api.client(), _library(), "agent_1", "env_1")
     upload = Paper("upload-1", "My Thesis", [], "", datetime(2026, 12, 30))
 
-    service.summarize(upload, "Body.", Language.ENGLISH)
+    service.summarize("fred", upload, "Body.", Language.ENGLISH)
 
     [(_, question)] = api.sent
     assert "2026" not in question[1]["text"]

@@ -25,12 +25,12 @@ def test_two_uploads_with_one_title_keep_their_own_files(tmp_path: Path) -> None
 
     for name in ("one", "two"):
         paper = Paper(f"upload-{name}", "Report", [], "", datetime(2025, 1, 1))
-        pipeline.save_upload(paper, name.encode())
+        pipeline.save_upload("fred", paper, name.encode())
         pipeline.process_paper(
-            paper, Narration(Voice.ELARA, Language.ENGLISH), MagicMock()
+            "fred", paper, Narration(Voice.ELARA, Language.ENGLISH), MagicMock()
         )
 
-    extracts = tmp_path.glob("*/extracted/*.md")
+    extracts = tmp_path.glob("fred/*/extracted/*.md")
     assert {path.read_text() for path in extracts} == {"one", "two"}
 
 
@@ -53,16 +53,17 @@ def test_every_artifact_reaches_the_store(tmp_path: Path) -> None:
     )
 
     pipeline.process_paper(
+        "fred",
         Paper("2501.00001", "A Title", [], "", datetime(2025, 1, 1)),
         Narration(Voice.ELARA, Language.ENGLISH),
         MagicMock(),
     )
 
     assert stored == {
-        "A_Title/A_Title.pdf": b"pdf",
-        "A_Title/extracted/A_Title.md": b"text",
-        "A_Title/summaries/summary_A_Title.txt": b"summary",
-        "A_Title/audio/A_Title.mp3": b"audio",
+        "fred/A_Title/A_Title.pdf": b"pdf",
+        "fred/A_Title/extracted/A_Title.md": b"text",
+        "fred/A_Title/summaries/summary_A_Title.txt": b"summary",
+        "fred/A_Title/audio/A_Title.mp3": b"audio",
         # Replaces the board of an earlier run, which would not fit this audio.
-        "A_Title/board/A_Title.json": b"null",
+        "fred/A_Title/board/A_Title.json": b"null",
     }

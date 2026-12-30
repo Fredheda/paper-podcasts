@@ -6,7 +6,9 @@
 ./scripts/approve-user.sh <email>
 ```
 
-To revoke access, open the Entra portal, go to Enterprise applications, then `podcasts-easyauth`, then Users and groups, and remove the user.
+The person starts with an empty library that only they see. What they queue runs on the owner's Claude and ElevenLabs accounts.
+
+To revoke access, open the Entra portal, go to Enterprise applications, then `podcasts-easyauth`, then Users and groups, and remove the user. Their papers stay in the database and in Blob Storage, under their Entra object ID.
 
 ## Verify in production
 

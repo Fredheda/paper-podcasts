@@ -14,6 +14,7 @@ from src.models.api_schemas import (
 )
 from src.models.paper import UPLOAD_PREFIX
 
+from ..owner import Owner
 from ..state import state
 
 router = APIRouter(prefix="/api/library", tags=["library"])
@@ -36,33 +37,33 @@ def _library_item(row: dict[str, Any]) -> LibraryItemSchema:
     )
 
 
-def _get_paper(arxiv_id: str) -> dict[str, Any]:
-    paper = state.metadata_service.get_paper(arxiv_id)
+def _get_paper(owner: str, arxiv_id: str) -> dict[str, Any]:
+    paper = state.metadata_service.get_paper(owner, arxiv_id)
     if paper is None:
         raise HTTPException(status_code=404, detail="Paper not found")
     return paper
 
 
 @router.get("")
-def get_library() -> list[LibraryItemSchema]:
-    return [_library_item(row) for row in state.metadata_service.list_papers()]
+def get_library(owner: Owner) -> list[LibraryItemSchema]:
+    return [_library_item(row) for row in state.metadata_service.list_papers(owner)]
 
 
 @router.get("/{arxiv_id}/content")
-def get_library_content(arxiv_id: str) -> LibraryContentSchema:
+def get_library_content(owner: Owner, arxiv_id: str) -> LibraryContentSchema:
     """Return the summary, or null while the paper has none yet."""
-    title = _get_paper(arxiv_id)["cleaned_title"]
-    path = f"{title}/summaries/summary_{title}.txt"
+    title = _get_paper(owner, arxiv_id)["cleaned_title"]
+    path = f"{owner}/{title}/summaries/summary_{title}.txt"
     blobs = state.blob_service
     text = blobs.download(path).decode("utf-8") if blobs.exists(path) else None
     return LibraryContentSchema(arxiv_id=arxiv_id, summary_text=text)
 
 
 @router.get("/{arxiv_id}/board")
-def get_library_board(arxiv_id: str) -> Response:
+def get_library_board(owner: Owner, arxiv_id: str) -> Response:
     """Return the whiteboard (`Board`), or null for a paper that has none."""
-    title = _get_paper(arxiv_id)["cleaned_title"]
-    path = f"{title}/board/{title}.json"
+    title = _get_paper(owner, arxiv_id)["cleaned_title"]
+    path = f"{owner}/{title}/board/{title}.json"
     blobs = state.blob_service
     board = blobs.download(path) if blobs.exists(path) else b"null"
     return Response(board, media_type="application/json")
@@ -70,6 +71,7 @@ def get_library_board(arxiv_id: str) -> Response:
 
 @router.get("/{arxiv_id}/audio")
 def stream_library_audio(
+    owner: Owner,
     arxiv_id: str,
     range: str | None = Header(default=None),
 ) -> Response:
@@ -84,8 +86,8 @@ def stream_library_audio(
     look like looping. Files here are a few MB at most, so loading fully
     into memory to slice is simplest and safe.
     """
-    title = _get_paper(arxiv_id)["cleaned_title"]
-    audio_path = f"{title}/audio/{title}.mp3"
+    title = _get_paper(owner, arxiv_id)["cleaned_title"]
+    audio_path = f"{owner}/{title}/audio/{title}.mp3"
     if not state.blob_service.exists(audio_path):
         raise HTTPException(status_code=404, detail="Audio not found for this paper")
 
@@ -126,12 +128,12 @@ def stream_library_audio(
 
 @router.post("/{arxiv_id}/listen")
 def update_listen_status(
-    arxiv_id: str, payload: ListenStatusUpdateRequest
+    owner: Owner, arxiv_id: str, payload: ListenStatusUpdateRequest
 ) -> LibraryItemSchema:
     """Persist listened/unlistened and return the updated library row."""
-    _get_paper(arxiv_id)
+    _get_paper(owner, arxiv_id)
     last_listened_at = datetime.now() if payload.listen_status == "listened" else None
     state.metadata_service.update_listen_status(
-        arxiv_id, payload.listen_status, last_listened_at
+        owner, arxiv_id, payload.listen_status, last_listened_at
     )
-    return _library_item(_get_paper(arxiv_id))
+    return _library_item(_get_paper(owner, arxiv_id))

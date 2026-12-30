@@ -61,17 +61,21 @@ class SummaryService:
         ids = read_resource_ids(lock_file)
         return cls(client, library, ids[AGENT_FILE], ids[ENVIRONMENT_FILE])
 
-    def summarize(self, paper: Paper, content: str, language: Language) -> Summary:
-        """Return an HTML summary and its whiteboard. The summary may compare the paper with the library's.
+    def summarize(
+        self, owner: str, paper: Paper, content: str, language: Language
+    ) -> Summary:
+        """Return an HTML summary and its whiteboard.
+
+        The summary may compare the paper with others in the owner's library.
 
         Raises if the agent did not finish it.
         """
         message = [
             paper_block(ChatPaper(paper.arxiv_id, paper.title, content)),
-            text_block(_request(paper, self.library.catalogue(), language)),
+            text_block(_request(paper, self.library.catalogue(owner), language)),
         ]
         try:
-            return self._run(self.agent_id, message)
+            return self._run(owner, self.agent_id, message)
         except AgentSessionError as e:
             if e.reason != "refusal":
                 raise
@@ -81,9 +85,9 @@ class SummaryService:
                 "id": self.agent_id,
                 "model": {"id": FALLBACK_MODEL, "effort": "high"},
             }
-            return self._run(fallback, message)
+            return self._run(owner, fallback, message)
 
-    def _run(self, agent: Agent, message: list[ContentBlock]) -> Summary:
+    def _run(self, owner: str, agent: Agent, message: list[ContentBlock]) -> Summary:
         session_id = self.client.beta.sessions.create(
             agent=agent, environment_id=self.environment_id
         ).id
@@ -96,18 +100,18 @@ class SummaryService:
                 # Text before a tool call is a remark, not part of the answer.
                 answer = ""
                 reads += 1
-                result = self._read(str(event.input.get("arxiv_id")), reads)
+                result = self._read(owner, str(event.input.get("arxiv_id")), reads)
                 answer_tool(self.client, session_id, event.id, result)
         html, _, rest = answer.partition("<board>")
         if not html.strip():
             raise RuntimeError("Claude returned no summary")
         return Summary(html, parse_board(rest.partition("</board>")[0]))
 
-    def _read(self, arxiv_id: str, reads: int) -> ContentBlock:
+    def _read(self, owner: str, arxiv_id: str, reads: int) -> ContentBlock:
         if reads > MAX_READS:
             return text_block(f"Only {MAX_READS} papers can be read per summary.")
         try:
-            paper = self.library.read(arxiv_id)
+            paper = self.library.read(owner, arxiv_id)
         except Exception as e:
             logger.warning(f"Could not read {arxiv_id} for a comparison: {e}")
             paper = None

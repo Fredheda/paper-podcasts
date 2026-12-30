@@ -44,7 +44,7 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs labelled `dependencies` f
 
 Security (`.github/workflows/security.yml`, each job commented) runs on pull requests, weekly and on demand (`gh workflow run security.yml --ref main`), never on a merge to `main`. Required on `main` (ruleset id 11380504, file `.github/rulesets/main-protect.json`): `backend`, `frontend`, `frontend-build`, `gitleaks`, `workflow-lint`, `bandit`. Rename no job without changing the file and the ruleset: a missing required check blocks every merge. Apply a ruleset change only on the owner's yes (a repo setting): `gh api -X PUT repos/Fredheda/paper-podcasts/rulesets/11380504 --input .github/rulesets/main-protect.json`. `gitleaks`, `workflow-lint` and `bandit` block. `pip-audit` and `npm-audit` are advisory on PRs and fail the weekly run. `codeql` reports to the Security tab. Locally: `gitleaks git . --redact`, `actionlint`, `pipx run bandit==1.9.4 -r src backend scripts -lll`, `pipx run pip-audit==2.10.1 --path "$(poetry run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" --ignore-vuln PYSEC-2026-2275` after `poetry install --with backend,dev` (audits the installed environment; CI audits the exported lock; dated ignore, see `deployment/expirations.md`), `cd frontend && npm audit --audit-level=high`.
 
-Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID`); `RATE_LIMIT_PER_MINUTE`. Defaults in `docs/development.md`. Anthropic (summaries and chat) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
+Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, and in Azure only `AZURE_CLIENT_ID`); `RATE_LIMIT_PER_MINUTE`. Defaults in `docs/development.md`. Anthropic (summaries and chat) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
 
 ## Pipeline
 
@@ -90,20 +90,28 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 
 ### Paper chat
 
-- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
+- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same owner and selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
 - The user can select up to 5 papers, which go in whole. For anything else the agent finds papers itself with its two tools, `list_library` and `read_paper` (at most 5 reads per question), which the backend runs (`PaperLibrary`, `src/services/paper_library.py`).
 - The chat renders no images: paper text is untrusted, and an image address could leak the conversation.
+
+## Owners
+
+Everyone who signs in has their own library and queue. The owner is their Entra object ID, from the header that Easy Auth sets (`backend/app/owner.py`). There is no user table: a new person starts with an empty library.
+
+- Every route that touches papers or jobs takes `owner: Owner`, and every store, library, pipeline and queue call takes the owner first. Never return or read a paper by its `arxiv_id` alone.
+- Locally there is no sign-in, and the owner is `local`. In Azure a request without the header gets a 401.
+- All owners share the five workers and the Claude and ElevenLabs accounts. The request limit is per owner.
 
 ## Storage
 
 `ArtifactStore` and `MetadataStore` (`src/services/artifact_store.py`, `metadata_store.py`) are chosen once in `backend/app/state.py` by `STORAGE_BACKEND`: `local` is `LocalFileStorageService` (`data/papers/`) plus `SqliteMetadataService` (`data/podcasts.db`, table created on first use); `azure` is `BlobStorageService` plus `AzureSqlMetadataService`.
 
 - Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there.
-- Per-paper layout: `data/papers/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt`, `audio/<paper>.mp3` and `board/<paper>.json` (`null` without a board).
+- Per-paper layout: `data/papers/<owner>/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt`, `audio/<paper>.mp3` and `board/<paper>.json` (`null` without a board).
 
 ## Gotchas
 
-- Papers are identified on disk by `cleaned_title`, not `arxiv_id` (uploads: their ID). `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
+- Within an owner's folder, papers are identified on disk by `cleaned_title`, not `arxiv_id` (uploads: their ID). `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
 - Listen state (`listen_status` "unlistened" / "listened", `last_listened_at`) is persisted by `state.metadata_service.update_listen_status(...)` from `POST /api/library/{arxiv_id}/listen`, not by a `Paper` method. Processing a paper again resets it to "unlistened".
 - No CORS middleware, on purpose: the browser only talks to its own origin, and `frontend/server.js` (prod) or `server.proxy` in `frontend/vite.config.ts` (dev) proxies `/api`. Prod backend has internal ingress only.
 - `frontend/server.js` listens on `127.0.0.1` unless `HOST` is set; `frontend/Dockerfile` sets `HOST=0.0.0.0` so the container is reachable. Every local server binds loopback only.

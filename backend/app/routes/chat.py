@@ -17,6 +17,7 @@ from src.services.paper_chat_agent import (
 )
 from src.services.paper_library import ChatPaper
 
+from ..owner import Owner
 from ..safe_errors import chat_error_message, redact
 from ..state import state
 
@@ -25,8 +26,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 
-def _load_paper(arxiv_id: str) -> ChatPaper:
-    paper = state.paper_library.read(arxiv_id)
+def _load_paper(owner: str, arxiv_id: str) -> ChatPaper:
+    paper = state.paper_library.read(owner, arxiv_id)
     if paper is None:
         raise HTTPException(status_code=404, detail=f"No extracted text for {arxiv_id}")
     return paper
@@ -37,8 +38,8 @@ def _sse(event: str, data: dict) -> str:
 
 
 @router.post("/stream")
-def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
-    papers = [_load_paper(arxiv_id) for arxiv_id in payload.arxiv_ids]
+def stream_chat(owner: Owner, payload: ChatStreamRequest) -> StreamingResponse:
+    papers = [_load_paper(owner, arxiv_id) for arxiv_id in payload.arxiv_ids]
     messages: list[ChatTurn] = [
         {"role": m.role, "content": m.content} for m in payload.messages
     ]
@@ -47,7 +48,7 @@ def stream_chat(payload: ChatStreamRequest) -> StreamingResponse:
         try:
             yield _sse("status", {"status": "thinking"})
             for item in state.chat_agent.stream_answer(
-                papers, messages, payload.session_id
+                owner, papers, messages, payload.session_id
             ):
                 if isinstance(item, SessionStarted):
                     yield _sse("session", {"session_id": item.session_id})

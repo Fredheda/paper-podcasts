@@ -30,11 +30,16 @@ _FINISHED = {"failed", "completed"}
 
 @dataclass
 class ProcessingJob:
+    owner: str
     arxiv_id: str
     title: str
     stage: str = "queued"
     queue_position: Optional[int] = None
     error: Optional[str] = None
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return self.owner, self.arxiv_id
 
     @property
     def is_active(self) -> bool:
@@ -48,47 +53,53 @@ class ProcessingManager:
         self._pipeline = pipeline
         # Insertion order is queue order for waiting jobs, and the order they
         # ended for finished ones.
-        self._jobs: dict[str, ProcessingJob] = {}
-        self._queue: SimpleQueue[tuple[Paper, Narration]] = SimpleQueue()
+        self._jobs: dict[tuple[str, str], ProcessingJob] = {}
+        self._queue: SimpleQueue[tuple[str, Paper, Narration]] = SimpleQueue()
         self._lock = threading.Lock()
         for _ in range(WORKERS):
             threading.Thread(target=self._work, daemon=True).start()
 
-    def enqueue(self, paper: Paper, narration: Narration) -> bool:
-        """Queue a paper. Returns False if it is already queued or active."""
+    def enqueue(self, owner: str, paper: Paper, narration: Narration) -> bool:
+        """Queue a paper for its owner. Returns False if it is already queued or active."""
         with self._lock:
-            job = self._jobs.get(paper.arxiv_id)
+            job = self._jobs.get((owner, paper.arxiv_id))
             if job and job.stage not in _FINISHED:
                 return False
-            self._put_last(ProcessingJob(paper.arxiv_id, paper.title))
-            self._queue.put((paper, narration))
+            self._put_last(ProcessingJob(owner, paper.arxiv_id, paper.title))
+            self._queue.put((owner, paper, narration))
         return True
 
-    def enqueue_upload(self, paper: Paper, narration: Narration, pdf: bytes) -> bool:
+    def enqueue_upload(
+        self, owner: str, paper: Paper, narration: Narration, pdf: bytes
+    ) -> bool:
         """Queue an uploaded PDF. Returns False if it is already queued or active."""
-        self._pipeline.save_upload(paper, pdf)
-        return self.enqueue(paper, narration)
+        self._pipeline.save_upload(owner, paper, pdf)
+        return self.enqueue(owner, paper, narration)
 
-    def get_jobs(self) -> list[ProcessingJob]:
-        """Return a snapshot of all jobs: active, then waiting, then finished."""
+    def get_jobs(self, owner: str) -> list[ProcessingJob]:
+        """Return a snapshot of the owner's jobs: active, then waiting, then finished.
+
+        A queue position counts everyone's waiting jobs: all share the workers.
+        """
         with self._lock:
             jobs = [replace(job) for job in self._jobs.values()]
         waiting = [job for job in jobs if job.stage == "queued"]
         for position, job in enumerate(waiting, start=1):
             job.queue_position = position
-        return sorted(jobs, key=lambda job: _STAGES.index(job.stage))
+        own = [job for job in jobs if job.owner == owner]
+        return sorted(own, key=lambda job: _STAGES.index(job.stage))
 
     def _work(self) -> None:
         while True:
-            paper, narration = self._queue.get()
-            job = self._jobs[paper.arxiv_id]
+            owner, paper, narration = self._queue.get()
+            job = self._jobs[owner, paper.arxiv_id]
 
             def set_stage(stage: str, job: ProcessingJob = job) -> None:
                 with self._lock:
                     job.stage = stage
 
             try:
-                self._pipeline.process_paper(paper, narration, set_stage)
+                self._pipeline.process_paper(owner, paper, narration, set_stage)
                 end = replace(job, stage="completed")
             except UnreadablePdfError:
                 logger.warning("No readable text in %s", paper.arxiv_id)
@@ -109,5 +120,5 @@ class ProcessingManager:
                 self._put_last(end)
 
     def _put_last(self, job: ProcessingJob) -> None:
-        self._jobs.pop(job.arxiv_id, None)
-        self._jobs[job.arxiv_id] = job
+        self._jobs.pop(job.key, None)
+        self._jobs[job.key] = job

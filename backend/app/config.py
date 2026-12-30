@@ -16,4 +16,7 @@ AGENT_LOCK_FILE = REPO_ROOT / "claude-lock.json"
 # "local" (disk and SQLite) or "azure" (Blob Storage and Azure SQL).
 STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local")
 
+# Only the container in Azure has a managed identity.
+IN_AZURE = "AZURE_CLIENT_ID" in os.environ
+
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))

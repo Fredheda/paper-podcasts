@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIResponse } from '@playwright/test';
 import {
   audio,
   audioError,
@@ -190,4 +190,48 @@ test('listen status survives a reload', async ({ page, request }) => {
   await expect(card(page, 'Scripted Paper One')).toBeVisible();
   await libraryFilter(page, 'To hear').click();
   await expect(card(page, 'Scripted Paper One')).toHaveCount(0);
+});
+
+test('each person has their own library', async ({ page, browser, request }) => {
+  await queueByApi(request, 'Scripted Paper One');
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await expect(badge(card(page, 'Scripted Paper One'), 'New')).toBeVisible({ timeout: 30_000 });
+
+  // The sign-in in front of the site sets this header.
+  const friend = await browser.newContext({
+    extraHTTPHeaders: { 'X-MS-CLIENT-PRINCIPAL-ID': 'a-friend' }
+  });
+  try {
+    for (const path of ['/api/library', '/api/jobs']) {
+      expect(await (await friend.request.get(path)).text()).not.toContain('Scripted Paper One');
+    }
+    for (const part of ['content', 'board', 'audio']) {
+      const response = await friend.request.get(`/api/library/2501.00001/${part}`);
+      expect(response.status(), part).toBe(404);
+    }
+    const chat = (arxivIds: string[]): Promise<APIResponse> =>
+      friend.request.post('/api/chat/stream', {
+        data: { arxiv_ids: arxivIds, messages: [{ role: 'user', content: 'What is in it?' }] }
+      });
+    expect((await chat(['2501.00001'])).status()).toBe(404);
+    expect(await (await chat([])).text()).not.toContain('Body text of the fixture.');
+
+    // The same paper again, for the friend: neither changes the other's.
+    await queueByApi(friend.request, 'Scripted Paper One');
+    await expect
+      .poll(async () => {
+        const listened = await friend.request.post('/api/library/2501.00001/listen', {
+          data: { listen_status: 'listened' }
+        });
+        return listened.status();
+      })
+      .toBe(200);
+  } finally {
+    await friend.close();
+  }
+
+  await page.reload();
+  await tab(page, 'Library').click();
+  await expect(badge(card(page, 'Scripted Paper One'), 'New')).toBeVisible();
 });

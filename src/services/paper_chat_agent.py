@@ -27,6 +27,7 @@ from .agent_session import (
 from .paper_library import ChatPaper, PaperLibrary
 
 AGENT_FILE = "./agents/paper-chat.md"
+OWNER_KEY = "owner"
 PAPERS_KEY = "papers"
 MAX_READS_PER_QUESTION = 5  # Each paper read costs its full text in tokens
 
@@ -92,6 +93,7 @@ class PaperChatAgent:
 
     def stream_answer(
         self,
+        owner: str,
         papers: Sequence[ChatPaper],
         messages: Sequence[ChatTurn],
         session_id: Optional[str] = None,
@@ -99,22 +101,24 @@ class PaperChatAgent:
         """Yield the answer to the last message as text chunks.
 
         `papers` are the ones the user selected. With none, the agent finds the
-        papers that fit the conversation in the library.
+        papers that fit the conversation in the owner's library.
 
         `session_id` is continued when it still fits the conversation. Otherwise
         a new session gets the papers and the earlier messages, and is announced
         first.
         """
         question = messages[-1]["content"]
-        papers_key = ",".join(sorted(paper.arxiv_id for paper in papers))
+        metadata = {OWNER_KEY: owner}
+        if papers:
+            metadata[PAPERS_KEY] = ",".join(sorted(paper.arxiv_id for paper in papers))
 
-        if session_id and self._can_continue(session_id, papers_key):
+        if session_id and self._can_continue(session_id, metadata):
             content: list[ContentBlock] = [text_block(question)]
         else:
             session_id = self.client.beta.sessions.create(
                 agent=self.agent_id,
                 environment_id=self.environment_id,
-                metadata={PAPERS_KEY: papers_key} if papers else {},
+                metadata=metadata,
             ).id
             yield SessionStarted(session_id)
             content = [
@@ -122,18 +126,16 @@ class PaperChatAgent:
                 text_block(_with_history(messages[:-1], question)),
             ]
 
-        yield from self._stream_turn(session_id, content)
+        yield from self._stream_turn(owner, session_id, content)
 
-    def _can_continue(self, session_id: str, papers_key: str) -> bool:
-        """The ID comes from the browser, so check that it is this agent's session."""
+    def _can_continue(self, session_id: str, metadata: dict[str, str]) -> bool:
+        """The ID comes from the browser, so check that the session fits."""
         session = self.client.beta.sessions.retrieve(session_id)
-        return (
-            session.agent.id == self.agent_id
-            and session.metadata.get(PAPERS_KEY, "") == papers_key
-        )
+        return session.agent.id == self.agent_id and session.metadata == metadata
 
     def _stream_turn(
         self,
+        owner: str,
         session_id: str,
         content: list[ContentBlock],
     ) -> Iterator[ChatUpdate]:
@@ -154,7 +156,7 @@ class PaperChatAgent:
             elif event.type == "agent.custom_tool_use":
                 if event.name == "read_paper":
                     reads += 1
-                yield from self._answer_tool(session_id, event, reads)
+                yield from self._answer_tool(owner, session_id, event, reads)
             elif (
                 event.type == "session.error"
                 and event.error.retry_status.type == "retrying"
@@ -163,6 +165,7 @@ class PaperChatAgent:
 
     def _answer_tool(
         self,
+        owner: str,
         session_id: str,
         call: BetaManagedAgentsAgentCustomToolUseEvent,
         reads: int,
@@ -170,14 +173,14 @@ class PaperChatAgent:
         if call.name == "list_library":
             yield SearchingLibrary()
             result = text_block(
-                json.dumps(self.library.catalogue(), ensure_ascii=False)
+                json.dumps(self.library.catalogue(owner), ensure_ascii=False)
             )
         elif reads > MAX_READS_PER_QUESTION:
             result = text_block(
                 f"Only {MAX_READS_PER_QUESTION} papers can be read per question. "
                 "Answer from the ones you have, and say which you did not read."
             )
-        elif paper := self.library.read(str(call.input.get("arxiv_id"))):
+        elif paper := self.library.read(owner, str(call.input.get("arxiv_id"))):
             yield ReadingPaper(paper.title)
             result = paper_block(paper)
         else:
