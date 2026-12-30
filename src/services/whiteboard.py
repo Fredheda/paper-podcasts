@@ -50,7 +50,13 @@ def time_board(board: Board, spoken: list[SpokenCharacter]) -> Board:
     A step whose cue is not in the text starts with the step before it.
     """
     # Only letters and digits, so quotes, spaces and line breaks need not match
-    letters = [(c.lower(), start) for c, start in spoken if c.isalnum()]
+    # (in lower case, some letters become two characters)
+    letters = [
+        (letter, start)
+        for c, start in spoken
+        for letter in c.lower()
+        if letter.isalnum()
+    ]
     text = "".join(c for c, _ in letters)
     start = 0.0
     steps: list[BoardStep] = []

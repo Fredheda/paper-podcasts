@@ -5,7 +5,7 @@ from src.services.whiteboard import parse_board, time_board
 
 
 def test_steps_start_when_their_cue_is_spoken():
-    text = "Findings\n\nThe cat sat. It\u2019s a cat, p < 0.05. So the cat sat."
+    text = "\u0130\u0130 Findings\n\nThe cat sat. It\u2019s a cat, p < 0.05. So the cat sat."
     cues = ["it's a CAT", "never said", "?!", "the cat"]
     board = Board.model_validate(
         {
@@ -27,7 +27,7 @@ def test_steps_start_when_their_cue_is_spoken():
         second,
     ]
     assert [" ".join(word.text for word in words) for words in timed.captions] == [
-        "Findings",
+        "\u0130\u0130 Findings",
         "The cat sat.",
         "It\u2019s a cat, p < 0.05.",
         "So the cat sat.",
