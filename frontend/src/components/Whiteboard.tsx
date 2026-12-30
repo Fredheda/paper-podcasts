@@ -1,10 +1,8 @@
 import { memo, useMemo, type RefObject } from 'react';
 import { useAudioFrame } from '../hooks/useAudioFrame';
-import { drawnPart, moves, opacityOf, penAt, planBoard, pointAlong, progressOf, viewAt, type Drawing } from '../lib/board';
+import { dotsAlong, drawnPart, moves, opacityOf, penAt, planBoard, progressOf, viewAt, type Drawing } from '../lib/board';
 import type { Board } from '../types';
 import { BoardFigure } from './BoardFigure';
-
-const FLOW_SECONDS = 2.4;
 
 const COLORS: Record<Drawing['color'], string> = {
   ink: 'var(--color-ink)',
@@ -62,10 +60,9 @@ const Shape = memo(function Shape({
       ))}
       {flow &&
         age > 0 &&
-        [0, 1 / 3, 2 / 3].map((offset) => {
-          const [x, y] = pointAlong(strokes[0], (age / FLOW_SECONDS + offset) % 1);
-          return <circle key={offset} cx={x} cy={y} r={8} fill="var(--color-board-gold)" stroke="var(--color-surface)" strokeWidth={2} />;
-        })}
+        dotsAlong(strokes[0], age).map(([x, y], index) => (
+          <circle key={index} cx={x} cy={y} r={6} fill="var(--color-board-gold)" stroke="none" />
+        ))}
     </g>
   );
 });

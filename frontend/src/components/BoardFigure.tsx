@@ -38,6 +38,22 @@ function Words({ text, size, ...rest }: { text: string; size: number } & SVGProp
   );
 }
 
+const closedPaths = new Map<string, boolean>();
+
+/** Whether a path ends about where it began. The tint of an open one would end in an edge that nobody drew. */
+function isClosed(d: string): boolean {
+  let closed = closedPaths.get(d);
+  if (closed === undefined) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    const length = path.getTotalLength();
+    const [from, to] = [path.getPointAtLength(0), path.getPointAtLength(length)];
+    closed = Math.hypot(to.x - from.x, to.y - from.y) < length * 0.15;
+    closedPaths.set(d, closed);
+  }
+  return closed;
+}
+
 /** Outlines that a pen draws, and a tint that fades in after them. */
 function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>): JSX.Element {
   const { x, y, size } = figure;
@@ -50,8 +66,6 @@ function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>
   return (
     <g
       transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / units})`}
-      fill={color}
-      fillOpacity={0.3 * Math.max(0, progress * 2 - 1)}
       stroke="var(--color-ink)"
       strokeWidth={(5 * units) / size}
       strokeLinecap="round"
@@ -61,8 +75,15 @@ function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>
         const drawn = clamp(progress * nodes.length - index, 0, 1);
         const Element = Tag as 'path';
         return (
-          drawn > 0 && (
-            <Element key={index} {...attributes} pathLength={1} strokeDasharray="1 1.1" strokeDashoffset={1 - drawn} />
+          drawn > 0.02 && (
+            <Element
+              key={index}
+              {...attributes}
+              fill={Tag !== 'path' || isClosed(`${attributes.d}`) ? color : 'none'}
+              fillOpacity={0.3 * Math.max(0, progress * 2 - 1)}
+              // Browsers measure a line only roughly, so a finished one has no dashes.
+              {...(drawn < 1 && { pathLength: 1, strokeDasharray: '1 1.1', strokeDashoffset: 1 - drawn })}
+            />
           )
         );
       })}

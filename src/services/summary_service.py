@@ -78,7 +78,7 @@ class SummaryService:
             fallback: Agent = {
                 "type": "agent_with_overrides",
                 "id": self.agent_id,
-                "model": {"id": FALLBACK_MODEL, "effort": "medium"},
+                "model": {"id": FALLBACK_MODEL, "effort": "high"},
             }
             return self._run(fallback, message)
 
