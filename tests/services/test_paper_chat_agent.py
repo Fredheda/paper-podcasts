@@ -24,6 +24,7 @@ from tests.services.scripted_sessions import (
     tool_call,
 )
 
+OWNER = "fred"
 PAPERS = [ChatPaper("2501.00001", "Paper One", "Body of paper one.")]
 FIRST: list[ChatTurn] = [{"role": "user", "content": "What is it about?"}]
 FOLLOW_UP: list[ChatTurn] = [
@@ -60,7 +61,7 @@ def _agent(api: ScriptedApi) -> PaperChatAgent:
 def test_first_question_sends_the_papers_and_streams_the_whole_answer():
     api = ScriptedApi(ANSWER)
 
-    items = list(_agent(api).stream_answer(PAPERS, FIRST))
+    items = list(_agent(api).stream_answer(OWNER, PAPERS, FIRST))
 
     assert items[0] == SessionStarted("sesn_new")
     # The deltas stopped early; the rest comes from the complete message.
@@ -81,7 +82,7 @@ def test_without_selected_papers_the_agent_reads_them_from_the_library():
         [tool_call(0, "list_library"), *reads, idle("requires_action"), *ANSWER]
     )
 
-    items = list(_agent(api).stream_answer([], FIRST))
+    items = list(_agent(api).stream_answer(OWNER, [], FIRST))
 
     assert items == [
         SessionStarted("sesn_new"),
@@ -103,13 +104,13 @@ def test_without_selected_papers_the_agent_reads_them_from_the_library():
 
 @pytest.mark.parametrize(
     ("papers", "metadata"),
-    [(PAPERS, {"papers": "2501.00001"}), ([], {})],
+    [(PAPERS, {"owner": OWNER, "papers": "2501.00001"}), ([], {"owner": OWNER})],
     ids=["selected-papers", "whole-library"],
 )
 def test_follow_up_sends_only_the_question_to_the_same_session(papers, metadata):
     api = ScriptedApi(ANSWER, session={"metadata": metadata})
 
-    items = list(_agent(api).stream_answer(papers, FOLLOW_UP, "sesn_old"))
+    items = list(_agent(api).stream_answer(OWNER, papers, FOLLOW_UP, "sesn_old"))
 
     assert "".join(str(item) for item in items).strip() == "Hello there"
     assert api.created == []
@@ -120,14 +121,15 @@ def test_follow_up_sends_only_the_question_to_the_same_session(papers, metadata)
     "session",
     [
         {"agent": {"id": "agent_of_something_else"}},
-        {"metadata": {"papers": "2501.00002"}},
+        {"metadata": {"owner": OWNER, "papers": "2501.00002"}},
+        {"metadata": {"owner": "a friend", "papers": "2501.00001"}},
     ],
-    ids=["other-agent", "other-papers"],
+    ids=["other-agent", "other-papers", "other-owner"],
 )
 def test_a_session_that_does_not_fit_is_replaced_with_the_history(session):
     api = ScriptedApi(ANSWER, session=session)
 
-    items = list(_agent(api).stream_answer(PAPERS, FOLLOW_UP, "sesn_old"))
+    items = list(_agent(api).stream_answer(OWNER, PAPERS, FOLLOW_UP, "sesn_old"))
 
     assert items[0] == SessionStarted("sesn_new")
     session_id, content = api.sent[0]
@@ -144,7 +146,7 @@ def test_a_session_that_does_not_fit_is_replaced_with_the_history(session):
 )
 def test_an_unfinished_answer_is_an_error(events):
     with pytest.raises(AgentSessionError):
-        list(_agent(ScriptedApi(events)).stream_answer(PAPERS, FIRST))
+        list(_agent(ScriptedApi(events)).stream_answer(OWNER, PAPERS, FIRST))
 
 
 def test_a_retry_is_announced_and_the_final_error_names_its_cause():
@@ -163,7 +165,7 @@ def test_a_retry_is_announced_and_the_final_error_names_its_cause():
     api = ScriptedApi(
         [error("retrying"), error("exhausted"), idle("retries_exhausted")]
     )
-    items = _agent(api).stream_answer(PAPERS, FIRST)
+    items = _agent(api).stream_answer(OWNER, PAPERS, FIRST)
 
     assert next(items) == SessionStarted("sesn_new")
     assert next(items) == Retrying()

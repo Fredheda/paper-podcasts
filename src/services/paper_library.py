@@ -1,4 +1,4 @@
-"""The finished papers in the library, as the agents read them."""
+"""The finished papers in one person's library, as the agents read them."""
 
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -19,24 +19,24 @@ class PaperLibrary:
         self._metadata = metadata
         self._artifacts = artifacts
 
-    def catalogue(self) -> list[dict[str, Any]]:
+    def catalogue(self, owner: str) -> list[dict[str, Any]]:
         """What describes each finished paper, without its text."""
         return [
             {
                 key: row[key]
                 for key in ("arxiv_id", "title", "abstract", "listen_status")
             }
-            for row in self._metadata.list_papers()
+            for row in self._metadata.list_papers(owner)
             if row["status"] == "completed"
         ]
 
-    def read(self, arxiv_id: str) -> Optional[ChatPaper]:
+    def read(self, owner: str, arxiv_id: str) -> Optional[ChatPaper]:
         """One paper with its extracted text, or None when there is none."""
-        row = self._metadata.get_paper(arxiv_id)
+        row = self._metadata.get_paper(owner, arxiv_id)
         if row is None:
             return None
         name = row["cleaned_title"]
-        path = f"{name}/extracted/{name}.md"
+        path = f"{owner}/{name}/extracted/{name}.md"
         if not self._artifacts.exists(path):
             return None
         text = self._artifacts.download(path).decode("utf-8")

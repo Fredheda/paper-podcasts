@@ -62,8 +62,8 @@ class AzureSqlMetadataService(MetadataStore):
                 )
                 time.sleep(_CONNECT_RETRY_DELAY_SECONDS)
 
-    def upsert_paper(self, paper: Paper) -> None:
-        """Insert or update one paper's metadata row, keyed by arxiv_id."""
+    def upsert_paper(self, owner: str, paper: Paper) -> None:
+        """Insert or update one paper's metadata row, keyed by owner and arxiv_id."""
         authors_json = json.dumps([{"name": a.name} for a in paper.authors])
         last_listened_at = (
             paper.last_listened_at.isoformat() if paper.last_listened_at else None
@@ -71,6 +71,7 @@ class AzureSqlMetadataService(MetadataStore):
         published = paper.published.isoformat()
 
         params = (
+            owner,
             paper.arxiv_id,
             paper.cleaned_title,
             paper.title,
@@ -80,6 +81,7 @@ class AzureSqlMetadataService(MetadataStore):
             paper.status,
             paper.listen_status,
             last_listened_at,
+            owner,
             paper.arxiv_id,
             paper.cleaned_title,
             paper.title,
@@ -97,16 +99,16 @@ class AzureSqlMetadataService(MetadataStore):
             cursor.execute(
                 """
                 MERGE papers AS target
-                USING (SELECT ? AS arxiv_id) AS source
-                ON target.arxiv_id = source.arxiv_id
+                USING (SELECT ? AS owner, ? AS arxiv_id) AS source
+                ON target.owner = source.owner AND target.arxiv_id = source.arxiv_id
                 WHEN MATCHED THEN UPDATE SET
                     cleaned_title = ?, title = ?, authors = ?, abstract = ?,
                     published = ?, status = ?, listen_status = ?, last_listened_at = ?,
                     updated_at = SYSUTCDATETIME()
                 WHEN NOT MATCHED THEN INSERT
-                    (arxiv_id, cleaned_title, title, authors, abstract, published,
-                     status, listen_status, last_listened_at, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME());
+                    (owner, arxiv_id, cleaned_title, title, authors, abstract,
+                     published, status, listen_status, last_listened_at, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME());
                 """,
                 params,
             )
@@ -114,12 +116,15 @@ class AzureSqlMetadataService(MetadataStore):
         finally:
             conn.close()
 
-    def get_paper(self, arxiv_id: str) -> Optional[dict[str, Any]]:
+    def get_paper(self, owner: str, arxiv_id: str) -> Optional[dict[str, Any]]:
         """Return one paper's raw column dict, or None if not found."""
         conn = self._connect()
         try:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM papers WHERE arxiv_id = ?", (arxiv_id,))
+            cursor.execute(
+                "SELECT * FROM papers WHERE owner = ? AND arxiv_id = ?",
+                (owner, arxiv_id),
+            )
             row = cursor.fetchone()
             if row is None:
                 return None
@@ -128,19 +133,26 @@ class AzureSqlMetadataService(MetadataStore):
         finally:
             conn.close()
 
-    def list_papers(self) -> list[dict[str, Any]]:
-        """Return all paper rows, most recently updated first."""
+    def list_papers(self, owner: str) -> list[dict[str, Any]]:
+        """Return the owner's paper rows, most recently updated first."""
         conn = self._connect()
         try:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM papers ORDER BY updated_at DESC")
+            cursor.execute(
+                "SELECT * FROM papers WHERE owner = ? ORDER BY updated_at DESC",
+                (owner,),
+            )
             columns = [c[0] for c in cursor.description]
             return [dict(zip(columns, row)) for row in cursor.fetchall()]
         finally:
             conn.close()
 
     def update_listen_status(
-        self, arxiv_id: str, listen_status: str, last_listened_at: Optional[datetime]
+        self,
+        owner: str,
+        arxiv_id: str,
+        listen_status: str,
+        last_listened_at: Optional[datetime],
     ) -> None:
         """Persist a listened/unlistened change for one paper."""
         conn = self._connect()
@@ -148,10 +160,11 @@ class AzureSqlMetadataService(MetadataStore):
             cursor = conn.cursor()
             cursor.execute(
                 "UPDATE papers SET listen_status = ?, last_listened_at = ?, "
-                "updated_at = SYSUTCDATETIME() WHERE arxiv_id = ?",
+                "updated_at = SYSUTCDATETIME() WHERE owner = ? AND arxiv_id = ?",
                 (
                     listen_status,
                     last_listened_at.isoformat() if last_listened_at else None,
+                    owner,
                     arxiv_id,
                 ),
             )

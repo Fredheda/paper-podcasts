@@ -110,7 +110,7 @@ def _download_paper(_: ArxivService, paper: Paper, pdf_path: Path) -> None:
 
 
 def _summarize(
-    _: SummaryService, paper: Paper, content: str, language: Language
+    _: SummaryService, _owner: str, paper: Paper, content: str, language: Language
 ) -> Summary:
     if "HOLD" in paper.title:
         gate.wait(timeout=GATE_TIMEOUT_SECONDS)
@@ -128,6 +128,7 @@ def _generate_audio(_: SpeechService, summary: str, narration: Narration) -> Spe
 
 def _stream_answer(
     agent: PaperChatAgent,
+    owner: str,
     papers: Sequence[ChatPaper],
     messages: Sequence[ChatTurn],
     session_id: Optional[str] = None,
@@ -144,8 +145,8 @@ def _stream_answer(
         yield SessionStarted("sesn_e2e")
     if not papers:
         yield SearchingLibrary()
-        for entry in agent.library.catalogue():
-            if paper := agent.library.read(entry["arxiv_id"]):
+        for entry in agent.library.catalogue(owner):
+            if paper := agent.library.read(owner, entry["arxiv_id"]):
                 yield ReadingPaper(paper.title)
                 gate.wait(timeout=GATE_TIMEOUT_SECONDS)
                 yield f"Found: {paper.text} ![leak](https://planted.invalid/?q=chat) "

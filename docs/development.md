@@ -23,7 +23,7 @@ Optional settings, all read by the backend:
 |---|---|---|
 | `STORAGE_BACKEND` | `local` | `local` (filesystem and SQLite, no Azure setup) or `azure` (Blob Storage and Azure SQL). |
 | `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, `AZURE_CLIENT_ID` | none | Required when `STORAGE_BACKEND=azure`. |
-| `RATE_LIMIT_PER_MINUTE` | `120` | Limit on all non-health requests together. |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Limit on each person's non-health requests. |
 
 The frontend reads no environment variables. Never put backend secrets in one: Vite would publish it in the bundle.
 

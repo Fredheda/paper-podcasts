@@ -17,6 +17,7 @@ from src.models.api_schemas import (
 from src.models.narration import Language, Narration, Voice
 from src.models.paper import UPLOAD_PREFIX, Author, Paper
 
+from ..owner import Owner
 from ..state import state
 
 router = APIRouter(prefix="/api", tags=["jobs"])
@@ -35,10 +36,11 @@ def search_papers(payload: SearchRequest) -> SearchResponse:
 
 
 @router.post("/jobs/enqueue")
-def enqueue_jobs(payload: EnqueueRequest) -> EnqueueResponse:
+def enqueue_jobs(owner: Owner, payload: EnqueueRequest) -> EnqueueResponse:
     narration = Narration(payload.voice, payload.language)
     queued = [
         state.processing.enqueue(
+            owner,
             Paper(
                 arxiv_id=paper.arxiv_id,
                 title=paper.title,
@@ -57,6 +59,7 @@ def enqueue_jobs(payload: EnqueueRequest) -> EnqueueResponse:
 
 @router.post("/jobs/upload")
 def upload_pdf(
+    owner: Owner,
     file: UploadFile,
     title: Annotated[str, Form(min_length=1, max_length=500)],
     voice: Annotated[Voice, Form()],
@@ -74,13 +77,15 @@ def upload_pdf(
         abstract="",
         published=datetime.now(),
     )
-    queued = state.processing.enqueue_upload(paper, Narration(voice, language), pdf)
+    queued = state.processing.enqueue_upload(
+        owner, paper, Narration(voice, language), pdf
+    )
     return EnqueueResponse(queued_count=int(queued), skipped_count=int(not queued))
 
 
 @router.get("/jobs")
-def get_jobs() -> JobsResponse:
-    jobs = state.processing.get_jobs()
+def get_jobs(owner: Owner) -> JobsResponse:
+    jobs = state.processing.get_jobs(owner)
     stages = [job.stage for job in jobs]
     counts = JobCountsSchema(
         queued=stages.count("queued"),

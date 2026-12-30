@@ -45,7 +45,7 @@ class ScriptedApi:
         self.session = {
             "id": "sesn_old",
             "agent": {"id": "agent_1"},
-            "metadata": {"papers": "2501.00001"},
+            "metadata": {"owner": "fred", "papers": "2501.00001"},
             **(session or {}),
         }
         self.created: list[dict[str, Any]] = []

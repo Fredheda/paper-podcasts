@@ -90,20 +90,28 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 
 ### Paper chat
 
-- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
+- One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same owner and selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
 - The user can select up to 5 papers, which go in whole. For anything else the agent finds papers itself with its two tools, `list_library` and `read_paper` (at most 5 reads per question), which the backend runs (`PaperLibrary`, `src/services/paper_library.py`).
 - The chat renders no images: paper text is untrusted, and an image address could leak the conversation.
+
+## Owners
+
+Everyone who signs in has their own library and queue. The owner is their Entra object ID, from the header that Easy Auth sets (`backend/app/owner.py`). There is no user table: a new person starts with an empty library.
+
+- Every route that touches papers or jobs takes `owner: Owner`, and every store, library, pipeline and queue call takes the owner first. Never return or read a paper by its `arxiv_id` alone.
+- Locally there is no sign-in, and the owner is `local`. In Azure a request without the header gets a 401.
+- All owners share the five workers and the Claude and ElevenLabs accounts. The request limit is per owner.
 
 ## Storage
 
 `ArtifactStore` and `MetadataStore` (`src/services/artifact_store.py`, `metadata_store.py`) are chosen once in `backend/app/state.py` by `STORAGE_BACKEND`: `local` is `LocalFileStorageService` (`data/papers/`) plus `SqliteMetadataService` (`data/podcasts.db`, table created on first use); `azure` is `BlobStorageService` plus `AzureSqlMetadataService`.
 
 - Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there.
-- Per-paper layout: `data/papers/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt`, `audio/<paper>.mp3` and `board/<paper>.json` (`null` without a board).
+- Per-paper layout: `data/papers/<owner>/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt`, `audio/<paper>.mp3` and `board/<paper>.json` (`null` without a board).
 
 ## Gotchas
 
-- Papers are identified on disk by `cleaned_title`, not `arxiv_id` (uploads: their ID). `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
+- Within an owner's folder, papers are identified on disk by `cleaned_title`, not `arxiv_id` (uploads: their ID). `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
 - Listen state (`listen_status` "unlistened" / "listened", `last_listened_at`) is persisted by `state.metadata_service.update_listen_status(...)` from `POST /api/library/{arxiv_id}/listen`, not by a `Paper` method. Processing a paper again resets it to "unlistened".
 - No CORS middleware, on purpose: the browser only talks to its own origin, and `frontend/server.js` (prod) or `server.proxy` in `frontend/vite.config.ts` (dev) proxies `/api`. Prod backend has internal ingress only.
 - `frontend/server.js` listens on `127.0.0.1` unless `HOST` is set; `frontend/Dockerfile` sets `HOST=0.0.0.0` so the container is reachable. Every local server binds loopback only.

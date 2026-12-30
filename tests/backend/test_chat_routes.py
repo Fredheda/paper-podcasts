@@ -23,7 +23,7 @@ def test_stream_failure_logs_the_error_without_secrets(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(
-        chat_module, "_load_paper", lambda _id: ChatPaper("2301.12345", "Title", "Text")
+        chat_module, "_load_paper", lambda *_: ChatPaper("2301.12345", "Title", "Text")
     )
     monkeypatch.setattr(state, "chat_agent", _FailingAgent(), raising=False)
     caplog.set_level(logging.INFO)
