@@ -38,9 +38,13 @@ function Words({ text, size, ...rest }: { text: string; size: number } & SVGProp
   );
 }
 
+/** Never on the page: only for measuring paths. */
+const ruler = document.createElement('div');
+ruler.innerHTML = '<svg><path /></svg>';
+
 /** Whether a path ends about where it began. The tint of an open one would end in an edge that nobody drew. */
 function isClosed(d: string): boolean {
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const path = ruler.querySelector('path')!;
   path.setAttribute('d', d);
   const length = path.getTotalLength();
   if (length === 0) return false; // Browsers throw when asked for a point on a path they cannot read.
