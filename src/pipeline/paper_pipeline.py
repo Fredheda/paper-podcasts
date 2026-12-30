@@ -44,6 +44,8 @@ class PaperPipeline:
     def save_upload(self, paper: Paper, pdf: bytes) -> None:
         """Keep an uploaded PDF until `process_paper` runs."""
         path = self._pdf_path(paper)
+        if path.exists():  # The same file: the ID is a hash of it
+            return
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(pdf)
 

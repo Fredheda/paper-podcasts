@@ -6,6 +6,7 @@ import { QueueBar } from '../components/QueueBar';
 import { SearchResultCard } from '../components/SearchResultCard';
 import { UploadPanel } from '../components/UploadPanel';
 import type { Connection } from '../hooks/useBackendData';
+import type { Uploads } from '../hooks/useUploads';
 import { formatPaperCount } from '../lib/format';
 import type { Narration } from '../lib/narration';
 import type { Paper } from '../types';
@@ -29,7 +30,8 @@ type Props = {
   connection: Connection;
   onSearch: (event: FormEvent) => void;
   onEnqueue: () => void;
-  onUploaded: (queuedCount: number, allUploaded: boolean) => Promise<void>;
+  uploads: Uploads;
+  onUpload: () => void;
   onToggleSelection: (arxivId: string) => void;
 };
 
@@ -52,7 +54,8 @@ export function SearchPage({
   connection,
   onSearch,
   onEnqueue,
-  onUploaded,
+  uploads,
+  onUpload,
   onToggleSelection
 }: Props): JSX.Element {
   return (
@@ -105,10 +108,11 @@ export function SearchPage({
       </form>
 
       <UploadPanel
+        uploads={uploads}
         disabled={connection !== 'online'}
         narration={narration}
         onNarrationChange={onNarrationChange}
-        onUploaded={onUploaded}
+        onQueue={onUpload}
       />
 
       <ConnectionNotice

@@ -9,6 +9,11 @@ from src.services.speech_service import Speech
 from src.services.summary_service import Summary
 
 
+def test_an_upload_id_from_outside_cannot_leave_its_folder() -> None:
+    paper = Paper("upload-/../../x", "Report", [], "", datetime(2025, 1, 1))
+    assert "/" not in paper.cleaned_title
+
+
 def test_two_uploads_with_one_title_keep_their_own_files(tmp_path: Path) -> None:
     arxiv, pdf, summaries, speech = (MagicMock() for _ in range(4))
     pdf.extract.side_effect = lambda path: path.read_text()

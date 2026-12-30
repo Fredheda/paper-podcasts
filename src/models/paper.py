@@ -39,9 +39,7 @@ class Paper:
 
         The title, but the ID for an upload: two reports can have the same title.
         """
-        if self.is_upload:
-            return self.arxiv_id
-        cleaned = self.title
+        cleaned = self.arxiv_id if self.is_upload else self.title
         for char in '/\\:*?"<>|':
             cleaned = cleaned.replace(char, "_")
         return "_".join(cleaned.split())[:200]

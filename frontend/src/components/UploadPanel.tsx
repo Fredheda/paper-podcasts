@@ -1,60 +1,24 @@
-import { useState, type ChangeEvent } from 'react';
-import { isRefused, uploadPdf } from '../api';
+import type { ChangeEvent } from 'react';
+import type { Uploads } from '../hooks/useUploads';
 import type { Narration } from '../lib/narration';
 import { Alert } from './Alert';
 import { QueueBar } from './QueueBar';
 
-type Upload = { file: File; title: string };
-
 type Props = {
+  uploads: Uploads;
   disabled: boolean;
   narration: Narration;
   onNarrationChange: (narration: Narration) => void;
-  onUploaded: (queuedCount: number, allUploaded: boolean) => Promise<void>;
+  onQueue: () => void;
 };
 
 /** Queues the user's own PDFs, each under a title they can change. */
-export function UploadPanel({ disabled, narration, onNarrationChange, onUploaded }: Props): JSX.Element {
-  const [uploads, setUploads] = useState<Upload[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export function UploadPanel({ uploads, disabled, narration, onNarrationChange, onQueue }: Props): JSX.Element {
+  const { files, uploading, error, add, rename, remove } = uploads;
 
   function onPick(event: ChangeEvent<HTMLInputElement>): void {
-    const picked = Array.from(event.target.files ?? [], (file) => ({
-      file,
-      title: file.name.replace(/\.pdf$/i, '').replace(/_+/g, ' ')
-    }));
-    setUploads((previous) => [...previous, ...picked]);
-    setError(null);
+    add(Array.from(event.target.files ?? []));
     event.target.value = ''; // Or the same file could not be picked again
-  }
-
-  function rename(file: File, title: string): void {
-    setUploads((previous) => previous.map((upload) => (upload.file === file ? { file, title } : upload)));
-  }
-
-  function remove(file: File): void {
-    setUploads((previous) => previous.filter((upload) => upload.file !== file));
-  }
-
-  async function onQueue(): Promise<void> {
-    setUploading(true);
-    setError(null);
-    let queued = 0;
-    let failed: string | null = null;
-    for (const { file, title } of uploads) {
-      try {
-        queued += (await uploadPdf(file, title.trim() || file.name, narration)).queued_count;
-        remove(file);
-      } catch (cause) {
-        failed = isRefused(cause)
-          ? `“${file.name}” is not a PDF, or is larger than 30 MB.`
-          : `“${file.name}” could not be uploaded. Please try again.`;
-      }
-    }
-    setUploading(false);
-    setError(failed);
-    await onUploaded(queued, !failed);
   }
 
   return (
@@ -71,18 +35,18 @@ export function UploadPanel({ disabled, narration, onNarrationChange, onUploaded
         Upload your own PDFs
       </label>
 
-      {uploads.length > 0 && (
+      {files.length > 0 && (
         <>
           <QueueBar
             message={uploading ? 'Uploading...' : 'Check the titles'}
-            count={uploads.length}
+            count={files.length}
             disabled={disabled || uploading}
             narration={narration}
             onNarrationChange={onNarrationChange}
             onQueue={onQueue}
           />
           <ul className="grid grid-cols-1 gap-2.5">
-            {uploads.map(({ file, title }, index) => (
+            {files.map(({ file, title }, index) => (
               <li key={index} className="flex items-center gap-2.5 rounded-card bg-surface p-2.5 pl-5">
                 <input
                   className="h-11 min-w-0 flex-1 bg-transparent text-[1.0625rem] font-medium"
