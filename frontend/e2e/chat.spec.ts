@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   addToChat,
   badge,
@@ -15,19 +15,7 @@ import {
   pageBody,
   tab
 } from './selectors';
-import { chatRequests, queueByApi, releaseGate, resetBackend, watchPageErrors } from './support';
-
-let pageErrors: () => string[];
-
-test.beforeEach(async ({ page, request }) => {
-  await resetBackend(request);
-  pageErrors = watchPageErrors(page);
-});
-
-test.afterEach(async ({ request }) => {
-  await releaseGate(request);
-  expect(pageErrors()).toEqual([]);
-});
+import { chatRequests, queueByApi, releaseGate, test } from './support';
 
 async function openChatOnProcessedPaper(page: Page): Promise<void> {
   await page.goto('/');
