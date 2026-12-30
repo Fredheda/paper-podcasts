@@ -16,9 +16,9 @@
     "./agents/paper-summary.md": {
       "kind": "agent",
       "id": "agent_01DbySftf8d1gwXMGX16VjJY",
-      "version": "1",
-      "hash": "23b8298527b774c36d4172fd13fc298d",
-      "stamp": "1"
+      "version": "3",
+      "hash": "224e4ffde56ef1fb6735f60e7564b841",
+      "stamp": "3"
     },
     "./environments/paper-chat.yaml": {
       "kind": "environment",

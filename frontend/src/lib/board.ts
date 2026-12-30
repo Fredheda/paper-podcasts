@@ -7,7 +7,14 @@ const SECTION = { width: 800, height: 500 };
 const GAP = 70;
 const CAMERA_SECONDS = 1.2;
 const PEN_SECONDS = 0.3;
+/** Drawings that share a cue follow each other this fast. */
+const NEXT_SECONDS = 0.3;
+/** The drawing comes before the words, as when a person draws and then explains. */
+const LEAD_SECONDS = 1.2;
+const MAX_LEAD_SECONDS = 3;
 const RING_SECONDS = 3;
+const DOT_DISTANCE = 110;
+const DOT_SPEED = 110; // per second
 const FIGURE_SECONDS = 1.4;
 const FONT_SIZE = { small: 26, medium: 36, large: 50, title: 44 };
 export const LETTER_WIDTH = 0.54; // of the font size
@@ -45,6 +52,10 @@ function wobble(seed: number): number {
   return (value - Math.floor(value) - 0.5) * 2.4;
 }
 
+function lengthOf(line: Point[]): number {
+  return line.slice(1).reduce((total, [x, y], index) => total + Math.hypot(x - line[index][0], y - line[index][1]), 0);
+}
+
 function handDrawn(corners: Point[]): Point[] {
   const points: Point[] = [corners[0]];
   corners.slice(1).forEach(([toX, toY], index) => {
@@ -77,17 +88,21 @@ function arrowHead(line: Point[]): Point[] {
   const [x, y] = line[line.length - 1];
   const [beforeX, beforeY] = line[Math.max(0, line.length - 3)];
   const angle = Math.atan2(y - beforeY, x - beforeX);
-  const side = (turn: number): Point => [x - 22 * Math.cos(angle + turn), y - 22 * Math.sin(angle + turn)];
+  const size = Math.min(22, lengthOf(line) / 3);
+  const side = (turn: number): Point => [x - size * Math.cos(angle + turn), y - size * Math.sin(angle + turn)];
   return [side(0.5), [x, y], side(-0.5)];
 }
 
-function strokesOf(step: Exclude<BoardStep, BoardFigure>): Point[][] {
+/** `shift` leads from the step's section to the one that a line ends in. */
+function strokesOf(step: Exclude<BoardStep, BoardFigure>, shift: Point): Point[][] {
   switch (step.shape) {
     case 'text':
       return [];
     case 'line':
     case 'arrow': {
-      const line = step.points.length === 2 && step.bend ? bow(step.points, step.bend) : handDrawn(step.points);
+      const [lastX, lastY] = step.points[step.points.length - 1];
+      const points: Point[] = [...step.points.slice(0, -1), [lastX + shift[0], lastY + shift[1]]];
+      const line = points.length === 2 && step.bend ? bow(points, step.bend) : handDrawn(points);
       return step.shape === 'arrow' ? [line, arrowHead(line)] : [line];
     }
     case 'ellipse':
@@ -111,6 +126,14 @@ function strokesOf(step: Exclude<BoardStep, BoardFigure>): Point[][] {
   }
 }
 
+/** The smallest view that shows both. */
+function around(one: View, other: View): View {
+  const [left, top] = [Math.min(one[0], other[0]), Math.min(one[1], other[1])];
+  const right = Math.max(one[0] + one[2], other[0] + other[2]);
+  const bottom = Math.max(one[1] + one[3], other[1] + other[3]);
+  return [left, top, right - left, bottom - top];
+}
+
 function isFigure(step: BoardStep): step is BoardStep & BoardFigure {
   return ['picture', 'sketch', 'chart', 'heatmap', 'network'].includes(step.shape);
 }
@@ -131,9 +154,9 @@ function scribble(figure: BoardFigure): Point[] {
 function labelOf(step: BoardStep): Label | null {
   if (step.shape === 'text') return fitLabel(step.x, step.y, step.text, FONT_SIZE[step.size]);
   if (!('label' in step) || !step.label) return null;
-  if (step.shape === 'ellipse') return fitLabel(step.x, step.y, step.label, 30, step.rx * 1.7);
+  if (step.shape === 'ellipse') return fitLabel(step.x, step.y, step.label, 30, step.rx * 1.5);
   if (step.shape === 'box') {
-    return fitLabel(step.x + step.width / 2, step.y + step.height / 2, step.label, 30, step.width - 16);
+    return fitLabel(step.x + step.width / 2, step.y + step.height / 2, step.label, 30, step.width * 0.8);
   }
   if ('size' in step) return fitLabel(step.x, step.y + step.size / 2 + 20, step.label, FONT_SIZE.small);
   return null;
@@ -172,14 +195,14 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
   let previous = { start: -1, end: 0 };
 
   function draw(
-    { color, section, start: cue }: Pick<BoardStep, 'color' | 'section' | 'start'>,
+    { color, section }: Pick<BoardStep, 'color' | 'section'>,
+    cue: number,
     part: Partial<Pick<Drawing, 'strokes' | 'label' | 'ring' | 'flow'>> & { figure?: BoardFigure }
   ): void {
     const [left, top] = origin(section);
     const { strokes = [], label = null, figure = null, ring = false, flow = false } = part;
     const amount = label ? label.text.length / 20 : strokes.flat().length / 40;
-    // Shapes that share a cue follow each other instead of appearing at once.
-    const start = Math.max(cue, previous.start + 0.3);
+    const start = Math.max(cue, previous.start + NEXT_SECONDS);
     const end = start + (figure ? FIGURE_SECONDS : clamp(amount, 0.4, 1.6));
     drawings.push({
       color,
@@ -194,7 +217,14 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
     previous = { start, end };
   }
 
+  let cue = 0;
   for (const step of steps) {
+    const together = steps.filter((other) => other.start === step.start);
+    const labels = together.filter((other) => other.shape !== 'text' && labelOf(other)).length;
+    const titles = Number(together.some((other) => !begun.has(other.section)));
+    const others = together.length + labels + titles - 1;
+    cue = Math.max(cue, step.start - Math.min(LEAD_SECONDS + others * NEXT_SECONDS, MAX_LEAD_SECONDS));
+    const shotStart = Math.max(cue, previous.start + NEXT_SECONDS);
     const ring = step.shape === 'point';
     if (!ring) current = step.section;
     if (!begun.has(step.section)) {
@@ -206,16 +236,20 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
       if (before) before.end = start;
       parts.push({ title, start, end: start });
       const half = (title.length * FONT_SIZE.title * LETTER_WIDTH) / 2;
-      draw(step, { label: fitLabel(half, 40, title, FONT_SIZE.title) });
+      draw(step, cue, { label: fitLabel(half, 40, title, FONT_SIZE.title) });
     }
-    const view = step.section === current ? closeUp(current) : wholeBoard;
-    if (shots.at(-1)?.view.join() !== view.join()) shots.push({ start: step.start, view });
-    if (isFigure(step)) draw(step, { figure: step, strokes: [scribble(step)] });
+    const target = 'to_section' in step ? (step.to_section ?? step.section) : step.section;
+    const view =
+      step.section !== current ? wholeBoard : target === current ? closeUp(current) : around(closeUp(current), closeUp(target));
+    if (shots.at(-1)?.view.join() !== view.join()) shots.push({ start: shotStart, view });
+    if (isFigure(step)) draw(step, cue, { figure: step, strokes: [scribble(step)] });
     else if (step.shape !== 'text') {
-      draw(step, { strokes: strokesOf(step), ring, flow: 'flow' in step && step.flow });
+      const [fromX, fromY] = origin(step.section);
+      const [toX, toY] = origin(target);
+      draw(step, cue, { strokes: strokesOf(step, [toX - fromX, toY - fromY]), ring, flow: 'flow' in step && step.flow });
     }
     const label = labelOf(step);
-    if (label) draw(step, { label });
+    if (label) draw(step, cue, { label });
   }
   shots.push({ start: previous.end + 2, view: wholeBoard });
 
@@ -254,8 +288,14 @@ function endOf(strokes: Point[][], progress: number): Point {
   return drawnPart(strokes, Math.max(progress, 0.001)).at(-1)?.at(-1) ?? strokes[0][0];
 }
 
-export function pointAlong(stroke: Point[], share: number): Point {
-  return endOf([stroke], share);
+/** Dots that run along a line, far apart and never on its arrow head. */
+export function dotsAlong(line: Point[], age: number): Point[] {
+  const length = lengthOf(line);
+  const count = clamp(Math.round(length / DOT_DISTANCE), 1, 8);
+  const reach = 1 - Math.min(34 / length, 0.5);
+  return Array.from({ length: count }, (_, index) =>
+    endOf([line], (((age * DOT_SPEED) / length + index / count) % 1) * reach)
+  );
 }
 
 /** Whether it keeps moving after it is drawn. */
@@ -271,22 +311,28 @@ function tipOf({ strokes, label }: Drawing, progress: number): Point {
   return endOf(strokes, progress);
 }
 
-/** Where the pen is: on the newest line, or resting where that one ended. */
+/** Where the pen is: on the newest line, or on its way to where the next one starts. */
 export function penAt({ drawings }: BoardPlan, time: number): Point | null {
   const index = drawings.findLastIndex((drawing) => drawing.start <= time);
   if (index < 0) return null;
   const tip = tipOf(drawings[index], progressOf(drawings[index], time));
-  if (index === 0) return tip;
-  const before = tipOf(drawings[index - 1], progressOf(drawings[index - 1], drawings[index].start));
-  const share = clamp((time - drawings[index].start) / PEN_SECONDS, 0, 1);
-  return [mix(before[0], tip[0], share), mix(before[1], tip[1], share)];
+  const next = drawings.at(index + 1);
+  if (!next) return tip;
+  const share = clamp((time - next.start) / PEN_SECONDS + 1, 0, 1);
+  const target = tipOf(next, 0);
+  return [mix(tip[0], target[0], share), mix(tip[1], target[1], share)];
 }
 
 export function viewAt({ shots }: BoardPlan, time: number, still: boolean): View {
-  const index = Math.max(0, shots.findLastIndex((shot) => shot.start <= time));
+  return shown(shots, Math.max(0, shots.findLastIndex((shot) => shot.start <= time)), time, still);
+}
+
+/** Moves on from wherever the view was when the shot started, also in the middle of a move. */
+function shown(shots: BoardPlan['shots'], index: number, time: number, still: boolean): View {
   const { start, view } = shots[index];
-  if (index === 0 || still) return view;
   const share = clamp((time - start) / CAMERA_SECONDS, 0, 1);
+  if (index === 0 || still || share === 1) return view;
+  const before = shown(shots, index - 1, start, still);
   const eased = share * share * (3 - 2 * share);
-  return view.map((value, side) => mix(shots[index - 1].view[side], value, eased)) as View;
+  return view.map((value, side) => mix(before[side], value, eased)) as View;
 }

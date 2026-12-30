@@ -38,6 +38,20 @@ function Words({ text, size, ...rest }: { text: string; size: number } & SVGProp
   );
 }
 
+/** Never on the page: only for measuring paths. */
+const ruler = document.createElement('div');
+ruler.innerHTML = '<svg><path /></svg>';
+
+/** Whether a path ends about where it began. The tint of an open one would end in an edge that nobody drew. */
+function isClosed(d: string): boolean {
+  const path = ruler.querySelector('path')!;
+  path.setAttribute('d', d);
+  const length = path.getTotalLength();
+  if (length === 0) return false; // Browsers throw when asked for a point on a path they cannot read.
+  const [from, to] = [path.getPointAtLength(0), path.getPointAtLength(length)];
+  return Math.hypot(to.x - from.x, to.y - from.y) < length * 0.15;
+}
+
 /** Outlines that a pen draws, and a tint that fades in after them. */
 function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>): JSX.Element {
   const { x, y, size } = figure;
@@ -46,13 +60,12 @@ function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>
       ? (PICTURES.get(figure.name) ?? [])
       : figure.paths.map((d): [string, Record<string, string>] => ['path', { d }]);
   const units = figure.shape === 'picture' ? 24 : 100;
+  const tinted = nodes.map(([tag, { d }]) => (tag === 'path' ? isClosed(`${d}`) : !['line', 'polyline'].includes(tag)));
 
   return (
     <g
       transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / units})`}
-      fill={color}
-      fillOpacity={0.3 * Math.max(0, progress * 2 - 1)}
-      stroke="var(--color-ink)"
+      stroke={tinted.includes(true) ? 'var(--color-ink)' : color}
       strokeWidth={(5 * units) / size}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -62,7 +75,14 @@ function Outlines({ figure, color, progress }: FigureProps<'picture' | 'sketch'>
         const Element = Tag as 'path';
         return (
           drawn > 0 && (
-            <Element key={index} {...attributes} pathLength={1} strokeDasharray="1 1.1" strokeDashoffset={1 - drawn} />
+            <Element
+              key={index}
+              {...attributes}
+              fill={tinted[index] ? color : 'none'}
+              fillOpacity={0.3 * Math.max(0, progress * 2 - 1)}
+              // Browsers measure a line only roughly, so a finished one has no dashes.
+              {...(drawn < 1 && { pathLength: 1, strokeDasharray: '1 1.1', strokeDashoffset: 1 - drawn })}
+            />
           )
         );
       })}

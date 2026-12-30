@@ -46,6 +46,8 @@ class LineStep(_Step):
     points: list[tuple[X, Y]] = Field(min_length=2, max_length=20)
     bend: float = Field(default=0, ge=-SECTION_HEIGHT, le=SECTION_HEIGHT)
     flow: bool = False
+    to_section: int | None = Field(default=None, ge=0)
+    """The section that the last point is in, if not the step's own."""
 
 
 class EllipseStep(_Step):

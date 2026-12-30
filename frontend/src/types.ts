@@ -87,7 +87,7 @@ export type BoardFigure =
 /** Coordinates are inside the step's section, which is 800 by 500. */
 export type BoardStep = { section: number; color: BoardColor; start: number } & (
   | { shape: 'text'; x: number; y: number; text: string; size: 'small' | 'medium' | 'large' }
-  | { shape: 'line' | 'arrow'; points: Point[]; bend: number; flow?: boolean }
+  | { shape: 'line' | 'arrow'; points: Point[]; bend: number; flow?: boolean; to_section?: number | null }
   | { shape: 'ellipse' | 'point'; x: number; y: number; rx: number; ry: number; label?: string }
   | ({ shape: 'box'; filled: boolean; label?: string } & Area)
   | BoardFigure

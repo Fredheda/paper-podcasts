@@ -62,6 +62,14 @@ BOARD = Board.model_validate(
             {
                 "section": 1,
                 "cue": "Point two",
+                "shape": "sketch",
+                "x": 700,
+                "y": 250,
+                "paths": [""],
+            },
+            {
+                "section": 1,
+                "cue": "Point two",
                 "shape": "picture",
                 "name": "trophy",
                 "x": 700,
