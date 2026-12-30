@@ -1,6 +1,7 @@
 """Library routes: papers, summaries, audio, whiteboards and listen state."""
 
 import json
+import re
 from datetime import datetime
 from typing import Any
 
@@ -12,6 +13,7 @@ from src.models.api_schemas import (
     LibraryItemSchema,
     ListenStatusUpdateRequest,
 )
+from src.models.artifacts import PaperArtifacts
 from src.models.paper import UPLOAD_PREFIX
 
 from ..owner import Owner
@@ -44,6 +46,10 @@ def _get_paper(owner: str, arxiv_id: str) -> dict[str, Any]:
     return paper
 
 
+def _artifacts(owner: str, arxiv_id: str) -> PaperArtifacts:
+    return PaperArtifacts(owner, _get_paper(owner, arxiv_id)["cleaned_title"])
+
+
 @router.get("")
 def get_library(owner: Owner) -> list[LibraryItemSchema]:
     return [_library_item(row) for row in state.metadata_service.list_papers(owner)]
@@ -52,8 +58,7 @@ def get_library(owner: Owner) -> list[LibraryItemSchema]:
 @router.get("/{arxiv_id}/content")
 def get_library_content(owner: Owner, arxiv_id: str) -> LibraryContentSchema:
     """Return the summary, or null while the paper has none yet."""
-    title = _get_paper(owner, arxiv_id)["cleaned_title"]
-    path = f"{owner}/{title}/summaries/summary_{title}.txt"
+    path = _artifacts(owner, arxiv_id).summary
     blobs = state.blob_service
     text = blobs.download(path).decode("utf-8") if blobs.exists(path) else None
     return LibraryContentSchema(arxiv_id=arxiv_id, summary_text=text)
@@ -62,11 +67,28 @@ def get_library_content(owner: Owner, arxiv_id: str) -> LibraryContentSchema:
 @router.get("/{arxiv_id}/board")
 def get_library_board(owner: Owner, arxiv_id: str) -> Response:
     """Return the whiteboard (`Board`), or null for a paper that has none."""
-    title = _get_paper(owner, arxiv_id)["cleaned_title"]
-    path = f"{owner}/{title}/board/{title}.json"
+    path = _artifacts(owner, arxiv_id).board
     blobs = state.blob_service
     board = blobs.download(path) if blobs.exists(path) else b"null"
     return Response(board, media_type="application/json")
+
+
+def _byte_range(header: str, total: int) -> tuple[int, int] | None:
+    """Inclusive bounds for a single byte range, including suffix requests."""
+    match = re.fullmatch(r"bytes=([0-9]*)-([0-9]*)", header.strip(), re.IGNORECASE)
+    if not match or not total:
+        return None
+    first, last = match.groups()
+    try:
+        if first:
+            start = int(first)
+            end = min(int(last), total - 1) if last else total - 1
+        else:
+            start = max(0, total - int(last))
+            end = total - 1
+    except ValueError:
+        return None
+    return (start, end) if start <= end else None
 
 
 @router.get("/{arxiv_id}/audio")
@@ -86,8 +108,7 @@ def stream_library_audio(
     look like looping. Files here are a few MB at most, so loading fully
     into memory to slice is simplest and safe.
     """
-    title = _get_paper(owner, arxiv_id)["cleaned_title"]
-    audio_path = f"{owner}/{title}/audio/{title}.mp3"
+    audio_path = _artifacts(owner, arxiv_id).audio
     if not state.blob_service.exists(audio_path):
         raise HTTPException(status_code=404, detail="Audio not found for this paper")
 
@@ -101,18 +122,11 @@ def stream_library_audio(
             headers={"Accept-Ranges": "bytes", "Content-Length": str(total)},
         )
 
-    range_value = range.strip().removeprefix("bytes=")
-    start_str, _, end_str = range_value.partition("-")
-    try:
-        start = int(start_str) if start_str else 0
-        end = int(end_str) if end_str else total - 1
-    except ValueError:
-        raise HTTPException(status_code=416, detail="Invalid Range header")
-    end = min(end, total - 1)
-
-    if start < 0 or start > end or start >= total:
+    bounds = _byte_range(range, total)
+    if bounds is None:
         return Response(status_code=416, headers={"Content-Range": f"bytes */{total}"})
 
+    start, end = bounds
     chunk = data[start : end + 1]
     return Response(
         content=chunk,

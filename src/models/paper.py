@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
+from urllib.parse import quote
 
 UPLOAD_PREFIX = "upload-"
 
@@ -34,12 +35,7 @@ class Paper:
         return self.arxiv_id.startswith(UPLOAD_PREFIX)
 
     @property
-    def cleaned_title(self) -> str:
-        """The paper's file and directory name, at most 200 characters.
-
-        The title, but the ID for an upload: two reports can have the same title.
-        """
-        cleaned = self.arxiv_id if self.is_upload else self.title
-        for char in '/\\:*?"<>|':
-            cleaned = cleaned.replace(char, "_")
-        return "_".join(cleaned.split())[:200]
+    def artifact_name(self) -> str:
+        """Stable across title changes and unique for papers with the same title."""
+        key = quote(self.arxiv_id, safe="")
+        return key if self.is_upload else f"arxiv-{key}"

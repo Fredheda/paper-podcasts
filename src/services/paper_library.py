@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from ..models.artifacts import PaperArtifacts
 from .artifact_store import ArtifactStore
 from .metadata_store import MetadataStore
 
@@ -35,8 +36,7 @@ class PaperLibrary:
         row = self._metadata.get_paper(owner, arxiv_id)
         if row is None:
             return None
-        name = row["cleaned_title"]
-        path = f"{owner}/{name}/extracted/{name}.md"
+        path = PaperArtifacts(owner, row["cleaned_title"]).extract
         if not self._artifacts.exists(path):
             return None
         text = self._artifacts.download(path).decode("utf-8")

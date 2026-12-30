@@ -4,14 +4,13 @@ Same `papers` table as backend/sql/schema.sql (Azure SQL). SQLite has no date
 type and stores dates as text, so `_row_to_dict` turns them back into datetimes.
 """
 
-import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
 from ..models.paper import Paper
-from .metadata_store import MetadataStore
+from .metadata_store import MetadataStore, paper_values
 
 _DATETIME_COLUMNS = {"published", "last_listened_at", "created_at", "updated_at"}
 
@@ -56,11 +55,6 @@ class SqliteMetadataService(MetadataStore):
 
     def upsert_paper(self, owner: str, paper: Paper) -> None:
         """Insert or update one paper's metadata row, keyed by owner and arxiv_id."""
-        authors_json = json.dumps([{"name": a.name} for a in paper.authors])
-        last_listened_at = (
-            paper.last_listened_at.isoformat() if paper.last_listened_at else None
-        )
-        published = paper.published.isoformat()
         now = datetime.now().isoformat()
 
         conn = sqlite3.connect(self.db_path)
@@ -82,20 +76,7 @@ class SqliteMetadataService(MetadataStore):
                     last_listened_at = excluded.last_listened_at,
                     updated_at = excluded.updated_at
                 """,
-                (
-                    owner,
-                    paper.arxiv_id,
-                    paper.cleaned_title,
-                    paper.title,
-                    authors_json,
-                    paper.abstract,
-                    published,
-                    paper.status,
-                    paper.listen_status,
-                    last_listened_at,
-                    now,
-                    now,
-                ),
+                (*paper_values(owner, paper), now, now),
             )
             conn.commit()
         finally:

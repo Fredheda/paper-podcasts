@@ -1,6 +1,5 @@
 """The "azure" MetadataStore: Azure SQL (table: backend/sql/schema.sql)."""
 
-import json
 import logging
 import os
 import time
@@ -10,7 +9,7 @@ from typing import Any, Optional
 import mssql_python
 
 from ..models.paper import Paper
-from .metadata_store import MetadataStore
+from .metadata_store import MetadataStore, paper_values
 
 logger = logging.getLogger(__name__)
 
@@ -64,34 +63,9 @@ class AzureSqlMetadataService(MetadataStore):
 
     def upsert_paper(self, owner: str, paper: Paper) -> None:
         """Insert or update one paper's metadata row, keyed by owner and arxiv_id."""
-        authors_json = json.dumps([{"name": a.name} for a in paper.authors])
-        last_listened_at = (
-            paper.last_listened_at.isoformat() if paper.last_listened_at else None
-        )
-        published = paper.published.isoformat()
-
-        params = (
-            owner,
-            paper.arxiv_id,
-            paper.cleaned_title,
-            paper.title,
-            authors_json,
-            paper.abstract,
-            published,
-            paper.status,
-            paper.listen_status,
-            last_listened_at,
-            owner,
-            paper.arxiv_id,
-            paper.cleaned_title,
-            paper.title,
-            authors_json,
-            paper.abstract,
-            published,
-            paper.status,
-            paper.listen_status,
-            last_listened_at,
-        )
+        values = paper_values(owner, paper)
+        # MERGE binds the same row once for the match/update and once for insert.
+        params = values + values
 
         conn = self._connect()
         try:
