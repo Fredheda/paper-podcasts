@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from queue import SimpleQueue
 from typing import Optional
 
+from ..models.narration import Narration
 from ..models.paper import Paper
 from ..pipeline.paper_pipeline import PaperPipeline
 
@@ -47,19 +48,19 @@ class ProcessingManager:
         # Insertion order is queue order for waiting jobs, and the order they
         # ended for finished ones.
         self._jobs: dict[str, ProcessingJob] = {}
-        self._queue: SimpleQueue[Paper] = SimpleQueue()
+        self._queue: SimpleQueue[tuple[Paper, Narration]] = SimpleQueue()
         self._lock = threading.Lock()
         for _ in range(WORKERS):
             threading.Thread(target=self._work, daemon=True).start()
 
-    def enqueue(self, paper: Paper) -> bool:
+    def enqueue(self, paper: Paper, narration: Narration) -> bool:
         """Queue a paper. Returns False if it is already queued or active."""
         with self._lock:
             job = self._jobs.get(paper.arxiv_id)
             if job and job.stage not in _FINISHED:
                 return False
             self._put_last(ProcessingJob(paper.arxiv_id, paper.title))
-            self._queue.put(paper)
+            self._queue.put((paper, narration))
         return True
 
     def get_jobs(self) -> list[ProcessingJob]:
@@ -73,7 +74,7 @@ class ProcessingManager:
 
     def _work(self) -> None:
         while True:
-            paper = self._queue.get()
+            paper, narration = self._queue.get()
             job = self._jobs[paper.arxiv_id]
 
             def set_stage(stage: str, job: ProcessingJob = job) -> None:
@@ -81,7 +82,7 @@ class ProcessingManager:
                     job.stage = stage
 
             try:
-                self._pipeline.process_paper(paper, set_stage)
+                self._pipeline.process_paper(paper, narration, set_stage)
                 end = replace(job, stage="completed")
             except Exception:
                 logger.exception("Processing failed for %s", paper.arxiv_id)

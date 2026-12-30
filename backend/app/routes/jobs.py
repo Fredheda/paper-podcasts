@@ -10,6 +10,7 @@ from src.models.api_schemas import (
     SearchRequest,
     SearchResponse,
 )
+from src.models.narration import Narration
 from src.models.paper import Author, Paper
 
 from ..state import state
@@ -29,6 +30,7 @@ def search_papers(payload: SearchRequest) -> SearchResponse:
 
 @router.post("/jobs/enqueue")
 def enqueue_jobs(payload: EnqueueRequest) -> EnqueueResponse:
+    narration = Narration(payload.voice, payload.language)
     queued = [
         state.processing.enqueue(
             Paper(
@@ -37,7 +39,8 @@ def enqueue_jobs(payload: EnqueueRequest) -> EnqueueResponse:
                 authors=[Author(name=author.name) for author in paper.authors],
                 abstract=paper.abstract,
                 published=paper.published,
-            )
+            ),
+            narration,
         )
         for paper in payload.papers
     ]

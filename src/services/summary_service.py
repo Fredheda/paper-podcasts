@@ -10,6 +10,7 @@ from anthropic import Anthropic
 from anthropic.types.beta.session_create_params import Agent
 
 from ..models.board import Board
+from ..models.narration import Language
 from ..models.paper import Paper
 from .agent_session import (
     ENVIRONMENT_FILE,
@@ -60,14 +61,14 @@ class SummaryService:
         ids = read_resource_ids(lock_file)
         return cls(client, library, ids[AGENT_FILE], ids[ENVIRONMENT_FILE])
 
-    def summarize(self, paper: Paper, content: str) -> Summary:
+    def summarize(self, paper: Paper, content: str, language: Language) -> Summary:
         """Return an HTML summary and its whiteboard. The summary may compare the paper with the library's.
 
         Raises if the agent did not finish it.
         """
         message = [
             paper_block(ChatPaper(paper.arxiv_id, paper.title, content)),
-            text_block(_request(paper, self.library.catalogue())),
+            text_block(_request(paper, self.library.catalogue(), language)),
         ]
         try:
             return self._run(self.agent_id, message)
@@ -115,9 +116,13 @@ class SummaryService:
         return paper_block(paper)
 
 
-def _request(paper: Paper, other_papers: list[dict[str, Any]]) -> str:
+def _request(
+    paper: Paper, other_papers: list[dict[str, Any]], language: Language
+) -> str:
     return (
-        "Summarize the attached paper.\n\n"
+        f"Summarize the attached paper in {language.name.capitalize()}. Write the "
+        "whiteboard's section titles, cues, labels and texts in that language too, "
+        "but keep its keys, shapes, colours and picture names as they are.\n\n"
         f"Title: {paper.title}\n"
         f"Authors: {', '.join(author.name for author in paper.authors)}\n"
         f"Published: {paper.published.strftime('%B %Y')}\n\n"

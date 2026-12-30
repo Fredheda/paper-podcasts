@@ -2,6 +2,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
+from src.models.narration import Language, Narration, Voice
 from src.models.paper import Paper
 from src.pipeline.paper_pipeline import PaperPipeline
 from src.services.speech_service import Speech
@@ -27,7 +28,9 @@ def test_every_artifact_reaches_the_store(tmp_path: Path) -> None:
     )
 
     pipeline.process_paper(
-        Paper("2501.00001", "A Title", [], "", datetime(2025, 1, 1)), MagicMock()
+        Paper("2501.00001", "A Title", [], "", datetime(2025, 1, 1)),
+        Narration(Voice.ELARA, Language.ENGLISH),
+        MagicMock(),
     )
 
     assert stored == {

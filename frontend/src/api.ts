@@ -1,3 +1,4 @@
+import type { Narration } from './lib/narration';
 import type {
   Board,
   ChatMessage,
@@ -52,10 +53,10 @@ export async function searchPapers(
   return data.papers;
 }
 
-export async function enqueuePapers(papers: Paper[]): Promise<EnqueueResponse> {
+export async function enqueuePapers(papers: Paper[], narration: Narration): Promise<EnqueueResponse> {
   return request<EnqueueResponse>('/api/jobs/enqueue', {
     method: 'POST',
-    body: JSON.stringify({ papers })
+    body: JSON.stringify({ papers, ...narration })
   });
 }
 

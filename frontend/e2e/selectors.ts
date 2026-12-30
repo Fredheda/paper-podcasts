@@ -15,6 +15,8 @@ export const searchSubmit = (page: Page): Locator =>
   page.locator('form').getByRole('button', { name: /^Search/ });
 export const queueSelected = (page: Page): Locator =>
   page.getByRole('button', { name: /^Queue \d+ papers?$/ });
+export const voiceSelect = (page: Page): Locator => page.getByLabel('Voice');
+export const languageSelect = (page: Page): Locator => page.getByLabel('Language');
 export const resultsCounter = (page: Page, count: number): Locator =>
   page.getByText(`${count} papers found`);
 export const queueMessage = (page: Page, text: string): Locator => page.getByText(text);

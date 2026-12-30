@@ -5,6 +5,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from .narration import Language, Voice
+
 
 class AuthorSchema(BaseModel):
     name: str
@@ -30,6 +32,8 @@ class SearchResponse(BaseModel):
 
 class EnqueueRequest(BaseModel):
     papers: list[PaperSchema]
+    voice: Voice = Voice.ELARA
+    language: Language = Language.ENGLISH
 
 
 class EnqueueResponse(BaseModel):

@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable
 from pathlib import Path
 
+from ..models.narration import Narration
 from ..models.paper import Paper
 from ..services.artifact_store import ArtifactStore
 from ..services.arxiv_service import ArxivService
@@ -38,7 +39,9 @@ class PaperPipeline:
         self.blob_service = blob_service
         self.metadata_service = metadata_service
 
-    def process_paper(self, paper: Paper, on_stage: Callable[[str], None]) -> None:
+    def process_paper(
+        self, paper: Paper, narration: Narration, on_stage: Callable[[str], None]
+    ) -> None:
         """Run every stage; `on_stage` gets the paper's status as each one starts.
 
         A stage that fails marks the paper as failed and raises.
@@ -66,7 +69,7 @@ class PaperPipeline:
 
             workflow.start_summarize()
             on_stage(paper.status)
-            summary = self.summaries.summarize(paper, text)
+            summary = self.summaries.summarize(paper, text, narration.language)
             self._write(
                 folder / "summaries" / f"summary_{name}.txt", summary.html.encode()
             )
@@ -75,7 +78,7 @@ class PaperPipeline:
 
             workflow.start_audio_generation()
             on_stage(paper.status)
-            speech = self.speech.generate_audio(summary.html)
+            speech = self.speech.generate_audio(summary.html, narration)
             self._write(folder / "audio" / f"{name}.mp3", speech.audio)
             board = (
                 time_board(summary.board, speech.spoken)
