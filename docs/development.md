@@ -93,11 +93,33 @@ npm run build     # tsc -b && vite build, which is also the type check
 
 `./scripts/ci-local.sh` runs all of the above in the order CI does. See [Commands](../AGENTS.md#commands) for the checks that run on draft, ready and documentation-only PRs.
 
+## Security checks
+
+`.github/workflows/security.yml` runs these. `gitleaks`, `workflow-lint` and `bandit` block a PR. `pip-audit` and `npm-audit` are advisory on PRs and fail the weekly run. `codeql` reports to the Security tab. To run the scans locally, from the repo root:
+
+```bash
+gitleaks git . --redact
+actionlint
+pipx run bandit==1.9.4 -r src backend scripts -lll
+poetry install --with backend,dev   # pip-audit checks the installed environment; CI checks the exported lock
+pipx run pip-audit==2.10.1 --path "$(poetry run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" --ignore-vuln PYSEC-2026-2275
+(cd frontend && npm audit --audit-level=high)
+```
+
+The ignored vulnerability has a review date in [expirations](../deployment/expirations.md).
+
+The checks that `main` requires are listed in `.github/rulesets/main-protect.json`. Rename a required job only together with that file and the ruleset on GitHub: a missing required check blocks every merge. Changing the ruleset needs the owner's yes:
+
+```bash
+gh api -X PUT repos/Fredheda/paper-podcasts/rulesets/11380504 --input .github/rulesets/main-protect.json
+```
+
 ## Dependencies
 
 - **Cooldown:** `frontend/.npmrc` and `poetry.toml` make npm and Poetry resolve only versions that are at least 14 days old, the same window as Dependabot. `npm ci` and `poetry install` are not affected: they install what the lockfiles name.
 - **A security fix younger than 14 days** is taken only on the owner's yes for that package and version, with a one-off command and no committed exclusion: `npm install <package>@<version> --min-release-age-exclude=<package>` or `POETRY_SOLVER_MIN_RELEASE_AGE_EXCLUDE=<package> poetry update <package>`.
 - **Exact pins:** Poetry and pip are pinned in `.github/workflows/ci.yml`, `.github/workflows/security.yml` and `backend/Dockerfile`; bump every place together. GitHub Actions are pinned by commit with the release as a comment; Dependabot updates them. The `pip-audit` job also pins `poetry-plugin-export` and `pip-audit` exactly in `.github/workflows/security.yml`.
+- **npm** is pinned to 12.2.2 in every stage of `frontend/Dockerfile`, in `ci.yml` and in `security.yml`. Dependabot does not track it; bump every place together.
 - **Docker images** (both `FROM` stages of each Dockerfile, and the two `docker run` images in `security.yml`) carry `@sha256:<digest>` after the tag; the digest decides what runs. Dependabot updates the `FROM` digests. The two `docker run` images are bumped by hand in `security.yml`: set the new tag, resolve its index digest (`docker buildx imagetools inspect <image>:<tag> --format '{{.Manifest.Digest}}'`, or the registry API), and change both in one edit.
 - `tests/test_supply_chain.py` fails the PR when a GitHub Action is not pinned by commit. The other rules are not tested.
 
