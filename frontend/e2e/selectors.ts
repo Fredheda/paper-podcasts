@@ -80,6 +80,12 @@ export const boardPart = (page: Page, title: string): Locator =>
 export const justListen = (page: Page): Locator => page.getByRole('button', { name: 'Just listen' });
 
 // Chat panel
+export const whatsNew = (page: Page): Locator =>
+  page.getByRole('button', { name: 'What’s new for me?' });
+export const processPaper = (suggestion: Locator): Locator =>
+  suggestion.getByRole('button', { name: /^Process / });
+export const chatSuggestion = (page: Page, title: string): Locator =>
+  page.getByRole('article', { name: `Suggested: ${title}` });
 export const openChat = (page: Page): Locator => page.getByRole('button', { name: 'Open chat' });
 export const chatInput = (page: Page): Locator => page.getByPlaceholder('Ask a question…');
 export const chatNew = (page: Page): Locator => page.getByRole('button', { name: 'New', exact: true });

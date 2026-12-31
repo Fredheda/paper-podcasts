@@ -22,8 +22,11 @@ from src.services.paper_chat_agent import (
     PaperChatAgent,
     ReadingPaper,
     Retrying,
+    SearchingArxiv,
     SearchingLibrary,
     SessionStarted,
+    SuggestedPaper,
+    SuggestedPapers,
 )
 from src.services.paper_library import ChatPaper
 from src.services.paper_map_service import PaperMapService
@@ -145,6 +148,17 @@ def _stream_answer(
     question = messages[-1]["content"]
     if session_id is None:
         yield SessionStarted("sesn_e2e")
+    if "new for me" in question:
+        yield SearchingArxiv()
+        yield SuggestedPapers(
+            [
+                SuggestedPaper(paper, f"Reason for {paper.title}.")
+                for paper in _search_by_topic()
+                if "FAIL" not in paper.title
+            ]
+        )
+        yield "Two papers fit."
+        return
     if not papers:
         yield SearchingLibrary()
         for entry in agent.library.catalogue(owner):

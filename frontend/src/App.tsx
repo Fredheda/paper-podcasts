@@ -159,6 +159,16 @@ export default function App(): JSX.Element {
     }
   }
 
+  async function processSuggested(paper: Paper): Promise<void> {
+    try {
+      await enqueuePapers([paper], narration);
+      setToast({ tone: 'success', message: `Queued ${formatPaperCount(1)}` });
+      wakePolling();
+    } catch (error) {
+      setToast({ tone: 'error', message: error instanceof Error ? error.message : 'Failed to enqueue papers.' });
+    }
+  }
+
   async function onUpload(): Promise<void> {
     const { result, error } = await uploads.send(narration);
     if (error) {
@@ -268,6 +278,12 @@ export default function App(): JSX.Element {
             readingId={readingId}
             onOpenSummary={openSummary}
             onCloseSummary={closeSummary}
+            processing={{
+              library: library ?? [],
+              jobs: jobsData?.jobs ?? [],
+              disabled: connection !== 'online',
+              process: processSuggested
+            }}
           />
         )}
       </main>

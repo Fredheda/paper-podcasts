@@ -101,6 +101,11 @@ export type Board = {
   captions: { start: number; text: string }[][];
 };
 
+export type SuggestedPaper = Paper & {
+  /** Why Claude suggests it. */
+  reason: string;
+};
+
 export type RelationKind = 'builds_on' | 'challenges' | 'alternative';
 
 /** How the finished papers of a library relate. Each one is in exactly one topic. */
@@ -112,4 +117,5 @@ export type PaperMap = {
 export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
+  papers?: SuggestedPaper[];
 };

@@ -1,19 +1,26 @@
 """Tests for the paper chat agent: the real SDK client over a scripted API."""
 
+from datetime import datetime
 from typing import Any
 from unittest.mock import create_autospec
 
 import pytest
 
+from src.models.paper import Author, Paper
 from src.services.agent_session import AgentSessionError
+from src.services.arxiv_service import ArxivService
 from src.services.paper_chat_agent import (
     MAX_READS_PER_QUESTION,
+    MAX_SEARCHES_PER_QUESTION,
     ChatTurn,
     PaperChatAgent,
     ReadingPaper,
     Retrying,
+    SearchingArxiv,
     SearchingLibrary,
     SessionStarted,
+    SuggestedPaper,
+    SuggestedPapers,
 )
 from src.services.paper_library import ChatPaper, PaperLibrary
 from tests.services.scripted_sessions import (
@@ -26,6 +33,13 @@ from tests.services.scripted_sessions import (
 
 OWNER = "fred"
 PAPERS = [ChatPaper("2501.00001", "Paper One", "Body of paper one.")]
+NEW_PAPER = Paper(
+    arxiv_id="2612.00001",
+    title="New Paper",
+    authors=[Author(name="Ada Lovelace")],
+    abstract="About agents.",
+    published=datetime(2026, 12, 30),
+)
 FIRST: list[ChatTurn] = [{"role": "user", "content": "What is it about?"}]
 FOLLOW_UP: list[ChatTurn] = [
     *FIRST,
@@ -53,8 +67,11 @@ def _agent(api: ScriptedApi) -> PaperChatAgent:
     library = create_autospec(PaperLibrary, instance=True)
     library.catalogue.return_value = [{"arxiv_id": "2501.00001", "title": "Paper One"}]
     library.read.return_value = PAPERS[0]
+    arxiv_service = create_autospec(ArxivService, instance=True)
+    arxiv_service.search.return_value = [NEW_PAPER]
+    arxiv_service.get_papers.return_value = [NEW_PAPER]
     return PaperChatAgent(
-        api.client(), library, agent_id="agent_1", environment_id="env_1"
+        api.client(), library, arxiv_service, agent_id="agent_1", environment_id="env_1"
     )
 
 
@@ -100,6 +117,32 @@ def test_without_selected_papers_the_agent_reads_them_from_the_library():
     assert "Paper One" in catalogue["text"]
     assert first_paper["source"]["data"] == "Body of paper one."
     assert one_too_many["type"] == "text"
+
+
+def test_searches_are_limited_and_only_papers_that_arxiv_knows_are_suggested():
+    searches = [
+        tool_call(number, "search_arxiv", query="abs:agent", days=14)
+        for number in range(MAX_SEARCHES_PER_QUESTION + 1)
+    ]
+    suggestion = tool_call(
+        9,
+        "suggest_papers",
+        papers=[
+            {"arxiv_id": "2612.00001", "reason": "It fits."},
+            {"arxiv_id": "2612.99999", "reason": "It does not exist."},
+        ],
+    )
+    api = ScriptedApi([*searches, suggestion, idle("requires_action"), *ANSWER])
+
+    items = list(_agent(api).stream_answer(OWNER, [], FIRST))
+
+    assert items[1:-3] == [
+        *[SearchingArxiv()] * len(searches),
+        SuggestedPapers([SuggestedPaper(NEW_PAPER, "It fits.")]),
+    ]
+    *_, last_search, one_too_many, _ = [content[0]["text"] for _, content in api.sent]
+    assert "New Paper" in last_search
+    assert "New Paper" not in one_too_many
 
 
 @pytest.mark.parametrize(

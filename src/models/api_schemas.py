@@ -20,6 +20,10 @@ class PaperSchema(BaseModel):
     published: datetime
 
 
+class SuggestedPaperSchema(PaperSchema):
+    reason: str
+
+
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1)
     exact_match: bool

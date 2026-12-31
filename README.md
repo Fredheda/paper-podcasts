@@ -17,6 +17,7 @@ Private deployment behind authentication, not publicly accessible.
 - Play the generated audio while you move around the app, change its speed, and mark papers as listened.
 - See on a map how the papers in a library relate, and why.
 - Give each person who signs in their own library and queue.
+- Ask the chat for new papers: Claude searches arXiv, suggests papers that fit your library, and processes one only when you press its button.
 - Chat with the whole library, or with papers you select; answers stream in and are grounded in the extracted paper text.
 
 ## How it works

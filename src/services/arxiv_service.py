@@ -1,5 +1,7 @@
 """Searches arXiv and downloads papers."""
 
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Lock
 
@@ -27,6 +29,22 @@ class ArxivService:
             else arxiv.SortCriterion.SubmittedDate,
             sort_order=arxiv.SortOrder.Descending,
         )
+        return self._papers(search)
+
+    def search(self, query: str, days: int | None, max_results: int) -> list[Paper]:
+        """Best matches for a query in arXiv's syntax, optionally only recent ones."""
+        if days:
+            now = datetime.now(UTC)
+            start = now - timedelta(days=days)
+            query = (
+                f"({query}) AND submittedDate:[{start:%Y%m%d%H%M} TO {now:%Y%m%d%H%M}]"
+            )
+        return self._papers(arxiv.Search(query=query, max_results=max_results))
+
+    def get_papers(self, arxiv_ids: Sequence[str]) -> list[Paper]:
+        return self._papers(arxiv.Search(id_list=list(arxiv_ids)))
+
+    def _papers(self, search: arxiv.Search) -> list[Paper]:
         with self._lock:
             results = list(self.client.results(search))
         return [
@@ -38,6 +56,8 @@ class ArxivService:
                 published=result.published,
             )
             for result in results
+            # IDs from before April 2007 contain a slash, which routes cannot take.
+            if "/" not in result.get_short_id()
         ]
 
     def download_paper(self, paper: Paper, pdf_path: Path) -> None:
