@@ -44,7 +44,7 @@ Dependabot (`.github/dependabot.yml`) opens weekly PRs labelled `dependencies` f
 
 Security (`.github/workflows/security.yml`, each job commented) runs on pull requests, weekly and on demand (`gh workflow run security.yml --ref main`), never on a merge to `main`. Required on `main` (ruleset id 11380504, file `.github/rulesets/main-protect.json`): `backend`, `frontend`, `frontend-build`, `gitleaks`, `workflow-lint`, `bandit`. Rename no job without changing the file and the ruleset: a missing required check blocks every merge. Apply a ruleset change only on the owner's yes (a repo setting): `gh api -X PUT repos/Fredheda/paper-podcasts/rulesets/11380504 --input .github/rulesets/main-protect.json`. `gitleaks`, `workflow-lint` and `bandit` block. `pip-audit` and `npm-audit` are advisory on PRs and fail the weekly run. `codeql` reports to the Security tab. Locally: `gitleaks git . --redact`, `actionlint`, `pipx run bandit==1.9.4 -r src backend scripts -lll`, `pipx run pip-audit==2.10.1 --path "$(poetry run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" --ignore-vuln PYSEC-2026-2275` after `poetry install --with backend,dev` (audits the installed environment; CI audits the exported lock; dated ignore, see `deployment/expirations.md`), `cd frontend && npm audit --audit-level=high`.
 
-Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, and in Azure only `AZURE_CLIENT_ID`); `RATE_LIMIT_PER_MINUTE`. Defaults in `docs/development.md`. Anthropic (summaries and chat) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
+Env vars: `ELEVENLABS_API_KEY` (required, audio); `STORAGE_BACKEND` (`local` default, or `azure` with `AZURE_STORAGE_ACCOUNT`, `AZURE_SQL_SERVER`, `AZURE_SQL_DATABASE`, and in Azure only `AZURE_CLIENT_ID`); `RATE_LIMIT_PER_MINUTE`. Defaults in `docs/development.md`. Anthropic (summaries, chat and the map) has no key: `src/services/anthropic_client.py` uses `ant auth login` locally and the managed identity in Azure, where `infra/main.bicep` sets the required `ANTHROPIC_TOKEN_AUDIENCE`, `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` (`deployment/infra.md`).
 
 ## Pipeline
 
@@ -88,6 +88,13 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 - Each step quotes a few spoken words. `time_board` (`src/services/whiteboard.py`) turns them into seconds with ElevenLabs' character timings. The page starts each drawing about a second before its words (`LEAD_SECONDS`). It draws the board from the audio position alone, so pause, seek and speed need no code.
 - A missing or broken board costs neither the summary nor the audio. ElevenLabs does not document timings for `eleven_v4`: if it refuses them, `SpeechService` makes the audio without, and the paper has no board.
 
+### Map of papers
+
+- `GET /api/library/map` groups an owner's finished papers by topic and relates them. `PaperMapService` (`src/services/paper_map_service.py`) makes one Messages API call with structured output. It needs no tools, so it is not a managed agent: its model and prompt are in that file and need no `ant apply`.
+- Claude gets the titles and abstracts, and which papers name another one's title in their text.
+- The map is saved as `<owner>/map.json` and drawn again, and paid for again, only when the set of finished papers changed. `ProcessingManager` starts that when an owner's last queued paper has ended, so papers queued together cost one drawing. Until then the page gets the saved map. Opening the map catches up on a drawing that failed or that a restart cut off. **Redraw** on the page (`POST`) draws, and pays, in any case, except while a drawing is running: it then waits for that one.
+- The page lays the map out itself and measures the covers to draw the lines. Screens under 1024px get no lines.
+
 ### Paper chat
 
 - One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same owner and selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
@@ -107,7 +114,7 @@ Everyone who signs in has their own library and queue. The owner is their Entra 
 `ArtifactStore` and `MetadataStore` (`src/services/artifact_store.py`, `metadata_store.py`) are chosen once in `backend/app/state.py` by `STORAGE_BACKEND`: `local` is `LocalFileStorageService` (`data/papers/`) plus `SqliteMetadataService` (`data/podcasts.db`, table created on first use); `azure` is `BlobStorageService` plus `AzureSqlMetadataService`.
 
 - Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there. A failed artifact or metadata write stops the job. Recording the failure itself is best effort.
-- Per-paper layout: `data/papers/<owner>/<name>/` holds `<name>.pdf`, `extracted/<name>.md`, `summaries/summary_<name>.txt`, `audio/<name>.mp3` and `board/<name>.json` (`null` without a board).
+- Per-paper layout: `data/papers/<owner>/<name>/` holds `<name>.pdf`, `extracted/<name>.md`, `summaries/summary_<name>.txt`, `audio/<name>.mp3` and `board/<name>.json` (`null` without a board). `data/papers/<owner>/map.json` is the owner's map.
 
 ## Gotchas
 

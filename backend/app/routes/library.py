@@ -1,6 +1,7 @@
 """Library routes: papers, summaries, audio, whiteboards and listen state."""
 
 import json
+import logging
 import re
 from datetime import datetime
 from typing import Any
@@ -15,9 +16,13 @@ from src.models.api_schemas import (
 )
 from src.models.artifacts import PaperArtifacts
 from src.models.paper import UPLOAD_PREFIX
+from src.models.paper_map import PaperMap
 
 from ..owner import Owner
+from ..safe_errors import redact
 from ..state import state
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/library", tags=["library"])
 
@@ -53,6 +58,26 @@ def _artifacts(owner: str, arxiv_id: str) -> PaperArtifacts:
 @router.get("")
 def get_library(owner: Owner) -> list[LibraryItemSchema]:
     return [_library_item(row) for row in state.metadata_service.list_papers(owner)]
+
+
+@router.get("/map")
+def get_paper_map(owner: Owner) -> PaperMap:
+    """Return how the papers relate. Takes up to minutes when it must be drawn."""
+    return _paper_map(owner, more_coming=state.processing.is_busy(owner))
+
+
+@router.post("/map")
+def redraw_paper_map(owner: Owner) -> PaperMap:
+    """Draw the map again, also when the papers are the same."""
+    return _paper_map(owner, redraw=True)
+
+
+def _paper_map(owner: str, **how: bool) -> PaperMap:
+    try:
+        return state.paper_map.get(owner, **how)
+    except Exception as exc:
+        logger.error("Paper map failed: %s", redact(f"{type(exc).__name__}: {exc}"))
+        raise HTTPException(status_code=502, detail="The map failed") from None
 
 
 @router.get("/{arxiv_id}/content")
