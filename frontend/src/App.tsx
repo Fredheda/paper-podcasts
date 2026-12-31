@@ -21,7 +21,7 @@ export default function App(): JSX.Element {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const [tab, setTab] = useState<Tab>('search');
-  const [query, setQuery] = useState('large language models');
+  const [query, setQuery] = useState('');
   const [exactMatch, setExactMatch] = useState(true);
   const [maxResults, setMaxResults] = useState(5);
 

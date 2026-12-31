@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import * as api from './api';
@@ -34,13 +34,8 @@ const libraryItem = (arxiv_id: string, title: string): LibraryItem => ({
   audio_url: null
 });
 
-// "Search" is both the nav tab and the form's submit button; pick the submit.
-function searchSubmitButton(): HTMLElement {
-  const button = screen
-    .getAllByRole('button', { name: 'Search' })
-    .find((candidate) => candidate.getAttribute('type') === 'submit');
-  if (!button) throw new Error('Search submit button not found');
-  return button;
+async function search(user: UserEvent): Promise<void> {
+  await user.type(screen.getByLabelText('Search arXiv'), 'rag{Enter}');
 }
 
 beforeEach(() => {
@@ -102,7 +97,7 @@ describe('App', () => {
     vi.mocked(api.searchPapers).mockRejectedValue(new Error('Request failed (500).'));
     render(<App />);
 
-    await user.click(searchSubmitButton());
+    await search(user);
 
     expect(await screen.findByText('Request failed (500).')).toBeInTheDocument();
   });
@@ -117,7 +112,7 @@ describe('App', () => {
       return { queued_count: 1, skipped_count: 0 };
     });
     render(<App />);
-    await user.click(searchSubmitButton());
+    await search(user);
     await user.click(await screen.findByRole('checkbox', { name: 'Select Alpha' }));
     await user.click(screen.getByRole('button', { name: 'Queue 1 paper' }));
 

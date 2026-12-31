@@ -75,7 +75,7 @@ export function SearchPage({
             aria-keyshortcuts="/"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Try: retrieval augmented generation"
+            placeholder="large language models"
             required
           />
           <UploadButton uploads={uploads} />
