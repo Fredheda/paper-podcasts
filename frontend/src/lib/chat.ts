@@ -26,7 +26,10 @@ export function addStep(entries: ChatEntry[], step: BoardStep): ChatEntry[] {
 export function toMessage({ role, parts }: ChatEntry): ChatMessage {
   const texts = parts.map((part) => {
     if (typeof part === 'string') return part;
-    if (!Array.isArray(part)) return `[Drawing: ${part.title}]`;
+    if (!Array.isArray(part)) {
+      // As Claude wrote it, so that it still knows what the user sees.
+      return [`<board>${part.title}`, ...part.steps.map((step) => JSON.stringify(step)), '</board>'].join('\n');
+    }
     return part.map((paper) => `Suggested paper: ${paper.title} (${paper.arxiv_id})`).join('\n');
   });
   return { role, content: texts.join('\n\n') };
