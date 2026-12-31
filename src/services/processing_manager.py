@@ -99,6 +99,13 @@ class ProcessingManager:
                     )
         return sorted(own, key=lambda job: _STAGES.index(job.stage))
 
+    def is_busy(self, owner: str) -> bool:
+        with self._lock:
+            return any(
+                job.owner == owner and job.stage not in _FINISHED
+                for job in self._jobs.values()
+            )
+
     def _work(self) -> None:
         while True:
             owner, paper, narration = self._queue.get()
@@ -128,12 +135,7 @@ class ProcessingManager:
                 )
             with self._lock:
                 self._put_last(end)
-                idle = all(
-                    other.stage in _FINISHED
-                    for other in self._jobs.values()
-                    if other.owner == owner
-                )
-            if idle:
+            if not self.is_busy(owner):
                 try:
                     self._on_idle(owner)
                 except Exception:

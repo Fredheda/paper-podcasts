@@ -64,7 +64,7 @@ def get_library(owner: Owner) -> list[LibraryItemSchema]:
 def get_paper_map(owner: Owner) -> PaperMap:
     """Return how the papers relate. Takes up to minutes when it must be drawn."""
     try:
-        return state.paper_map.get(owner)
+        return state.paper_map.get(owner, more_coming=state.processing.is_busy(owner))
     except Exception as exc:
         logger.error("Paper map failed: %s", redact(f"{type(exc).__name__}: {exc}"))
         raise HTTPException(status_code=502, detail="The map failed") from None

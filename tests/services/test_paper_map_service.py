@@ -113,5 +113,7 @@ def test_a_map_is_paid_for_only_when_the_papers_change(tmp_path: Path) -> None:
     assert [(r.source, r.target) for r in drawn.relations] == [("2", "1")]
 
     library.catalogue.return_value += [_paper("3", "Third")]
+    assert service.get("fred", more_coming=True) == drawn
+    assert len(requests) == 1
     service.get("fred")
     assert len(requests) == 2
