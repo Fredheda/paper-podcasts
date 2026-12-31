@@ -85,7 +85,7 @@ export function NowPlaying({
   }, [loaded, onControlsVisibleChange]);
 
   return (
-    <section aria-label="Selected paper" className={`grid gap-3 ${showBoard ? '' : 'lg:grid-cols-2 lg:gap-0'}`}>
+    <section aria-label="Selected paper" className={`mt-[18px] grid gap-3 ${showBoard ? '' : 'lg:grid-cols-2 lg:gap-0'}`}>
       {board && (
         <div className="min-w-0 lg:col-span-full lg:mb-3">
           <div className="mb-3">

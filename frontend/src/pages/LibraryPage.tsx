@@ -165,6 +165,28 @@ export function LibraryPage({
         />
       ) : (
         <>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+            <h1 className="flex-1 text-[26px] md:text-3xl">Library</h1>
+            <button
+              type="button"
+              aria-label="Open chat"
+              onClick={() => setChatOpen(true)}
+              className="inline-flex h-11 items-center rounded-full bg-bar px-[18px] text-sm font-semibold text-on-bar md:hidden"
+            >
+              Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
+            </button>
+            {view === 'map' && paperMap.map && canMap && (
+              <button
+                type="button"
+                onClick={() => paperMap.load(true)}
+                className="soft-btn bg-surface max-md:order-last"
+              >
+                Redraw
+              </button>
+            )}
+            <Switch label="View" options={{ covers: 'Covers', map: 'Map' }} value={view} onChange={changeView} />
+          </div>
+
           {view === 'covers' && featured && (
             <NowPlaying
               audioRef={audioRef}
@@ -181,55 +203,34 @@ export function LibraryPage({
             />
           )}
 
-          <section className={view === 'covers' && featured ? 'mt-7 md:mt-8.5' : ''}>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-              <h1 className={`text-[26px] md:text-3xl ${view === 'map' ? 'flex-1' : 'max-md:flex-1'}`}>Library</h1>
-              <button
-                type="button"
-                aria-label="Open chat"
-                onClick={() => setChatOpen(true)}
-                className="inline-flex h-11 items-center rounded-full bg-bar px-[18px] text-sm font-semibold text-on-bar md:hidden"
-              >
-                Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
-              </button>
-              {view === 'map' && paperMap.map && canMap && (
-                <button
-                  type="button"
-                  onClick={() => paperMap.load(true)}
-                  className="soft-btn bg-surface max-md:order-last"
-                >
-                  Redraw
-                </button>
-              )}
-              <Switch label="View" options={{ covers: 'Covers', map: 'Map' }} value={view} onChange={changeView} />
-              {view === 'covers' && (
-                <>
-                  <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">
-                    {FILTERS.map(({ id, label }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={filter === id}
-                        onClick={() => onFilterChange(id)}
-                        className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold md:px-[18px] ${
-                          filter === id ? 'bg-surface text-ink' : 'text-muted'
-                        }`}
-                      >
-                        {label} {loadedLibrary?.filter((item) => matchesFilter(item, id)).length}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="search"
-                    aria-label="Filter by title, author or arXiv ID"
-                    placeholder="Title, author or ID"
-                    value={searchQuery}
-                    onChange={(event) => onSearchQueryChange(event.target.value)}
-                    className="h-[46px] w-full rounded-full bg-surface px-[18px] md:w-[280px]"
-                  />
-                </>
-              )}
-            </div>
+          <section className={view === 'covers' ? 'mt-7 md:mt-8.5' : ''}>
+            {view === 'covers' && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+                <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">
+                  {FILTERS.map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={filter === id}
+                      onClick={() => onFilterChange(id)}
+                      className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold md:px-[18px] ${
+                        filter === id ? 'bg-surface text-ink' : 'text-muted'
+                      }`}
+                    >
+                      {label} {loadedLibrary?.filter((item) => matchesFilter(item, id)).length}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="search"
+                  aria-label="Filter by title, author or arXiv ID"
+                  placeholder="Title, author or ID"
+                  value={searchQuery}
+                  onChange={(event) => onSearchQueryChange(event.target.value)}
+                  className="h-[46px] w-full rounded-full bg-surface px-[18px] md:w-[280px]"
+                />
+              </div>
+            )}
 
             {!loadedLibrary ? (
               connection !== 'unreachable' && <LibraryPlaceholder />
