@@ -106,6 +106,14 @@ export type SuggestedPaper = Paper & {
   reason: string;
 };
 
+export type RelationKind = 'builds_on' | 'challenges' | 'alternative';
+
+/** How the finished papers of a library relate. Each one is in exactly one topic. */
+export type PaperMap = {
+  topics: { name: string; papers: { arxiv_id: string; label: string }[] }[];
+  relations: { source: string; target: string; kind: RelationKind; reason: string }[];
+};
+
 export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;

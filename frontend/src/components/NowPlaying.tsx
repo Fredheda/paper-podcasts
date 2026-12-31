@@ -9,6 +9,7 @@ import { PaperCover } from './PaperCover';
 import { PlayerIcon } from './PlayerIcon';
 import { RichSummaryBlock } from './RichSummaryBlock';
 import { SeekSlider } from './SeekSlider';
+import { Switch } from './Switch';
 import { Whiteboard } from './Whiteboard';
 
 type Props = {
@@ -87,18 +88,13 @@ export function NowPlaying({
     <section aria-label="Selected paper" className={`grid gap-3 ${showBoard ? '' : 'lg:grid-cols-2 lg:gap-0'}`}>
       {board && (
         <div className="min-w-0 lg:col-span-full lg:mb-3">
-          <div role="group" aria-label="How to follow" className="mb-3 flex w-fit rounded-full bg-surface p-1">
-            {['Board', 'Just listen'].map((label, index) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={justListen === (index === 1)}
-                onClick={() => onJustListenChange(index === 1)}
-                className="min-h-11 rounded-full px-5 text-sm font-semibold aria-pressed:bg-ink aria-pressed:text-on-ink"
-              >
-                {label}
-              </button>
-            ))}
+          <div className="mb-3">
+            <Switch
+              label="How to follow"
+              options={{ board: 'Board', listen: 'Just listen' }}
+              value={justListen ? 'listen' : 'board'}
+              onChange={(value) => onJustListenChange(value === 'listen')}
+            />
           </div>
           {showBoard && (
             <Whiteboard

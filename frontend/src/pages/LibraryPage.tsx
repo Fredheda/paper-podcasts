@@ -5,10 +5,13 @@ import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { LibraryCard } from '../components/LibraryCard';
 import { NowPlaying } from '../components/NowPlaying';
+import { PaperMapView } from '../components/PaperMapView';
 import { SummaryReader } from '../components/SummaryReader';
+import { Switch } from '../components/Switch';
 import type { PlayerControls } from '../hooks/useAudioPlayer';
 import type { Connection } from '../hooks/useBackendData';
 import { usePaperContent } from '../hooks/usePaperContent';
+import { usePaperMap } from '../hooks/usePaperMap';
 import { MAX_CHAT_PAPERS } from '../lib/constants';
 import type { LibraryItem } from '../types';
 
@@ -20,6 +23,8 @@ const FILTERS: { id: LibraryFilter; label: string }[] = [
   { id: 'heard', label: 'Heard' },
   { id: 'inProgress', label: 'In progress' }
 ];
+
+type View = 'covers' | 'map';
 
 const GRID =
   'mt-[18px] grid grid-cols-2 gap-x-3.5 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-x-[22px] md:gap-y-7';
@@ -73,6 +78,7 @@ export function LibraryPage({
   processing
 }: Props): JSX.Element {
   const library = useMemo(() => loadedLibrary ?? [], [loadedLibrary]);
+  const [view, setView] = useState<View>('covers');
   const [justListen, setJustListen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -94,6 +100,10 @@ export function LibraryPage({
     );
   }, [library, filter, searchQuery]);
 
+  const finished = library.filter((item) => item.status === 'completed').map((item) => item.arxiv_id);
+  const canMap = finished.length > 1;
+  const paperMap = usePaperMap(view === 'map' && canMap, finished.join());
+
   const playable = library.filter((item) => item.audio_url);
   const featuredId = chosenId ?? player.loadedPaper?.arxiv_id;
   // Until a paper is chosen or played, the panel offers the next one to hear.
@@ -102,9 +112,15 @@ export function LibraryPage({
     playable.find((item) => item.listen_status !== 'listened') ??
     playable[0];
   const reading = library.find((item) => item.arxiv_id === readingId);
-  const { content, isLoadingContent, error } = usePaperContent(reading ?? featured);
+  const { content, isLoadingContent, error } = usePaperContent(reading ?? (view === 'covers' ? featured : undefined));
   const isPlaying = (item: LibraryItem): boolean =>
     player.playing && player.loadedPaper?.arxiv_id === item.arxiv_id;
+
+  function changeView(next: View): void {
+    setView(next);
+    // The covers' panel reports its controls itself once it is back.
+    if (next === 'map') onPlayerControlsVisibleChange(false);
+  }
 
   function showInPanel(item: LibraryItem): void {
     setChosenId(item.arxiv_id);
@@ -149,7 +165,7 @@ export function LibraryPage({
         />
       ) : (
         <>
-          {featured && (
+          {view === 'covers' && featured && (
             <NowPlaying
               audioRef={audioRef}
               player={player}
@@ -165,9 +181,9 @@ export function LibraryPage({
             />
           )}
 
-          <section className={featured ? 'mt-7 md:mt-8.5' : ''}>
+          <section className={view === 'covers' && featured ? 'mt-7 md:mt-8.5' : ''}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-              <h1 className="text-[26px] max-md:flex-1 md:text-3xl">Library</h1>
+              <h1 className={`text-[26px] md:text-3xl ${view === 'map' ? 'flex-1' : 'max-md:flex-1'}`}>Library</h1>
               <button
                 type="button"
                 aria-label="Open chat"
@@ -176,33 +192,65 @@ export function LibraryPage({
               >
                 Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
               </button>
-              <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">
-                {FILTERS.map(({ id, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={filter === id}
-                    onClick={() => onFilterChange(id)}
-                    className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold md:px-[18px] ${
-                      filter === id ? 'bg-surface text-ink' : 'text-muted'
-                    }`}
-                  >
-                    {label} {loadedLibrary?.filter((item) => matchesFilter(item, id)).length}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="search"
-                aria-label="Filter by title, author or arXiv ID"
-                placeholder="Title, author or ID"
-                value={searchQuery}
-                onChange={(event) => onSearchQueryChange(event.target.value)}
-                className="h-[46px] w-full rounded-full bg-surface px-[18px] md:w-[280px]"
-              />
+              {view === 'map' && paperMap.map && canMap && (
+                <button
+                  type="button"
+                  onClick={() => paperMap.load(true)}
+                  className="soft-btn bg-surface max-md:order-last"
+                >
+                  Redraw
+                </button>
+              )}
+              <Switch label="View" options={{ covers: 'Covers', map: 'Map' }} value={view} onChange={changeView} />
+              {view === 'covers' && (
+                <>
+                  <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">
+                    {FILTERS.map(({ id, label }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={filter === id}
+                        onClick={() => onFilterChange(id)}
+                        className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold md:px-[18px] ${
+                          filter === id ? 'bg-surface text-ink' : 'text-muted'
+                        }`}
+                      >
+                        {label} {loadedLibrary?.filter((item) => matchesFilter(item, id)).length}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="search"
+                    aria-label="Filter by title, author or arXiv ID"
+                    placeholder="Title, author or ID"
+                    value={searchQuery}
+                    onChange={(event) => onSearchQueryChange(event.target.value)}
+                    className="h-[46px] w-full rounded-full bg-surface px-[18px] md:w-[280px]"
+                  />
+                </>
+              )}
             </div>
 
             {!loadedLibrary ? (
               connection !== 'unreachable' && <LibraryPlaceholder />
+            ) : view === 'map' ? (
+              canMap ? (
+                <PaperMapView
+                  state={paperMap}
+                  library={library}
+                  selectedId={featured?.arxiv_id}
+                  isPlaying={isPlaying}
+                  onSelect={setChosenId}
+                  onTogglePlay={togglePlay}
+                  onOpenSummary={onOpenSummary}
+                />
+              ) : (
+                <EmptyState
+                  title="Nothing to connect yet"
+                  description="The map shows how your papers relate, once at least two are finished."
+                  className="mt-6"
+                />
+              )
             ) : !shownPapers.length ? (
               <EmptyState
                 title="No library matches"

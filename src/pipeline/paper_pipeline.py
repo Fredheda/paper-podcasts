@@ -8,7 +8,7 @@ from tempfile import NamedTemporaryFile
 from ..models.artifacts import PaperArtifacts
 from ..models.narration import Narration
 from ..models.paper import Paper
-from ..services.artifact_store import ArtifactStore
+from ..services.artifact_store import ArtifactStore, write_artifact
 from ..services.arxiv_service import ArxivService
 from ..services.metadata_store import MetadataStore
 from ..services.pdf_service import PdfService
@@ -126,10 +126,7 @@ class PaperPipeline:
             raise
 
     def _write(self, key: str, data: bytes) -> None:
-        path = self.papers_dir / key
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-        self.blob_service.upload_file(key, path)
+        write_artifact(self.blob_service, self.papers_dir, key, data)
 
     def _save(self, owner: str, paper: Paper) -> None:
         self.metadata_service.upsert_paper(owner, paper)

@@ -13,6 +13,7 @@ from src.services.local_file_storage_service import LocalFileStorageService
 from src.services.metadata_store import MetadataStore
 from src.services.paper_chat_agent import PaperChatAgent
 from src.services.paper_library import PaperLibrary
+from src.services.paper_map_service import PaperMapService
 from src.services.pdf_service import PdfService
 from src.services.processing_manager import ProcessingManager
 from src.services.speech_service import SpeechService
@@ -31,6 +32,7 @@ class AppState:
     blob_service: ArtifactStore
     metadata_service: MetadataStore
     paper_library: PaperLibrary
+    paper_map: PaperMapService
 
 
 state = AppState()
@@ -54,6 +56,9 @@ async def lifespan(_: object):
         state.metadata_service = SqliteMetadataService(DATA_DIR / "podcasts.db")
 
     state.paper_library = PaperLibrary(state.metadata_service, state.blob_service)
+    state.paper_map = PaperMapService(
+        anthropic_client, state.paper_library, state.blob_service, papers_dir
+    )
     state.arxiv = ArxivService()
     state.processing = ProcessingManager(
         PaperPipeline(
@@ -66,7 +71,8 @@ async def lifespan(_: object):
             papers_dir=papers_dir,
             blob_service=state.blob_service,
             metadata_service=state.metadata_service,
-        )
+        ),
+        on_idle=state.paper_map.get,
     )
     state.chat_agent = PaperChatAgent.from_lock_file(
         anthropic_client, state.paper_library, state.arxiv, AGENT_LOCK_FILE
