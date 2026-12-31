@@ -9,8 +9,7 @@ export const tab = (page: Page, name: TabName): Locator =>
   page.getByRole('navigation').getByRole('button', { name });
 
 // Search tab
-export const searchBox = (page: Page): Locator =>
-  page.getByPlaceholder('Try: retrieval augmented generation');
+export const searchBox = (page: Page): Locator => page.getByLabel('Search arXiv');
 export const searchSubmit = (page: Page): Locator =>
   page.locator('form').getByRole('button', { name: /^Search/ });
 export const uploadInput = (page: Page): Locator => page.getByLabel('Upload your own PDFs');

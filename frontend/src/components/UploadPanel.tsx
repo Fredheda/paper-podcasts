@@ -1,4 +1,3 @@
-import type { ChangeEvent } from 'react';
 import type { Uploads } from '../hooks/useUploads';
 import type { Narration } from '../lib/narration';
 import { Alert } from './Alert';
@@ -14,27 +13,10 @@ type Props = {
 
 /** Queues the user's own PDFs, each under a title they can change. */
 export function UploadPanel({ uploads, disabled, narration, onNarrationChange, onQueue }: Props): JSX.Element {
-  const { files, uploading, error, add, rename, remove } = uploads;
-
-  function onPick(event: ChangeEvent<HTMLInputElement>): void {
-    add(Array.from(event.target.files ?? []));
-    event.target.value = ''; // Or the same file could not be picked again
-  }
+  const { files, uploading, error, rename, remove } = uploads;
 
   return (
-    <section aria-label="Your own PDFs" className="mt-2.5">
-      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-surface px-5 text-[0.9375rem] font-semibold outline-offset-2 outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-60 has-[:focus-visible]:outline-2">
-        <input
-          type="file"
-          accept="application/pdf"
-          multiple
-          className="sr-only"
-          disabled={uploading}
-          onChange={onPick}
-        />
-        Upload your own PDFs
-      </label>
-
+    <section aria-label="Your own PDFs">
       {files.length > 0 && (
         <>
           <QueueBar
