@@ -108,7 +108,7 @@ export function LibraryPage({
     playable.find((item) => item.listen_status !== 'listened') ??
     playable[0];
   const reading = library.find((item) => item.arxiv_id === readingId);
-  const { content, isLoadingContent, error } = usePaperContent(reading ?? featured);
+  const { content, isLoadingContent, error } = usePaperContent(reading ?? (view === 'covers' ? featured : undefined));
   const isPlaying = (item: LibraryItem): boolean =>
     player.playing && player.loadedPaper?.arxiv_id === item.arxiv_id;
 

@@ -12,23 +12,24 @@ export type PaperMapState = {
 /** Loads the map each time it is opened, so that it includes papers added since. */
 export function usePaperMap(open: boolean): PaperMapState {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ attempt: number; map: PaperMap | null }>();
+  const [result, setResult] = useState<{ map: PaperMap | null }>();
 
   useEffect(() => {
     if (!open) return;
     let current = true;
     fetchPaperMap()
-      .then((map) => current && setResult({ attempt, map }))
-      .catch(() => current && setResult({ attempt, map: null }));
+      .then((map) => current && setResult({ map }))
+      .catch(() => current && setResult({ map: null }));
     return () => {
       current = false;
+      // A failure must not show while the next try loads.
+      setResult((last) => (last?.map ? last : undefined));
     };
   }, [open, attempt]);
 
-  const answer = result?.attempt === attempt ? result : undefined;
   return {
-    map: answer?.map ?? null,
-    failed: answer?.map === null,
+    map: result?.map ?? null,
+    failed: result?.map === null,
     retry: () => setAttempt((previous) => previous + 1)
   };
 }

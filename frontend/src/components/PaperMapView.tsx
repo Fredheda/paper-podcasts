@@ -128,7 +128,7 @@ function LoadedMap({
   function select(arxivId: string): void {
     onSelect(arxivId);
     // On a phone the panel is above the map and may be out of sight.
-    panelRef.current?.scrollIntoView({ block: 'nearest' });
+    if (panelRef.current && panelRef.current.getBoundingClientRect().top < 0) panelRef.current.scrollIntoView();
   }
 
   return (
