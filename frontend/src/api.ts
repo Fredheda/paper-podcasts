@@ -1,6 +1,7 @@
 import type { Narration } from './lib/narration';
 import type {
   Board,
+  BoardStep,
   ChatMessage,
   EnqueueResponse,
   JobsResponse,
@@ -115,6 +116,9 @@ export type ChatStreamHandlers = {
   onStatus: (status: ChatStatus, paper?: string) => void;
   onSession: (sessionId: string) => void;
   onToken: (text: string) => void;
+  /** A drawing begins; its shapes follow one by one. */
+  onDrawing: (title: string) => void;
+  onStep: (step: BoardStep) => void;
   onDone: () => void;
   onError: (message: string) => void;
   controller: AbortController;
@@ -178,6 +182,8 @@ export async function streamChat(
           if (event === 'status') handlers.onStatus(parsed.status, parsed.paper);
           else if (event === 'session') handlers.onSession(parsed.session_id);
           else if (event === 'token') handlers.onToken(parsed.text ?? '');
+          else if (event === 'drawing') handlers.onDrawing(parsed.title);
+          else if (event === 'step') handlers.onStep(parsed);
           else if (event === 'done') {
             handlers.onDone();
             return;

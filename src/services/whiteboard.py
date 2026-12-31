@@ -1,8 +1,10 @@
-"""Reads the whiteboard the summary agent wrote and times it to the audio."""
+"""Reads the whiteboards that the agents write, and times one to the audio."""
 
 import json
 import logging
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
@@ -11,6 +13,9 @@ from ..models.board import Board, BoardStep, SpokenWord
 from .speech_service import SpokenCharacter
 
 logger = logging.getLogger(__name__)
+
+BOARD_START = "<board>"
+BOARD_END = "</board>"
 
 _step_adapter: TypeAdapter[BoardStep] = TypeAdapter(BoardStep)
 
@@ -42,6 +47,66 @@ def _parse_step(item: Any) -> BoardStep | None:
     except ValidationError as e:
         logger.warning(f"Skipped a whiteboard step: {e.errors()[0]['type']}")
         return None
+
+
+@dataclass(frozen=True)
+class DrawingStarted:
+    title: str
+
+
+type AnswerPart = str | DrawingStarted | BoardStep
+
+
+class AnswerReader:
+    """Takes the drawings out of a chat answer while it is being written.
+
+    A drawing is `<board>` with its title, one step as JSON on each line, and
+    `</board>`. Each step comes out as soon as its line is complete.
+    """
+
+    def __init__(self) -> None:
+        self._unread = ""
+        self._drawing = False
+
+    def read(self, chunk: str) -> Iterator[AnswerPart]:
+        self._unread += chunk
+        while True:
+            if not self._drawing:
+                text, tag, rest = self._unread.partition(BOARD_START)
+                if not tag:
+                    # The tag can be split between two chunks.
+                    end = text.rfind("<")
+                    if end < 0 or not BOARD_START.startswith(text[end:]):
+                        end = len(text)
+                    text, rest = text[:end], text[end:]
+                if text:
+                    yield text
+                self._unread = tag + rest
+                if not tag:
+                    return
+            line, line_break, rest = self._unread.partition("\n")
+            if not line_break:
+                return
+            self._unread = rest
+            if not self._drawing:
+                self._drawing = True
+                yield DrawingStarted(line.removeprefix(BOARD_START).strip())
+            elif line.strip() == BOARD_END:
+                self._drawing = False
+            elif line.strip() and (step := _parse_line(line)):
+                yield step
+
+
+def _parse_line(line: str) -> BoardStep | None:
+    try:
+        item = json.loads(line)
+    except ValueError:
+        logger.warning("Skipped a line of a drawing that is not JSON")
+        return None
+    if isinstance(item, dict):
+        # A drawing is a single section and has no voice to follow.
+        item |= {"section": 0, "cue": ""}
+    return _parse_step(item)
 
 
 def time_board(board: Board, spoken: list[SpokenCharacter]) -> Board:

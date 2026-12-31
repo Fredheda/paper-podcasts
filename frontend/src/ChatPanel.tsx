@@ -2,8 +2,10 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamChat, type ChatStatus } from './api';
+import { ChatDrawing } from './components/ChatDrawing';
+import { addPart, addStep, toMessage } from './lib/chat';
 import { MAX_CHAT_PAPERS } from './lib/constants';
-import type { ChatMessage, LibraryItem } from './types';
+import type { ChatEntry, LibraryItem } from './types';
 
 type Props = {
   isOpen: boolean;
@@ -28,14 +30,14 @@ function isMobileWidth(): boolean {
 export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelection, onDeselect }: Props): JSX.Element {
   const [isMobile, setIsMobile] = useState(isMobileWidth());
   const [isFullscreen, setIsFullscreen] = useState(isMobileWidth());
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sessionRef = useRef<string | null>(null);
-  const lastSendRef = useRef<{ history: ChatMessage[]; question: string } | null>(null);
+  const lastSendRef = useRef<{ history: ChatEntry[]; question: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -83,10 +85,10 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
     if (lastSendRef.current) void send(lastSendRef.current.history, lastSendRef.current.question);
   }
 
-  async function send(history: ChatMessage[], question: string): Promise<void> {
+  async function send(history: ChatEntry[], question: string): Promise<void> {
     lastSendRef.current = { history, question };
-    const userMessage: ChatMessage = { role: 'user', content: question };
-    setMessages([...history, userMessage, { role: 'assistant', content: '' }]);
+    const userMessage: ChatEntry = { role: 'user', parts: [question] };
+    setMessages([...history, userMessage, { role: 'assistant', parts: [] }]);
     setError(null);
     setStatus(STATUS_TEXT.connecting);
     setStreaming(true);
@@ -96,7 +98,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
 
     await streamChat(
       selectedPapers.map((p) => p.arxiv_id),
-      [...history, userMessage],
+      [...history, userMessage].map(toMessage),
       sessionRef.current,
       {
         onStatus: (next, paper) => setStatus(paper ? `Claude is reading “${paper}”…` : STATUS_TEXT[next]),
@@ -105,15 +107,13 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
         },
         onToken: (text) => {
           setStatus(null);
-          setMessages((prev) => {
-            const copy = prev.slice();
-            const last = copy[copy.length - 1];
-            if (last && last.role === 'assistant') {
-              copy[copy.length - 1] = { ...last, content: last.content + text };
-            }
-            return copy;
-          });
+          setMessages((prev) => addPart(prev, text));
         },
+        onDrawing: (title) => {
+          setStatus('Claude is drawing…');
+          setMessages((prev) => addPart(prev, { title, steps: [] }));
+        },
+        onStep: (step) => setMessages((prev) => addStep(prev, step)),
         onDone: () => {
           setStatus(null);
           setStreaming(false);
@@ -123,14 +123,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
           setError(message);
           setStatus(null);
           setStreaming(false);
-          setMessages((prev) => {
-            const copy = prev.slice();
-            const last = copy[copy.length - 1];
-            if (last && last.role === 'assistant' && last.content === '') {
-              copy.pop();
-            }
-            return copy;
-          });
+          setMessages((prev) => (prev.at(-1)?.parts.length === 0 ? prev.slice(0, -1) : prev));
         },
         controller
       }
@@ -214,7 +207,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
                 : `Ask anything about your library. Claude finds the papers that fit. To choose them yourself, add up to ${MAX_CHAT_PAPERS} to the chat.`}
             </p>
           )}
-          <div className="space-y-3.5">
+          <div className="mx-auto max-w-[860px] space-y-3.5">
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
@@ -225,23 +218,27 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
                   }`}
                 >
                   {m.role === 'user' ? (
-                    m.content || ''
+                    toMessage(m).content
                   ) : (
-                    <>
-                      {m.content && (
-                        <div className="chat-markdown">
-                          {/* An image address could carry the conversation to another site. */}
-                          <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
-                            {m.content}
-                          </ReactMarkdown>
-                        </div>
+                    <div className="flex flex-wrap gap-3">
+                      {m.parts.map((part, index) =>
+                        typeof part === 'string' ? (
+                          <div key={index} className="chat-markdown w-full">
+                            {/* An image address could carry the conversation to another site. */}
+                            <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
+                              {part}
+                            </ReactMarkdown>
+                          </div>
+                        ) : (
+                          part.steps.length > 0 && <ChatDrawing key={index} drawing={part} />
+                        )
                       )}
                       {status && i === messages.length - 1 && (
-                        <p role="status" className="text-muted">
+                        <p role="status" className="w-full text-muted">
                           {status}
                         </p>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
               </div>

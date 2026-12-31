@@ -84,7 +84,7 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 ### Whiteboard
 
 - The summary agent's answer is the summary's HTML, then the whiteboard as JSON between `<board>` and `</board>`. `SummaryService` splits them, so the board is never read aloud.
-- A board is data, never markup or code, because paper text is untrusted: `src/models/board.py` allows a fixed list of shapes, and React draws them. Its limits, the prompt in `agents/paper-summary.md` and `frontend/src/lib/board.ts` (section size, letter width) must agree. So must the picture names in the prompt and in `frontend/src/lib/pictures.ts` (Lucide icons): for a name it does not know, the page draws only the label.
+- A board is data, never markup or code, because paper text is untrusted: `src/models/board.py` allows a fixed list of shapes, and React draws them. Its limits, the prompts in `agents/paper-summary.md` and `agents/paper-chat.md`, and `frontend/src/lib/board.ts` (section size, letter width) must agree. So must the picture names in the prompts and in `frontend/src/lib/pictures.ts` (Lucide icons): for a name it does not know, the page draws only the label.
 - Each step quotes a few spoken words. `time_board` (`src/services/whiteboard.py`) turns them into seconds with ElevenLabs' character timings. The page starts each drawing about a second before its words (`LEAD_SECONDS`). It draws the board from the audio position alone, so pause, seek and speed need no code.
 - A missing or broken board costs neither the summary nor the audio. ElevenLabs does not document timings for `eleven_v4`: if it refuses them, `SpeechService` makes the audio without, and the paper has no board.
 
@@ -92,6 +92,7 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 
 - One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same owner and selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
 - The user can select up to 5 papers, which go in whole. For anything else the agent finds papers itself with its two tools, `list_library` and `read_paper` (at most 5 reads per question), which the backend runs (`PaperLibrary`, `src/services/paper_library.py`).
+- An answer can hold drawings, in the whiteboard's shapes: `<board>` and a title, one shape as JSON on each line, `</board>`. It is text and not a tool call, because Managed Agents streams only text. `AnswerReader` (`src/services/whiteboard.py`) takes the shapes out line by line, so each one is drawn while Claude writes the next (`frontend/src/components/ChatDrawing.tsx`). A shape that breaks the format is left out; the text stays.
 - The chat renders no images: paper text is untrusted, and an image address could leak the conversation.
 
 ## Owners

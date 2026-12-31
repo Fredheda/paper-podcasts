@@ -16,6 +16,7 @@ from src.services.paper_chat_agent import (
     SessionStarted,
 )
 from src.services.paper_library import ChatPaper
+from src.services.whiteboard import DrawingStarted
 
 from ..owner import Owner
 from ..safe_errors import chat_error_message, redact
@@ -58,8 +59,12 @@ def stream_chat(owner: Owner, payload: ChatStreamRequest) -> StreamingResponse:
                     yield _sse("status", {"status": "searching"})
                 elif isinstance(item, ReadingPaper):
                     yield _sse("status", {"status": "reading", "paper": item.title})
-                else:
+                elif isinstance(item, DrawingStarted):
+                    yield _sse("drawing", {"title": item.title})
+                elif isinstance(item, str):
                     yield _sse("token", {"text": item})
+                else:
+                    yield _sse("step", item.model_dump(mode="json"))
             yield _sse("done", {})
         except Exception as exc:
             logger.error(

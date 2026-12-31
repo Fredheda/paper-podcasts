@@ -25,6 +25,7 @@ from .agent_session import (
     text_block,
 )
 from .paper_library import ChatPaper, PaperLibrary
+from .whiteboard import AnswerPart, AnswerReader
 
 AGENT_FILE = "./agents/paper-chat.md"
 OWNER_KEY = "owner"
@@ -61,7 +62,9 @@ class ReadingPaper:
     title: str
 
 
-type ChatUpdate = SessionStarted | Retrying | SearchingLibrary | ReadingPaper | str
+type ChatUpdate = (
+    SessionStarted | Retrying | SearchingLibrary | ReadingPaper | AnswerPart
+)
 
 
 class PaperChatAgent:
@@ -98,7 +101,7 @@ class PaperChatAgent:
         messages: Sequence[ChatTurn],
         session_id: Optional[str] = None,
     ) -> Iterator[ChatUpdate]:
-        """Yield the answer to the last message as text chunks.
+        """Yield the answer to the last message, as text chunks and drawings.
 
         `papers` are the ones the user selected. With none, the agent finds the
         papers that fit the conversation in the owner's library.
@@ -140,6 +143,7 @@ class PaperChatAgent:
         content: list[ContentBlock],
     ) -> Iterator[ChatUpdate]:
         previews: dict[str, str] = {}
+        answer = AnswerReader()
         reads = 0
         for event in run_turn(
             self.client, session_id, content, event_deltas=["agent.message"]
@@ -147,12 +151,13 @@ class PaperChatAgent:
             if event.type == "event_delta":
                 chunk = event.delta.content.text
                 previews[event.event_id] = previews.get(event.event_id, "") + chunk
-                yield chunk
+                yield from answer.read(chunk)
             elif event.type == "agent.message":
                 # Deltas can stop early; the message always has the full text.
                 text = "".join(b.text for b in event.content if b.type == "text")
                 # Another message can follow a tool call, hence the paragraph end.
-                yield text[len(previews.pop(event.id, "")) :] + "\n\n"
+                yield from answer.read(text[len(previews.pop(event.id, "")) :] + "\n\n")
+                answer = AnswerReader()
             elif event.type == "agent.custom_tool_use":
                 if event.name == "read_paper":
                     reads += 1
