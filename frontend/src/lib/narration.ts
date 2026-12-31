@@ -23,4 +23,10 @@ export const LANGUAGES: Option[] = [
 
 export type Narration = { voice: string; language: string };
 
+export function describeNarration({ voice, language }: Narration): string {
+  const label = (options: Option[], value: string): string | undefined =>
+    options.find((option) => option.value === value)?.label;
+  return `${label(VOICES, voice)}, in ${label(LANGUAGES, language)}`;
+}
+
 export const DEFAULT_NARRATION: Narration = { voice: VOICES[0].value, language: LANGUAGES[0].value };

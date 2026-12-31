@@ -101,7 +101,13 @@ export type Board = {
   captions: { start: number; text: string }[][];
 };
 
+export type SuggestedPaper = Paper & {
+  /** Why Claude suggests it. */
+  reason: string;
+};
+
 export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
+  papers?: SuggestedPaper[];
 };

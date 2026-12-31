@@ -27,7 +27,7 @@ def message(text: str) -> dict[str, Any]:
     }
 
 
-def tool_call(number: int, name: str, **tool_input: str) -> dict[str, Any]:
+def tool_call(number: int, name: str, **tool_input: Any) -> dict[str, Any]:
     return {
         "type": "agent.custom_tool_use",
         "id": f"sevt_tool_{number}",

@@ -69,6 +69,6 @@ async def lifespan(_: object):
         )
     )
     state.chat_agent = PaperChatAgent.from_lock_file(
-        anthropic_client, state.paper_library, AGENT_LOCK_FILE
+        anthropic_client, state.paper_library, state.arxiv, AGENT_LOCK_FILE
     )
     yield

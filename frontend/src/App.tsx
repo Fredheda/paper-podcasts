@@ -9,7 +9,7 @@ import { useBackendData } from './hooks/useBackendData';
 import { useUploads } from './hooks/useUploads';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import { formatPaperCount } from './lib/format';
-import { DEFAULT_NARRATION } from './lib/narration';
+import { DEFAULT_NARRATION, describeNarration } from './lib/narration';
 import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
@@ -159,6 +159,16 @@ export default function App(): JSX.Element {
     }
   }
 
+  async function processSuggested(paper: Paper): Promise<void> {
+    try {
+      await enqueuePapers([paper], narration);
+      setToast({ tone: 'success', message: `Queued ${formatPaperCount(1)}` });
+      wakePolling();
+    } catch (error) {
+      setToast({ tone: 'error', message: error instanceof Error ? error.message : 'Failed to enqueue papers.' });
+    }
+  }
+
   async function onUpload(): Promise<void> {
     const { result, error } = await uploads.send(narration);
     if (error) {
@@ -268,6 +278,13 @@ export default function App(): JSX.Element {
             readingId={readingId}
             onOpenSummary={openSummary}
             onCloseSummary={closeSummary}
+            processing={{
+              library: library ?? [],
+              jobs: jobsData?.jobs ?? [],
+              disabled: connection !== 'online',
+              narrationLabel: describeNarration(narration),
+              process: processSuggested
+            }}
           />
         )}
       </main>

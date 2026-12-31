@@ -7,7 +7,8 @@ import type {
   LibraryContent,
   LibraryItem,
   Paper,
-  SearchResponse
+  SearchResponse,
+  SuggestedPaper
 } from './types';
 
 // Paths are same-origin: vite.config.ts (dev) and server.js (prod) forward /api
@@ -105,7 +106,7 @@ export async function updateListenStatus(
 }
 
 /** What a chat without new text is waiting for. */
-export type ChatStatus = 'connecting' | 'thinking' | 'searching' | 'reading' | 'retrying';
+export type ChatStatus = 'connecting' | 'thinking' | 'searching' | 'searching_arxiv' | 'reading' | 'retrying';
 
 export const CHAT_SILENCE_MS = 120_000;
 const CONNECTION_LOST = 'The connection was lost. Please try again.';
@@ -115,10 +116,17 @@ export type ChatStreamHandlers = {
   onStatus: (status: ChatStatus, paper?: string) => void;
   onSession: (sessionId: string) => void;
   onToken: (text: string) => void;
+  onPapers: (papers: SuggestedPaper[]) => void;
   onDone: () => void;
   onError: (message: string) => void;
   controller: AbortController;
 };
+
+/** The words of a message, which the server puts into a new session. */
+function asText({ role, content, papers = [] }: ChatMessage): { role: string; content: string } {
+  const suggestions = papers.map((paper) => `Suggested paper: ${paper.title} (${paper.arxiv_id})`);
+  return { role, content: [content, ...suggestions].join('\n') };
+}
 
 export async function streamChat(
   arxivIds: string[],
@@ -141,7 +149,7 @@ export async function streamChat(
     const response = await fetch('/api/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ arxiv_ids: arxivIds, messages, session_id: sessionId }),
+      body: JSON.stringify({ arxiv_ids: arxivIds, messages: messages.map(asText), session_id: sessionId }),
       signal: controller.signal
     });
 
@@ -178,6 +186,7 @@ export async function streamChat(
           if (event === 'status') handlers.onStatus(parsed.status, parsed.paper);
           else if (event === 'session') handlers.onSession(parsed.session_id);
           else if (event === 'token') handlers.onToken(parsed.text ?? '');
+          else if (event === 'papers') handlers.onPapers(parsed.papers);
           else if (event === 'done') {
             handlers.onDone();
             return;

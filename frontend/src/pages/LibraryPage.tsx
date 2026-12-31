@@ -1,5 +1,6 @@
 import { useMemo, useState, type RefObject } from 'react';
 import { ChatPanel } from '../ChatPanel';
+import type { Processing } from '../components/SuggestedPaperCard';
 import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { LibraryCard } from '../components/LibraryCard';
@@ -48,6 +49,7 @@ type Props = {
   readingId: string | null;
   onOpenSummary: (arxivId: string) => void;
   onCloseSummary: () => void;
+  processing: Processing;
 };
 
 export function LibraryPage({
@@ -67,7 +69,8 @@ export function LibraryPage({
   onPlayerControlsVisibleChange,
   readingId,
   onOpenSummary,
-  onCloseSummary
+  onCloseSummary,
+  processing
 }: Props): JSX.Element {
   const library = useMemo(() => loadedLibrary ?? [], [loadedLibrary]);
   const [justListen, setJustListen] = useState(false);
@@ -233,6 +236,7 @@ export function LibraryPage({
         selectedPapers={selectedForChatPapers}
         onClearSelection={onClearChat}
         onDeselect={onToggleChat}
+        processing={processing}
       />
     </>
   );

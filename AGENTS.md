@@ -60,7 +60,7 @@ The state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes
 
 Summaries (`SummaryService`) and paper chat (`PaperChatAgent`) run on Claude Managed Agents and share `src/services/agent_session.py`. The agents (`agents/*.md`: model, system prompt and tools) and their environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json` and does not start without them. A change to these files takes effect only after `ant apply` (`deployment/infra.md`). `agents/*.md` is code, not docs: the owner merges a change to it.
 
-The agents' tools only read the library, on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
+The agents' tools only read (the library and, for the chat, arXiv), on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
 
 ### Summaries
 
@@ -91,7 +91,8 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 ### Paper chat
 
 - One session per conversation. The browser holds the session ID and sends it back; the backend reuses the session only if it belongs to this agent and has the same owner and selected papers. Otherwise it starts a new one with the papers and the earlier messages. After any error the browser drops the ID, so the next question starts a new session.
-- The user can select up to 5 papers, which go in whole. For anything else the agent finds papers itself with its two tools, `list_library` and `read_paper` (at most 5 reads per question), which the backend runs (`PaperLibrary`, `src/services/paper_library.py`).
+- The user can select up to 5 papers, which go in whole. For anything else the agent finds papers in the library itself, with `list_library` and `read_paper` (at most 5 reads per question), which the backend runs (`PaperLibrary`, `src/services/paper_library.py`).
+- New papers: the agent searches arXiv (`search_arxiv`, at most 4 per question) and shows its choice with `suggest_papers`. The backend looks each paper up on arXiv again, so only the reason comes from the agent. Processing starts only when the user presses the card's button, which calls the normal `/api/jobs/enqueue`. Never give the agent a tool that starts it.
 - The chat renders no images: paper text is untrusted, and an image address could leak the conversation.
 
 ## Owners
