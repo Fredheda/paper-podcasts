@@ -56,6 +56,8 @@ class ArxivService:
                 published=result.published,
             )
             for result in results
+            # IDs from before April 2007 contain a slash, which routes cannot take.
+            if "/" not in result.get_short_id()
         ]
 
     def download_paper(self, paper: Paper, pdf_path: Path) -> None:

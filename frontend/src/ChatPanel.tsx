@@ -139,7 +139,7 @@ export function ChatPanel({
           setMessages((prev) => {
             const copy = prev.slice();
             const last = copy[copy.length - 1];
-            if (last && last.role === 'assistant' && last.content === '' && !last.papers) {
+            if (last && last.role === 'assistant' && last.content === '') {
               copy.pop();
             }
             return copy;
@@ -261,10 +261,6 @@ export function ChatPanel({
                           {m.papers.map((paper) => (
                             <SuggestedPaperCard key={paper.arxiv_id} paper={paper} processing={processing} />
                           ))}
-                          <p className="text-[0.8125rem] text-muted">
-                            Process makes a summary and audio: {processing.narrationLabel}. You can change the voice and
-                            language on the Search page.
-                          </p>
                         </div>
                       )}
                       {status && i === messages.length - 1 && (

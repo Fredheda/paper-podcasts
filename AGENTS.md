@@ -60,7 +60,7 @@ The state machine (`python-statemachine`, `src/pipeline/paper_workflow.py`) goes
 
 Summaries (`SummaryService`) and paper chat (`PaperChatAgent`) run on Claude Managed Agents and share `src/services/agent_session.py`. The agents (`agents/*.md`: model, system prompt and tools) and their environment (`environments/paper-chat.yaml`) are created with `ant apply`, never in code. The backend reads their IDs from the committed `claude-lock.json` and does not start without them. A change to these files takes effect only after `ant apply` (`deployment/infra.md`). `agents/*.md` is code, not docs: the owner merges a change to it.
 
-The agents' tools only read (the library and, for the chat, arXiv), on purpose: paper text is untrusted, so a prompt injection has nothing to act with.
+The agents' tools only read (the library and, for the chat, arXiv), on purpose: paper text is untrusted, so a prompt injection can change nothing and start no paid processing. It could at most put words into an arXiv search; the prompt keeps uploads out of searches, no code does.
 
 ### Summaries
 

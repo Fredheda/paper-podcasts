@@ -19,7 +19,7 @@ from anthropic import Anthropic
 from anthropic.types.beta.sessions.beta_managed_agents_agent_custom_tool_use_event import (
     BetaManagedAgentsAgentCustomToolUseEvent,
 )
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ValidationError
 
 from ..models.paper import Paper
 from .agent_session import (
@@ -97,17 +97,17 @@ type ChatUpdate = SessionStarted | Retrying | ToolUpdate | str
 
 
 class _ArxivSearch(BaseModel):
-    query: str = Field(min_length=1)
-    days: int | None = Field(default=None, ge=1, le=3650)
+    query: str
+    days: int | None = None
 
 
 class _Suggestion(BaseModel):
-    arxiv_id: str = Field(min_length=1)
+    arxiv_id: str
     reason: str
 
 
 class _Suggestions(BaseModel):
-    papers: list[_Suggestion] = Field(min_length=1, max_length=10)
+    papers: list[_Suggestion]
 
 
 class PaperChatAgent:

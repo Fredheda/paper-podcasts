@@ -9,7 +9,7 @@ import { useBackendData } from './hooks/useBackendData';
 import { useUploads } from './hooks/useUploads';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import { formatPaperCount } from './lib/format';
-import { DEFAULT_NARRATION, describeNarration } from './lib/narration';
+import { DEFAULT_NARRATION } from './lib/narration';
 import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
@@ -282,7 +282,6 @@ export default function App(): JSX.Element {
               library: library ?? [],
               jobs: jobsData?.jobs ?? [],
               disabled: connection !== 'online',
-              narrationLabel: describeNarration(narration),
               process: processSuggested
             }}
           />

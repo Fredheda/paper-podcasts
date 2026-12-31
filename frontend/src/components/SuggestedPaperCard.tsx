@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { formatAuthors, formatDay } from '../lib/format';
 import type { Job, LibraryItem, Paper, SuggestedPaper } from '../types';
 import { PaperCover } from './PaperCover';
@@ -8,24 +7,16 @@ export type Processing = {
   jobs: Job[];
   /** While the library is unknown, a press could pay for a paper that is already in it. */
   disabled: boolean;
-  narrationLabel: string;
   process: (paper: Paper) => Promise<void>;
 };
 
 /** A new paper that Claude found. Only a press of its button starts paid work. */
 export function SuggestedPaperCard({ paper, processing }: { paper: SuggestedPaper; processing: Processing }): JSX.Element {
-  const [sending, setSending] = useState(false);
   const job = processing.jobs.find((entry) => entry.arxiv_id === paper.arxiv_id);
   const inLibrary =
     job?.stage === 'completed' ||
     processing.library.some((item) => item.arxiv_id === paper.arxiv_id && item.status === 'completed');
   const inQueue = !!job && job.stage !== 'completed' && job.stage !== 'failed';
-
-  async function process(): Promise<void> {
-    setSending(true);
-    await processing.process(paper);
-    setSending(false);
-  }
 
   return (
     <article aria-label={`Suggested: ${paper.title}`} className="rounded-row bg-surface p-3.5">
@@ -52,10 +43,10 @@ export function SuggestedPaperCard({ paper, processing }: { paper: SuggestedPape
             type="button"
             className="primary-btn"
             aria-label={`Process ${paper.title}`}
-            disabled={processing.disabled || sending}
-            onClick={() => void process()}
+            disabled={processing.disabled}
+            onClick={() => void processing.process(paper)}
           >
-            {sending ? 'Adding…' : 'Process'}
+            Process
           </button>
         </>
       )}
