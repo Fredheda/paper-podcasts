@@ -91,7 +91,7 @@ npm run lint      # eslint
 npm run build     # tsc -b && vite build, which is also the type check
 ```
 
-`./scripts/ci-local.sh` runs all of the above in the order CI does. Which jobs run on a draft, which once the PR is ready, and the docs-only skip: `CLAUDE.md`, "Commands".
+`./scripts/ci-local.sh` runs all of the above in the order CI does. Which jobs run on a draft, which once the PR is ready, and the docs-only skip: `AGENTS.md`, "Commands".
 
 ## Dependencies
 
