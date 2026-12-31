@@ -4,11 +4,13 @@ import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { LibraryCard } from '../components/LibraryCard';
 import { NowPlaying } from '../components/NowPlaying';
+import { SelectField } from '../components/SelectField';
 import { SummaryReader } from '../components/SummaryReader';
 import type { PlayerControls } from '../hooks/useAudioPlayer';
 import type { Connection } from '../hooks/useBackendData';
 import { usePaperContent } from '../hooks/usePaperContent';
 import { MAX_CHAT_PAPERS } from '../lib/constants';
+import { LIBRARY_SORTS, sortLibrary, type LibrarySort } from '../lib/librarySort';
 import type { LibraryItem } from '../types';
 
 export type LibraryFilter = 'all' | 'toHear' | 'heard' | 'inProgress';
@@ -70,6 +72,7 @@ export function LibraryPage({
   onCloseSummary
 }: Props): JSX.Element {
   const library = useMemo(() => loadedLibrary ?? [], [loadedLibrary]);
+  const [sort, setSort] = useState<LibrarySort>('recent');
   const [justListen, setJustListen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -81,7 +84,7 @@ export function LibraryPage({
 
   const shownPapers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return library.filter(
+    return sortLibrary(library, sort).filter(
       (item) =>
         matchesFilter(item, filter) &&
         (!query ||
@@ -89,7 +92,7 @@ export function LibraryPage({
           item.arxiv_id.toLowerCase().includes(query) ||
           item.authors.some((author) => author.name?.toLowerCase().includes(query)))
     );
-  }, [library, filter, searchQuery]);
+  }, [library, sort, filter, searchQuery]);
 
   const playable = library.filter((item) => item.audio_url);
   const featuredId = chosenId ?? player.loadedPaper?.arxiv_id;
@@ -188,6 +191,12 @@ export function LibraryPage({
                   </button>
                 ))}
               </div>
+              <SelectField
+                label="Sort by"
+                options={LIBRARY_SORTS}
+                value={sort}
+                onChange={(value) => setSort(value as LibrarySort)}
+              />
               <input
                 type="search"
                 aria-label="Filter by title, author or arXiv ID"
