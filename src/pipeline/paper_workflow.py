@@ -17,7 +17,7 @@ class PaperWorkflow(StateMachine):
     summarized = State(value="summarized")
     generating_audio = State(value="generating_audio")
     audio_generated = State(value="audio_generated")
-    completed = State(final=True, value="completed")
+    completed = State(value="completed")
     failed = State(final=True, value="failed")
 
     if TYPE_CHECKING:
@@ -54,4 +54,5 @@ class PaperWorkflow(StateMachine):
             summarized,
             generating_audio,
             audio_generated,
+            completed,  # The final metadata write can still fail.
         )

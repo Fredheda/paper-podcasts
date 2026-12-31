@@ -3,7 +3,9 @@
 import logging
 from collections.abc import Callable
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
+from ..models.artifacts import PaperArtifacts
 from ..models.narration import Narration
 from ..models.paper import Paper
 from ..services.artifact_store import ArtifactStore
@@ -43,11 +45,15 @@ class PaperPipeline:
 
     def save_upload(self, owner: str, paper: Paper, pdf: bytes) -> None:
         """Keep an uploaded PDF until `process_paper` runs."""
-        path = self._pdf_path(owner, paper)
+        path = self.papers_dir / PaperArtifacts(owner, paper.artifact_name).pdf
         if path.exists():  # The same file: the ID is a hash of it
             return
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(pdf)
+        # Concurrent submissions of the same file must see a complete PDF.
+        with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as pending:
+            pending.write(pdf)
+            pending.close()
+            Path(pending.name).replace(path)
 
     def process_paper(
         self,
@@ -61,24 +67,23 @@ class PaperPipeline:
         A stage that fails marks the paper as failed and raises.
         """
         workflow = PaperWorkflow(paper, state_field="status")
-        name = paper.cleaned_title
-        pdf_path = self._pdf_path(owner, paper)
-        folder = pdf_path.parent
+        files = PaperArtifacts(owner, paper.artifact_name)
+        pdf_path = self.papers_dir / files.pdf
 
         try:
             workflow.start_download()
             on_stage(paper.status)
             if not paper.is_upload:
-                folder.mkdir(parents=True, exist_ok=True)
+                pdf_path.parent.mkdir(parents=True, exist_ok=True)
                 self.arxiv.download_paper(paper, pdf_path)
-            self._upload(pdf_path)
+            self.blob_service.upload_file(files.pdf, pdf_path)
             workflow.complete_download()
             self._save(owner, paper)
 
             workflow.start_extract()
             on_stage(paper.status)
             text = self.pdf.extract(pdf_path)
-            self._write(folder / "extracted" / f"{name}.md", text.encode())
+            self._write(files.extract, text.encode())
             if paper.is_upload:
                 # The agents choose library papers by title and abstract
                 paper.abstract = text[:UPLOAD_ABSTRACT_LENGTH]
@@ -88,16 +93,14 @@ class PaperPipeline:
             workflow.start_summarize()
             on_stage(paper.status)
             summary = self.summaries.summarize(owner, paper, text, narration.language)
-            self._write(
-                folder / "summaries" / f"summary_{name}.txt", summary.html.encode()
-            )
+            self._write(files.summary, summary.html.encode())
             workflow.complete_summarize()
             self._save(owner, paper)
 
             workflow.start_audio_generation()
             on_stage(paper.status)
             speech = self.speech.generate_audio(summary.html, narration)
-            self._write(folder / "audio" / f"{name}.mp3", speech.audio)
+            self._write(files.audio, speech.audio)
             board = (
                 time_board(summary.board, speech.spoken)
                 if summary.board and speech.spoken
@@ -105,7 +108,7 @@ class PaperPipeline:
             )
             # Also without a board, or an earlier one would play with the new audio
             self._write(
-                folder / "board" / f"{name}.json",
+                files.board,
                 board.model_dump_json().encode() if board else b"null",
             )
             workflow.complete_audio_generation()
@@ -115,28 +118,18 @@ class PaperPipeline:
             self._save(owner, paper)
         except Exception:
             workflow.mark_failed()
-            self._save(owner, paper)
+            try:
+                self._save(owner, paper)
+            except Exception:
+                # Preserve the stage error even when storage is still unavailable.
+                logger.exception("Could not record failure for %s", paper.arxiv_id)
             raise
 
-    def _pdf_path(self, owner: str, paper: Paper) -> Path:
-        name = paper.cleaned_title
-        return self.papers_dir / owner / name / f"{name}.pdf"
-
-    def _write(self, path: Path, data: bytes) -> None:
+    def _write(self, key: str, data: bytes) -> None:
+        path = self.papers_dir / key
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-        self._upload(path)
-
-    def _upload(self, path: Path) -> None:
-        """Copy a file from the container's disk, which is lost, to the store."""
-        try:
-            blob_path = path.relative_to(self.papers_dir).as_posix()
-            self.blob_service.upload_file(blob_path, path)
-        except Exception as e:
-            logger.warning(f"Failed to upload {path} to the artifact store: {e}")
+        self.blob_service.upload_file(key, path)
 
     def _save(self, owner: str, paper: Paper) -> None:
-        try:
-            self.metadata_service.upsert_paper(owner, paper)
-        except Exception as e:
-            logger.warning(f"Failed to save paper metadata: {e}")
+        self.metadata_service.upsert_paper(owner, paper)

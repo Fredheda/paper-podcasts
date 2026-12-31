@@ -19,7 +19,6 @@ export type Connection = 'connecting' | 'online' | 'waking' | 'unreachable';
 
 export type BackendData = {
   jobsData: JobsResponse | null;
-  setJobsData: Dispatch<SetStateAction<JobsResponse | null>>;
   /** Null until the first answer. */
   library: LibraryItem[] | null;
   setLibrary: Dispatch<SetStateAction<LibraryItem[] | null>>;
@@ -38,6 +37,7 @@ export function useBackendData(): BackendData {
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
+    let refreshPending = false;
     let pollUntil = 0;
     let lastAnswerAt = -Infinity;
     let failingSince: number | null = null;
@@ -47,7 +47,7 @@ export function useBackendData(): BackendData {
       inFlight = true;
       const startedAt = Date.now();
       const slowTimer = window.setTimeout(() => {
-        if (startedAt - lastAnswerAt > BACKEND_COOLDOWN_MS) setConnection('waking');
+        if (!cancelled && startedAt - lastAnswerAt > BACKEND_COOLDOWN_MS) setConnection('waking');
       }, SLOW_ANSWER_MS);
 
       try {
@@ -70,13 +70,19 @@ export function useBackendData(): BackendData {
       } finally {
         window.clearTimeout(slowTimer);
         inFlight = false;
+        if (!cancelled && refreshPending) {
+          refreshPending = false;
+          void refresh();
+        }
       }
     }
 
     function wakePolling(): void {
       pollUntil = Date.now() + IDLE_PAUSE_MS;
       failingSince = null;
-      void refresh();
+      // An older poll may have started before a successful enqueue.
+      if (inFlight) refreshPending = true;
+      else void refresh();
     }
     wakePollingRef.current = wakePolling;
 
@@ -101,7 +107,6 @@ export function useBackendData(): BackendData {
 
   return {
     jobsData,
-    setJobsData,
     library,
     setLibrary,
     connection,

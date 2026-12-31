@@ -83,8 +83,8 @@ export async function fetchLibrary(): Promise<LibraryItem[]> {
   return request<LibraryItem[]>('/api/library');
 }
 
-export async function fetchLibraryContent(arxivId: string): Promise<LibraryContent> {
-  return request<LibraryContent>(`/api/library/${encodeURIComponent(arxivId)}/content`);
+export async function fetchLibraryContent(arxivId: string, signal?: AbortSignal): Promise<LibraryContent> {
+  return request<LibraryContent>(`/api/library/${encodeURIComponent(arxivId)}/content`, { signal });
 }
 
 /** Null for a paper that has no whiteboard. */

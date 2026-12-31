@@ -5,11 +5,28 @@ AzureSqlMetadataService ("azure") or SqliteMetadataService ("local"). Both
 return the same row shape, with dates as datetime objects.
 """
 
+import json
 from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any, Optional
 
 from ..models.paper import Paper
+
+
+def paper_values(owner: str, paper: Paper) -> tuple[str | None, ...]:
+    """Values in the shared papers column order, excluding database timestamps."""
+    return (
+        owner,
+        paper.arxiv_id,
+        paper.artifact_name,
+        paper.title,
+        json.dumps([{"name": author.name} for author in paper.authors]),
+        paper.abstract,
+        paper.published.isoformat(),
+        paper.status,
+        paper.listen_status,
+        paper.last_listened_at.isoformat() if paper.last_listened_at else None,
+    )
 
 
 class MetadataStore(ABC):

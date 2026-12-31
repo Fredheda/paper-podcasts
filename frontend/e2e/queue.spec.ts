@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   addToChat,
   arxivLink,
@@ -17,19 +17,7 @@ import {
   uploadInput,
   uploadTitle
 } from './selectors';
-import { makePdf, releaseGate, resetBackend, watchPageErrors } from './support';
-
-let pageErrors: () => string[];
-
-test.beforeEach(async ({ page, request }) => {
-  await resetBackend(request);
-  pageErrors = watchPageErrors(page);
-});
-
-test.afterEach(async ({ request }) => {
-  await releaseGate(request);
-  expect(pageErrors()).toEqual([]);
-});
+import { makePdf, releaseGate, test } from './support';
 
 async function searchAndQueue(page: Page, title: string): Promise<void> {
   await searchBox(page).fill('rag');
