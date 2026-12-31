@@ -32,6 +32,7 @@ from src.services.paper_library import ChatPaper
 from src.services.paper_map_service import PaperMapService
 from src.services.speech_service import Speech, SpeechService, html_to_speech_text
 from src.services.summary_service import Summary, SummaryService
+from src.services.whiteboard import DrawingStarted
 
 from .media import make_mp3, make_pdf
 
@@ -175,6 +176,9 @@ def _stream_answer(
             "scripted stream failure: key sk-ant-PLANTEDKEY1234 "
             "at https://planted.invalid/v1/chat"
         )
+    if "draw" in question:
+        yield DrawingStarted("Before and after")
+        yield from (step.model_copy(update={"section": 0}) for step in BOARD.steps)
     yield "Second chunk. "
     yield "Third chunk."
 

@@ -4,6 +4,7 @@ import {
   badge,
   card,
   chatAnswer,
+  chatDrawing,
   chatError,
   chatImages,
   chatInput,
@@ -77,6 +78,16 @@ test('with no paper selected, the chat finds the papers in the library itself', 
   await expect(chatAnswer(page, 'Body text of the fixture.')).toBeVisible();
   // An image in an answer could send the conversation to another site.
   await expect(chatImages(page)).toHaveCount(0);
+});
+
+test('an answer shows the drawing in it', async ({ page, request }) => {
+  await queueByApi(request, 'Scripted Paper One');
+  await openChatOnProcessedPaper(page);
+
+  await ask(page, 'draw it');
+  await expect(chatDrawing(page, 'Before and after')).toContainText('Best so far');
+  await expect(chatAnswer(page, 'First chunk.')).toBeVisible();
+  await expect(chatAnswer(page, 'Third chunk.')).toBeVisible();
 });
 
 test('a suggested new paper is processed only after a press of its button', async ({

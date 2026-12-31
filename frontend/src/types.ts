@@ -117,5 +117,12 @@ export type PaperMap = {
 export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
-  papers?: SuggestedPaper[];
+};
+
+export type ChatDrawing = { title: string; steps: BoardStep[] };
+
+/** One message on the page: its text, drawings and suggested papers, in the order in which they were written. */
+export type ChatEntry = {
+  role: ChatMessage['role'];
+  parts: (string | ChatDrawing | SuggestedPaper[])[];
 };

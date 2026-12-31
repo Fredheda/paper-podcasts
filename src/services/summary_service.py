@@ -23,7 +23,7 @@ from .agent_session import (
     text_block,
 )
 from .paper_library import ChatPaper, PaperLibrary
-from .whiteboard import parse_board
+from .whiteboard import BOARD_END, BOARD_START, parse_board
 
 logger = logging.getLogger(__name__)
 
@@ -102,10 +102,10 @@ class SummaryService:
                 reads += 1
                 result = self._read(owner, str(event.input.get("arxiv_id")), reads)
                 answer_tool(self.client, session_id, event.id, result)
-        html, _, rest = answer.partition("<board>")
+        html, _, rest = answer.partition(BOARD_START)
         if not html.strip():
             raise RuntimeError("Claude returned no summary")
-        return Summary(html, parse_board(rest.partition("</board>")[0]))
+        return Summary(html, parse_board(rest.partition(BOARD_END)[0]))
 
     def _read(self, owner: str, arxiv_id: str, reads: int) -> ContentBlock:
         if reads > MAX_READS:

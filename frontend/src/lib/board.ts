@@ -1,7 +1,7 @@
 import type { Board, BoardFigure, BoardStep, Point } from '../types';
 
-// Everything on the whiteboard is a function of the audio position, so pausing,
-// seeking and changing the speed need no extra code.
+// Everything on the whiteboard is a function of the time, which is the audio
+// position, so pausing, seeking and changing the speed need no extra code.
 
 const SECTION = { width: 800, height: 500 };
 const GAP = 70;
@@ -169,7 +169,8 @@ function fitLabel(x: number, y: number, text: string, wanted: number, width = SE
   return { x: clamp(x, half, SECTION.width - half), y: y + size * 0.34, text, size };
 }
 
-export function planBoard({ sections, steps, captions }: Board): BoardPlan {
+/** With `oneByOne`, each drawing waits until the one before is finished. */
+export function planBoard({ sections, steps, captions }: Board, oneByOne = false): BoardPlan {
   const columns = sections.length > 4 ? 3 : Math.min(2, sections.length);
   const rows = Math.ceil(sections.length / columns);
   const origin = (section: number): Point => [
@@ -202,7 +203,7 @@ export function planBoard({ sections, steps, captions }: Board): BoardPlan {
     const [left, top] = origin(section);
     const { strokes = [], label = null, figure = null, ring = false, flow = false } = part;
     const amount = label ? label.text.length / 20 : strokes.flat().length / 40;
-    const start = Math.max(cue, previous.start + NEXT_SECONDS);
+    const start = Math.max(cue, oneByOne ? previous.end : previous.start + NEXT_SECONDS);
     const end = start + (figure ? FIGURE_SECONDS : clamp(amount, 0.4, 1.6));
     drawings.push({
       color,

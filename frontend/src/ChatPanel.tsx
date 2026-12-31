@@ -2,9 +2,11 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamChat, type ChatStatus } from './api';
+import { ChatDrawing } from './components/ChatDrawing';
+import { addPart, addStep, isEmpty, toMessage } from './lib/chat';
 import { SuggestedPaperCard, type Processing } from './components/SuggestedPaperCard';
 import { MAX_CHAT_PAPERS } from './lib/constants';
-import type { ChatMessage, LibraryItem } from './types';
+import type { ChatEntry, LibraryItem } from './types';
 
 type Props = {
   isOpen: boolean;
@@ -39,14 +41,14 @@ export function ChatPanel({
 }: Props): JSX.Element {
   const [isMobile, setIsMobile] = useState(isMobileWidth());
   const [isFullscreen, setIsFullscreen] = useState(isMobileWidth());
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sessionRef = useRef<string | null>(null);
-  const lastSendRef = useRef<{ history: ChatMessage[]; question: string } | null>(null);
+  const lastSendRef = useRef<{ history: ChatEntry[]; question: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -94,18 +96,10 @@ export function ChatPanel({
     if (lastSendRef.current) void send(lastSendRef.current.history, lastSendRef.current.question);
   }
 
-  function updateAnswer(update: (answer: ChatMessage) => ChatMessage): void {
-    setMessages((prev) =>
-      prev.map((message, i) =>
-        i === prev.length - 1 && message.role === 'assistant' ? update(message) : message
-      )
-    );
-  }
-
-  async function send(history: ChatMessage[], question: string): Promise<void> {
+  async function send(history: ChatEntry[], question: string): Promise<void> {
     lastSendRef.current = { history, question };
-    const userMessage: ChatMessage = { role: 'user', content: question };
-    setMessages([...history, userMessage, { role: 'assistant', content: '' }]);
+    const userMessage: ChatEntry = { role: 'user', parts: [question] };
+    setMessages([...history, userMessage, { role: 'assistant', parts: [] }]);
     setError(null);
     setStatus(STATUS_TEXT.connecting);
     setStreaming(true);
@@ -115,7 +109,7 @@ export function ChatPanel({
 
     await streamChat(
       selectedPapers.map((p) => p.arxiv_id),
-      [...history, userMessage],
+      [...history, userMessage].map(toMessage),
       sessionRef.current,
       {
         onStatus: (next, paper) => setStatus(paper ? `Claude is reading “${paper}”…` : STATUS_TEXT[next]),
@@ -124,9 +118,14 @@ export function ChatPanel({
         },
         onToken: (text) => {
           setStatus(null);
-          updateAnswer((answer) => ({ ...answer, content: answer.content + text }));
+          setMessages((prev) => addPart(prev, text));
         },
-        onPapers: (papers) => updateAnswer((answer) => ({ ...answer, papers: [...(answer.papers ?? []), ...papers] })),
+        onDrawing: (title) => {
+          setStatus('Claude is drawing…');
+          setMessages((prev) => addPart(prev, { title, steps: [] }));
+        },
+        onStep: (step) => setMessages((prev) => addStep(prev, step)),
+        onPapers: (papers) => setMessages((prev) => addPart(prev, papers)),
         onDone: () => {
           setStatus(null);
           setStreaming(false);
@@ -136,14 +135,7 @@ export function ChatPanel({
           setError(message);
           setStatus(null);
           setStreaming(false);
-          setMessages((prev) => {
-            const copy = prev.slice();
-            const last = copy[copy.length - 1];
-            if (last && last.role === 'assistant' && last.content === '') {
-              copy.pop();
-            }
-            return copy;
-          });
+          setMessages((prev) => (isEmpty(prev[prev.length - 1]) ? prev.slice(0, -1) : prev));
         },
         controller
       }
@@ -234,7 +226,7 @@ export function ChatPanel({
               )}
             </>
           )}
-          <div className="space-y-3.5">
+          <div className="mx-auto max-w-[860px] space-y-3.5">
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
@@ -245,30 +237,39 @@ export function ChatPanel({
                   }`}
                 >
                   {m.role === 'user' ? (
-                    m.content || ''
+                    toMessage(m).content
                   ) : (
-                    <>
-                      {m.content && (
-                        <div className="chat-markdown">
-                          {/* An image address could carry the conversation to another site. */}
-                          <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
-                            {m.content}
-                          </ReactMarkdown>
-                        </div>
-                      )}
-                      {m.papers && (
-                        <div className="my-3.5 grid gap-2.5">
-                          {m.papers.map((paper) => (
-                            <SuggestedPaperCard key={paper.arxiv_id} paper={paper} processing={processing} />
-                          ))}
-                        </div>
+                    <div className="flex flex-wrap gap-3">
+                      {m.parts.map((part, index) =>
+                        typeof part === 'string' ? (
+                          <div key={index} className="chat-markdown w-full">
+                            {/* An image address could carry the conversation to another site. */}
+                            <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
+                              {part}
+                            </ReactMarkdown>
+                          </div>
+                        ) : Array.isArray(part) ? (
+                          <div key={index} className="grid w-full gap-2.5">
+                            {part.map((paper) => (
+                              <SuggestedPaperCard key={paper.arxiv_id} paper={paper} processing={processing} />
+                            ))}
+                          </div>
+                        ) : (
+                          part.steps.length > 0 && (
+                            <ChatDrawing
+                              key={index}
+                              drawing={part}
+                              writing={streaming && i === messages.length - 1 && index === m.parts.length - 1}
+                            />
+                          )
+                        )
                       )}
                       {status && i === messages.length - 1 && (
-                        <p role="status" className="text-muted">
+                        <p role="status" className="w-full text-muted">
                           {status}
                         </p>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
               </div>

@@ -92,6 +92,8 @@ export const chatNew = (page: Page): Locator => page.getByRole('button', { name:
 export const chatSend = (page: Page): Locator => page.getByRole('button', { name: 'Send' });
 export const chatAnswer = (page: Page, value: string): Locator =>
   page.locator('.chat-markdown').getByText(value);
+export const chatDrawing = (page: Page, title: string): Locator =>
+  page.getByRole('img', { name: `Drawing: ${title}` });
 export const chatImages = (page: Page): Locator => page.locator('.chat-markdown img');
 export const chatStatus = (page: Page): Locator => page.getByRole('status').filter({ hasText: '…' });
 export const chatRetry = (page: Page): Locator => page.getByRole('button', { name: 'Try again' });

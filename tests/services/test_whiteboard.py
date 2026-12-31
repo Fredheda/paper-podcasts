@@ -1,7 +1,12 @@
 import json
 
 from src.models.board import Board
-from src.services.whiteboard import parse_board, time_board
+from src.services.whiteboard import (
+    AnswerReader,
+    DrawingStarted,
+    parse_board,
+    time_board,
+)
 
 
 def test_steps_start_when_their_cue_is_spoken():
@@ -54,3 +59,26 @@ def test_figure_with_missing_values_is_left_out():
 
     assert board
     assert [step.shape for step in board.steps] == ["chart"]
+
+
+def test_an_answer_keeps_its_text_and_gets_its_drawing():
+    drawing = """<board>Cats
+{"shape": "text", "x": 1, "y": 1, "text": "A"}
+{not json}
+{"shape": "text", "x": 1, "y": 1}
+{"shape": "ellipse", "x": 9, "y": 9, "rx": 5, "ry": 5}</board>"""
+    reader = AnswerReader()
+
+    # One character at a time splits every tag and every line.
+    parts = [
+        part
+        for c in f"If a <b, {drawing} then. <board>Dogs\n\nNo end tag."
+        for part in reader.read(c)
+    ]
+
+    assert "".join(part for part in parts if isinstance(part, str)) == (
+        "If a <b,  then. No end tag."
+    )
+    title, *shapes, other_title = [part for part in parts if not isinstance(part, str)]
+    assert [title, other_title] == [DrawingStarted("Cats"), DrawingStarted("Dogs")]
+    assert [getattr(shape, "shape", None) for shape in shapes] == ["text", "ellipse"]
