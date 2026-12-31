@@ -8,7 +8,9 @@ import type {
   LibraryContent,
   LibraryItem,
   Paper,
-  SearchResponse
+  PaperMap,
+  SearchResponse,
+  SuggestedPaper
 } from './types';
 
 // Paths are same-origin: vite.config.ts (dev) and server.js (prod) forward /api
@@ -93,6 +95,10 @@ export async function fetchBoard(arxivId: string): Promise<Board | null> {
   return request<Board | null>(`/api/library/${encodeURIComponent(arxivId)}/board`);
 }
 
+export async function fetchPaperMap(redraw: boolean): Promise<PaperMap> {
+  return request<PaperMap>('/api/library/map', { method: redraw ? 'POST' : 'GET' });
+}
+
 export async function updateListenStatus(
   arxivId: string,
   listenStatus: 'listened' | 'unlistened'
@@ -106,7 +112,7 @@ export async function updateListenStatus(
 }
 
 /** What a chat without new text is waiting for. */
-export type ChatStatus = 'connecting' | 'thinking' | 'searching' | 'reading' | 'retrying';
+export type ChatStatus = 'connecting' | 'thinking' | 'searching' | 'searching_arxiv' | 'reading' | 'retrying';
 
 export const CHAT_SILENCE_MS = 120_000;
 const CONNECTION_LOST = 'The connection was lost. Please try again.';
@@ -119,6 +125,7 @@ export type ChatStreamHandlers = {
   /** A drawing begins; its shapes follow one by one. */
   onDrawing: (title: string) => void;
   onStep: (step: BoardStep) => void;
+  onPapers: (papers: SuggestedPaper[]) => void;
   onDone: () => void;
   onError: (message: string) => void;
   controller: AbortController;
@@ -184,6 +191,7 @@ export async function streamChat(
           else if (event === 'token') handlers.onToken(parsed.text ?? '');
           else if (event === 'drawing') handlers.onDrawing(parsed.title);
           else if (event === 'step') handlers.onStep(parsed);
+          else if (event === 'papers') handlers.onPapers(parsed.papers);
           else if (event === 'done') {
             handlers.onDone();
             return;

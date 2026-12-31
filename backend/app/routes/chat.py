@@ -7,13 +7,15 @@ from collections.abc import Iterator
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
-from src.models.api_schemas import ChatStreamRequest
+from src.models.api_schemas import ChatStreamRequest, SuggestedPaperSchema
 from src.services.paper_chat_agent import (
     ChatTurn,
     ReadingPaper,
     Retrying,
+    SearchingArxiv,
     SearchingLibrary,
     SessionStarted,
+    SuggestedPapers,
 )
 from src.services.paper_library import ChatPaper
 from src.services.whiteboard import DrawingStarted
@@ -32,6 +34,15 @@ def _load_paper(owner: str, arxiv_id: str) -> ChatPaper:
     if paper is None:
         raise HTTPException(status_code=404, detail=f"No extracted text for {arxiv_id}")
     return paper
+
+
+def _suggested(suggested: SuggestedPapers) -> list[dict]:
+    return [
+        SuggestedPaperSchema.model_validate(
+            {**vars(item.paper), "reason": item.reason}, from_attributes=True
+        ).model_dump(mode="json")
+        for item in suggested.papers
+    ]
 
 
 def _sse(event: str, data: dict) -> str:
@@ -59,6 +70,10 @@ def stream_chat(owner: Owner, payload: ChatStreamRequest) -> StreamingResponse:
                     yield _sse("status", {"status": "searching"})
                 elif isinstance(item, ReadingPaper):
                     yield _sse("status", {"status": "reading", "paper": item.title})
+                elif isinstance(item, SearchingArxiv):
+                    yield _sse("status", {"status": "searching_arxiv"})
+                elif isinstance(item, SuggestedPapers):
+                    yield _sse("papers", {"papers": _suggested(item)})
                 elif isinstance(item, DrawingStarted):
                     yield _sse("drawing", {"title": item.title})
                 elif isinstance(item, str):

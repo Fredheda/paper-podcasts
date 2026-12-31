@@ -12,9 +12,12 @@ import {
   chatRetry,
   chatSend,
   chatStatus,
+  chatSuggestion,
   openChat,
   pageBody,
-  tab
+  processPaper,
+  tab,
+  whatsNew
 } from './selectors';
 import { chatRequests, queueByApi, releaseGate, test } from './support';
 
@@ -85,6 +88,33 @@ test('an answer shows the drawing in it', async ({ page, request }) => {
   await expect(chatDrawing(page, 'Before and after')).toContainText('Best so far');
   await expect(chatAnswer(page, 'First chunk.')).toBeVisible();
   await expect(chatAnswer(page, 'Third chunk.')).toBeVisible();
+});
+
+test('a suggested new paper is processed only after a press of its button', async ({
+  page,
+  request
+}) => {
+  await queueByApi(request, 'Scripted Paper One');
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await expect(badge(card(page, 'Scripted Paper One'), 'New')).toBeVisible({ timeout: 30_000 });
+  await openChat(page).click();
+  await whatsNew(page).click();
+
+  // Processing a finished paper again would cost money again.
+  const known = chatSuggestion(page, 'Scripted Paper One');
+  await expect(badge(known, 'In your library')).toBeVisible();
+  await expect(processPaper(known)).toHaveCount(0);
+
+  const found = chatSuggestion(page, 'HOLD Scripted Paper Three');
+  await expect(processPaper(found)).toBeEnabled();
+  const { jobs } = await (await request.get('/api/jobs')).json();
+  expect(jobs).toHaveLength(1);
+
+  await processPaper(found).click();
+  await expect(badge(found, 'In the queue')).toBeVisible();
+  await releaseGate(request);
+  await expect(badge(found, 'In your library')).toBeVisible({ timeout: 30_000 });
 });
 
 test('a follow-up question continues the session, and New starts another', async ({

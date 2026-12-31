@@ -57,6 +57,14 @@ export const summaryScripts = (within: Locator): Locator => within.locator('scri
 export const addToChat = (item: Locator): Locator =>
   item.getByRole('checkbox', { name: 'Add to chat' });
 
+// Map of papers
+export const libraryView = (page: Page, name: 'Covers' | 'Map'): Locator =>
+  page.getByRole('group', { name: 'View' }).getByRole('button', { name });
+export const topic = (page: Page, name: string): Locator => page.getByRole('region', { name });
+export const redrawMap = (page: Page): Locator => page.getByRole('button', { name: 'Redraw' });
+export const mapPaper = (within: Locator, label: string): Locator =>
+  within.getByRole('button', { name: label });
+
 // Player
 export const audio = (page: Page): Locator => page.locator('audio');
 export const audioError = (page: Page): Locator =>
@@ -72,6 +80,12 @@ export const boardPart = (page: Page, title: string): Locator =>
 export const justListen = (page: Page): Locator => page.getByRole('button', { name: 'Just listen' });
 
 // Chat panel
+export const whatsNew = (page: Page): Locator =>
+  page.getByRole('button', { name: 'What’s new for me?' });
+export const processPaper = (suggestion: Locator): Locator =>
+  suggestion.getByRole('button', { name: /^Process / });
+export const chatSuggestion = (page: Page, title: string): Locator =>
+  page.getByRole('article', { name: `Suggested: ${title}` });
 export const openChat = (page: Page): Locator => page.getByRole('button', { name: 'Open chat' });
 export const chatInput = (page: Page): Locator => page.getByPlaceholder('Ask a question…');
 export const chatNew = (page: Page): Locator => page.getByRole('button', { name: 'New', exact: true });

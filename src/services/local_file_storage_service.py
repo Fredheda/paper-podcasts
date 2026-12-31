@@ -10,7 +10,7 @@ class LocalFileStorageService(ArtifactStore):
         self.root_dir = root_dir
 
     def upload_file(self, path: str, local_path: Path) -> None:
-        """Nothing to do: the pipeline already wrote the file under `root_dir`."""
+        """Nothing to do: `write_artifact` already wrote the file under `root_dir`."""
 
     def download(self, path: str) -> bytes:
         return (self.root_dir / path).read_bytes()

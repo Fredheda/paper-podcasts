@@ -24,6 +24,7 @@ describe('streamChat', () => {
     onToken: vi.fn(),
     onDrawing: vi.fn(),
     onStep: vi.fn(),
+    onPapers: vi.fn(),
     onDone: vi.fn(),
     onError: vi.fn()
   });

@@ -2,6 +2,7 @@
 
 import logging
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from queue import SimpleQueue
 from typing import Optional
@@ -49,8 +50,12 @@ class ProcessingJob:
 class ProcessingManager:
     """Processes several papers at once and tracks each one's stage."""
 
-    def __init__(self, pipeline: PaperPipeline) -> None:
+    def __init__(
+        self, pipeline: PaperPipeline, on_idle: Callable[[str], object]
+    ) -> None:
+        """`on_idle` gets an owner whose last waiting or active job has ended."""
         self._pipeline = pipeline
+        self._on_idle = on_idle
         # Insertion order is queue order for waiting jobs, and the order they
         # ended for finished ones.
         self._jobs: dict[tuple[str, str], ProcessingJob] = {}
@@ -94,6 +99,13 @@ class ProcessingManager:
                     )
         return sorted(own, key=lambda job: _STAGES.index(job.stage))
 
+    def is_busy(self, owner: str) -> bool:
+        with self._lock:
+            return any(
+                job.owner == owner and job.stage not in _FINISHED
+                for job in self._jobs.values()
+            )
+
     def _work(self) -> None:
         while True:
             owner, paper, narration = self._queue.get()
@@ -123,6 +135,11 @@ class ProcessingManager:
                 )
             with self._lock:
                 self._put_last(end)
+            if not self.is_busy(owner):
+                try:
+                    self._on_idle(owner)
+                except Exception:
+                    logger.exception("Work after the last job failed")
 
     def _put_last(self, job: ProcessingJob) -> None:
         self._jobs.pop(job.key, None)

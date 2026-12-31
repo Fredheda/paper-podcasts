@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { streamChat, type ChatStatus } from './api';
 import { ChatDrawing } from './components/ChatDrawing';
 import { addPart, addStep, isEmpty, toMessage } from './lib/chat';
+import { SuggestedPaperCard, type Processing } from './components/SuggestedPaperCard';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import type { ChatEntry, LibraryItem } from './types';
 
@@ -13,21 +14,31 @@ type Props = {
   selectedPapers: LibraryItem[];
   onClearSelection: () => void;
   onDeselect: (arxivId: string) => void;
+  processing: Processing;
 };
 
 const STATUS_TEXT: Record<ChatStatus, string> = {
   connecting: 'Connecting. This can take a minute if the server was asleep…',
   thinking: 'Claude is thinking…',
   searching: 'Claude is looking through your library…',
+  searching_arxiv: 'Claude is searching arXiv…',
   reading: 'Claude is reading…',
   retrying: 'Claude hit a problem and is trying again…'
 };
+const WHATS_NEW = 'What’s new for me?';
 
 function isMobileWidth(): boolean {
   return typeof window !== 'undefined' && window.innerWidth <= 768;
 }
 
-export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelection, onDeselect }: Props): JSX.Element {
+export function ChatPanel({
+  isOpen,
+  onOpenChange,
+  selectedPapers,
+  onClearSelection,
+  onDeselect,
+  processing
+}: Props): JSX.Element {
   const [isMobile, setIsMobile] = useState(isMobileWidth());
   const [isFullscreen, setIsFullscreen] = useState(isMobileWidth());
   const [messages, setMessages] = useState<ChatEntry[]>([]);
@@ -114,6 +125,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
           setMessages((prev) => addPart(prev, { title, steps: [] }));
         },
         onStep: (step) => setMessages((prev) => addStep(prev, step)),
+        onPapers: (papers) => setMessages((prev) => addPart(prev, papers)),
         onDone: () => {
           setStatus(null);
           setStreaming(false);
@@ -201,11 +213,18 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4">
           {messages.length === 0 && (
-            <p className="text-[0.9375rem] text-muted">
-              {hasSelection
-                ? `Ask a question about the selected paper${selectedPapers.length > 1 ? 's' : ''}.`
-                : `Ask anything about your library. Claude finds the papers that fit. To choose them yourself, add up to ${MAX_CHAT_PAPERS} to the chat.`}
-            </p>
+            <>
+              <p className="text-[0.9375rem] text-muted">
+                {hasSelection
+                  ? `Ask a question about the selected paper${selectedPapers.length > 1 ? 's' : ''}.`
+                  : `Ask anything about your library, or for new papers on arXiv. Claude finds the papers that fit. To choose them yourself, add up to ${MAX_CHAT_PAPERS} to the chat.`}
+              </p>
+              {!hasSelection && (
+                <button type="button" className="soft-btn mt-3.5" onClick={() => void send([], WHATS_NEW)}>
+                  {WHATS_NEW}
+                </button>
+              )}
+            </>
           )}
           <div className="mx-auto max-w-[860px] space-y-3.5">
             {messages.map((m, i) => (
@@ -228,6 +247,12 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
                             <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={['img']}>
                               {part}
                             </ReactMarkdown>
+                          </div>
+                        ) : Array.isArray(part) ? (
+                          <div key={index} className="grid w-full gap-2.5">
+                            {part.map((paper) => (
+                              <SuggestedPaperCard key={paper.arxiv_id} paper={paper} processing={processing} />
+                            ))}
                           </div>
                         ) : (
                           part.steps.length > 0 && (

@@ -101,6 +101,19 @@ export type Board = {
   captions: { start: number; text: string }[][];
 };
 
+export type SuggestedPaper = Paper & {
+  /** Why Claude suggests it. */
+  reason: string;
+};
+
+export type RelationKind = 'builds_on' | 'challenges' | 'alternative';
+
+/** How the finished papers of a library relate. Each one is in exactly one topic. */
+export type PaperMap = {
+  topics: { name: string; papers: { arxiv_id: string; label: string }[] }[];
+  relations: { source: string; target: string; kind: RelationKind; reason: string }[];
+};
+
 export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
@@ -108,8 +121,8 @@ export type ChatMessage = {
 
 export type ChatDrawing = { title: string; steps: BoardStep[] };
 
-/** One message on the page: its text and drawings, in the order in which they were written. */
+/** One message on the page: its text, drawings and suggested papers, in the order in which they were written. */
 export type ChatEntry = {
   role: ChatMessage['role'];
-  parts: (string | ChatDrawing)[];
+  parts: (string | ChatDrawing | SuggestedPaper[])[];
 };
