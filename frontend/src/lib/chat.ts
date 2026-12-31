@@ -27,3 +27,8 @@ export function toMessage({ role, parts }: ChatEntry): ChatMessage {
   const texts = parts.map((part) => (typeof part === 'string' ? part : `[Drawing: ${part.title}]`));
   return { role, content: texts.join('\n\n') };
 }
+
+/** Whether nothing of it is on the page yet. */
+export function isEmpty({ parts }: ChatEntry): boolean {
+  return parts.every((part) => typeof part !== 'string' && part.steps.length === 0);
+}

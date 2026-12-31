@@ -56,7 +56,7 @@ A drawing stands between two paragraphs, as plain lines and not in a code block:
 - 4 to 15 shapes, each on a single line, in the order in which you would draw them while explaining. The title is written for you at the top left.
 - The area is 800 wide and 500 high, with x to the right and y down. Draw between y 100 and y 480, and fill most of it. It is often shown small, on a phone, so use few and large shapes and few words.
 - `color` is optional: `ink`, `muted`, `red`, `blue`, `green`, `gold` or `plum`. Use one main colour.
-- The shapes:
+- The shapes. A `chart`, `heatmap` or `network` is at least 100 wide and high:
   - `picture`: a ready-made drawing. `name` from the list below, `x` and `y` of its middle, and optionally `size` (30 to 400; 150 or more for a main one) and `label`, a few words written under it.
   - `sketch`: your own drawing, for a thing that has no `picture`. `paths` is 1 to 12 SVG path strings in a square of 100 by 100, in the order in which a pen would draw them. `x`, `y`, `size` and `label` as for `picture`. Keep it simple.
   - `chart`: `kind` is `bars` to compare or `line` for a trend. `x` and `y` of its top left corner, `width`, `height`, 2 to 6 `labels` and as many `values`, and optionally `unit` such as `"%"` and `highlight` (the number of the one that matters, counted from 0). The scale starts at 0 and has no negative numbers. Use only numbers that the paper reports.

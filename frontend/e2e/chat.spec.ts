@@ -77,7 +77,7 @@ test('with no paper selected, the chat finds the papers in the library itself', 
   await expect(chatImages(page)).toHaveCount(0);
 });
 
-test('an answer shows its drawing between its text', async ({ page, request }) => {
+test('an answer shows the drawing in it', async ({ page, request }) => {
   await queueByApi(request, 'Scripted Paper One');
   await openChatOnProcessedPaper(page);
 

@@ -3,7 +3,7 @@
 import json
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -70,31 +70,50 @@ class AnswerReader:
 
     def read(self, chunk: str) -> Iterator[AnswerPart]:
         self._unread += chunk
-        while True:
-            if not self._drawing:
-                text, tag, rest = self._unread.partition(BOARD_START)
-                if not tag:
-                    # The tag can be split between two chunks.
-                    end = text.rfind("<")
-                    if end < 0 or not BOARD_START.startswith(text[end:]):
-                        end = len(text)
-                    text, rest = text[:end], text[end:]
-                if text:
-                    yield text
-                self._unread = tag + rest
-                if not tag:
-                    return
-            line, line_break, rest = self._unread.partition("\n")
-            if not line_break:
-                return
-            self._unread = rest
-            if not self._drawing:
-                self._drawing = True
-                yield DrawingStarted(line.removeprefix(BOARD_START).strip())
-            elif line.strip() == BOARD_END:
-                self._drawing = False
-            elif line.strip() and (step := _parse_line(line)):
+        waiting = False
+        while self._unread and not waiting:
+            waiting = yield from (
+                self._read_drawing() if self._drawing else self._read_text()
+            )
+
+    def _read_text(self) -> Generator[AnswerPart, None, bool]:
+        """Read up to the next drawing. True if the next chunk is needed."""
+        text, tag, rest = self._unread.partition(BOARD_START)
+        if not tag:
+            # The tag can be split between two chunks.
+            end = text.rfind("<")
+            if end < 0 or not BOARD_START.startswith(text[end:]):
+                end = len(text)
+            text, rest = text[:end], text[end:]
+        if text:
+            yield text
+        title, line_break, steps = rest.partition("\n")
+        if not tag or not line_break:
+            self._unread = tag + rest
+            return True
+        self._unread = steps
+        self._drawing = True
+        yield DrawingStarted(title.strip())
+        return False
+
+    def _read_drawing(self) -> Generator[AnswerPart, None, bool]:
+        """Read one step or the end. True if the next chunk is needed."""
+        self._unread = self._unread.lstrip()
+        if self._unread.startswith("{"):
+            line_end = re.search(rf"\n|(?={BOARD_END})", self._unread)
+            if not line_end:
+                return True
+            line = self._unread[: line_end.start()]
+            self._unread = self._unread[line_end.end() :]
+            if step := _parse_line(line):
                 yield step
+            return False
+        if BOARD_END.startswith(self._unread) and self._unread != BOARD_END:
+            return True
+        # Words instead of a step mean that the end tag was forgotten.
+        self._drawing = False
+        self._unread = self._unread.removeprefix(BOARD_END)
+        return False
 
 
 def _parse_line(line: str) -> BoardStep | None:
@@ -103,10 +122,8 @@ def _parse_line(line: str) -> BoardStep | None:
     except ValueError:
         logger.warning("Skipped a line of a drawing that is not JSON")
         return None
-    if isinstance(item, dict):
-        # A drawing is a single section and has no voice to follow.
-        item |= {"section": 0, "cue": ""}
-    return _parse_step(item)
+    # A drawing is a single section and has no voice to follow.
+    return _parse_step(item | {"section": 0, "cue": ""})
 
 
 def time_board(board: Board, spoken: list[SpokenCharacter]) -> Board:

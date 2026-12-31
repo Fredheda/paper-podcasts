@@ -1,6 +1,6 @@
-"""The whiteboard that is drawn while a summary is read aloud.
+"""The whiteboard that is drawn while a summary is read aloud, or in a chat answer.
 
-The summary agent writes it, and paper text is untrusted, so a board is only data:
+An agent writes it, and paper text is untrusted, so a board is only data:
 shapes from this fixed list, never markup or code.
 """
 

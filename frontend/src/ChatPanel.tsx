@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamChat, type ChatStatus } from './api';
 import { ChatDrawing } from './components/ChatDrawing';
-import { addPart, addStep, toMessage } from './lib/chat';
+import { addPart, addStep, isEmpty, toMessage } from './lib/chat';
 import { MAX_CHAT_PAPERS } from './lib/constants';
 import type { ChatEntry, LibraryItem } from './types';
 
@@ -123,7 +123,7 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
           setError(message);
           setStatus(null);
           setStreaming(false);
-          setMessages((prev) => (prev.at(-1)?.parts.length === 0 ? prev.slice(0, -1) : prev));
+          setMessages((prev) => (isEmpty(prev[prev.length - 1]) ? prev.slice(0, -1) : prev));
         },
         controller
       }
@@ -230,7 +230,13 @@ export function ChatPanel({ isOpen, onOpenChange, selectedPapers, onClearSelecti
                             </ReactMarkdown>
                           </div>
                         ) : (
-                          part.steps.length > 0 && <ChatDrawing key={index} drawing={part} />
+                          part.steps.length > 0 && (
+                            <ChatDrawing
+                              key={index}
+                              drawing={part}
+                              writing={streaming && i === messages.length - 1 && index === m.parts.length - 1}
+                            />
+                          )
                         )
                       )}
                       {status && i === messages.length - 1 && (
