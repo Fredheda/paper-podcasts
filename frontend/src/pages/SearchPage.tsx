@@ -4,6 +4,7 @@ import { ConnectionNotice } from '../components/ConnectionNotice';
 import { EmptyState } from '../components/EmptyState';
 import { QueueBar } from '../components/QueueBar';
 import { SearchResultCard } from '../components/SearchResultCard';
+import { UploadButton } from '../components/UploadButton';
 import { UploadPanel } from '../components/UploadPanel';
 import type { Connection } from '../hooks/useBackendData';
 import type { Uploads } from '../hooks/useUploads';
@@ -66,7 +67,7 @@ export function SearchPage({
         onSubmit={onSearch}
         className="mt-4.5 flex flex-col gap-x-7 gap-y-2.5 md:mt-6 lg:flex-row lg:items-center"
       >
-        <div className="flex h-14.5 flex-1 items-center gap-3 rounded-full bg-surface pr-[7px] pl-5 outline-offset-2 outline-ink has-[input:focus-visible]:outline-2 max-lg:flex-none md:h-18 md:pr-[9px] md:pl-7">
+        <div className="flex h-14.5 flex-1 items-center gap-2 rounded-full bg-surface pr-[7px] pl-5 outline-offset-2 outline-ink has-[>input:focus-visible]:outline-2 max-lg:flex-none md:h-18 md:pr-[9px] md:pl-7">
           <input
             ref={searchInputRef}
             className="min-w-0 flex-1 bg-transparent text-[1.0625rem] font-medium outline-none md:text-[1.3125rem]"
@@ -77,6 +78,7 @@ export function SearchPage({
             placeholder="Try: retrieval augmented generation"
             required
           />
+          <UploadButton uploads={uploads} />
           <button type="submit" className="primary-btn max-md:px-4.5 md:h-13.5 md:px-7.5" disabled={searching}>
             {searching ? 'Searching...' : 'Search'}
           </button>
