@@ -97,8 +97,9 @@ export function LibraryPage({
     );
   }, [library, filter, searchQuery]);
 
-  const canMap = library.filter((item) => item.status === 'completed').length > 1;
-  const paperMap = usePaperMap(view === 'map' && canMap);
+  const finished = library.filter((item) => item.status === 'completed').map((item) => item.arxiv_id);
+  const canMap = finished.length > 1;
+  const paperMap = usePaperMap(view === 'map' && canMap, finished.join());
 
   const playable = library.filter((item) => item.audio_url);
   const featuredId = chosenId ?? player.loadedPaper?.arxiv_id;
@@ -179,7 +180,7 @@ export function LibraryPage({
 
           <section className={view === 'covers' && featured ? 'mt-7 md:mt-8.5' : ''}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-              <h1 className="text-[26px] max-md:flex-1 md:text-3xl">Library</h1>
+              <h1 className={`text-[26px] md:text-3xl ${view === 'map' ? 'flex-1' : 'max-md:flex-1'}`}>Library</h1>
               <button
                 type="button"
                 aria-label="Open chat"
@@ -188,9 +189,16 @@ export function LibraryPage({
               >
                 Chat{selectedForChat.size > 0 ? ` (${selectedForChat.size})` : ''}
               </button>
-              <div className={view === 'map' ? 'md:ml-auto' : ''}>
-                <Switch label="View" options={{ covers: 'Covers', map: 'Map' }} value={view} onChange={changeView} />
-              </div>
+              {view === 'map' && paperMap.map && canMap && (
+                <button
+                  type="button"
+                  onClick={() => paperMap.load(true)}
+                  className="soft-btn bg-surface max-md:order-last"
+                >
+                  Redraw
+                </button>
+              )}
+              <Switch label="View" options={{ covers: 'Covers', map: 'Map' }} value={view} onChange={changeView} />
               {view === 'covers' && (
                 <>
                   <div role="group" aria-label="Filter library" className="flex w-full overflow-x-auto md:w-auto md:flex-1">

@@ -53,12 +53,12 @@ type Props = {
   onOpenSummary: (arxivId: string) => void;
 };
 
-export function PaperMapView({ state: { map, failed, retry }, ...props }: Props): JSX.Element {
+export function PaperMapView({ state: { map, failed, load }, ...props }: Props): JSX.Element {
   if (failed) {
     return (
       <div className="mt-6">
         <Alert tone="error" message="The map could not be drawn." />
-        <button type="button" onClick={retry} className="soft-btn mt-3 bg-surface">
+        <button type="button" onClick={() => load(false)} className="soft-btn mt-3 bg-surface">
           Try again
         </button>
       </div>

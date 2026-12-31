@@ -63,8 +63,18 @@ def get_library(owner: Owner) -> list[LibraryItemSchema]:
 @router.get("/map")
 def get_paper_map(owner: Owner) -> PaperMap:
     """Return how the papers relate. Takes up to minutes when it must be drawn."""
+    return _paper_map(owner, more_coming=state.processing.is_busy(owner))
+
+
+@router.post("/map")
+def redraw_paper_map(owner: Owner) -> PaperMap:
+    """Draw the map again, also when the papers are the same."""
+    return _paper_map(owner, redraw=True)
+
+
+def _paper_map(owner: str, **how: bool) -> PaperMap:
     try:
-        return state.paper_map.get(owner, more_coming=state.processing.is_busy(owner))
+        return state.paper_map.get(owner, **how)
     except Exception as exc:
         logger.error("Paper map failed: %s", redact(f"{type(exc).__name__}: {exc}"))
         raise HTTPException(status_code=502, detail="The map failed") from None

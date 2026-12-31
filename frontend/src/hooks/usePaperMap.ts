@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchPaperMap } from '../api';
 import type { PaperMap } from '../types';
 
@@ -6,30 +6,27 @@ export type PaperMapState = {
   /** Null while it loads. */
   map: PaperMap | null;
   failed: boolean;
-  retry: () => void;
+  load: (redraw: boolean) => void;
 };
 
-/** Loads the map each time it is opened, so that it includes papers added since. */
-export function usePaperMap(open: boolean): PaperMapState {
-  const [attempt, setAttempt] = useState(0);
+/** Loads the map when it is opened, and again when `finishedPapers` changes while it is open. */
+export function usePaperMap(open: boolean, finishedPapers: string): PaperMapState {
+  const latest = useRef(0);
   const [result, setResult] = useState<{ map: PaperMap | null }>();
 
-  useEffect(() => {
-    if (!open) return;
-    let current = true;
-    fetchPaperMap()
-      .then((map) => current && setResult({ map }))
-      .catch(() => current && setResult({ map: null }));
-    return () => {
-      current = false;
-      // A failure must not show while the next try loads.
-      setResult((last) => (last?.map ? last : undefined));
-    };
-  }, [open, attempt]);
+  const load = useCallback((redraw: boolean): void => {
+    latest.current += 1;
+    const id = latest.current;
+    // An old map stays while a newer one loads. A failure and a map to replace do not.
+    setResult((last) => (last?.map && !redraw ? last : undefined));
+    fetchPaperMap(redraw)
+      .then((map) => id === latest.current && setResult({ map }))
+      .catch(() => id === latest.current && setResult({ map: null }));
+  }, []);
 
-  return {
-    map: result?.map ?? null,
-    failed: result?.map === null,
-    retry: () => setAttempt((previous) => previous + 1)
-  };
+  useEffect(() => {
+    if (open) load(false);
+  }, [open, finishedPapers, load]);
+
+  return { map: result?.map ?? null, failed: result?.map === null, load };
 }

@@ -2,6 +2,8 @@
 
 import json
 from pathlib import Path
+from threading import Thread
+from time import sleep
 from typing import Any
 from unittest.mock import create_autospec
 
@@ -117,3 +119,12 @@ def test_a_map_is_paid_for_only_when_the_papers_change(tmp_path: Path) -> None:
     assert len(requests) == 1
     service.get("fred")
     assert len(requests) == 2
+
+    service.get("fred", redraw=True)
+    assert len(requests) == 3
+    impatient = Thread(target=service.get, args=("fred",), kwargs={"redraw": True})
+    with service._locks["fred"]:  # As while a drawing runs
+        impatient.start()
+        sleep(0.2)
+    impatient.join()
+    assert len(requests) == 3

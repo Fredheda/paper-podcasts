@@ -11,6 +11,7 @@ import {
   libraryFilter,
   libraryView,
   mapPaper,
+  redrawMap,
   markListened,
   openPaper,
   panel,
@@ -194,6 +195,11 @@ test('the map shows how papers relate and leads from one to the next', async ({ 
   await mapPaper(panel(page), 'The later fixture extends the earlier one.').click();
   await expect(panelTitle(page, 'HOLD Scripted Paper Three')).toBeVisible();
   await expect(text(panel(page), 'Builds on')).toBeVisible();
+
+  const redrawn = page.waitForResponse((response) => response.request().method() === 'POST' && response.ok());
+  await redrawMap(page).click();
+  await redrawn;
+  await expect(topic(page, 'Fixtures')).toBeVisible();
 });
 
 test('each person has their own library', async ({ page, browser, request }) => {

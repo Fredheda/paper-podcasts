@@ -92,7 +92,7 @@ The agents' tools only read the library, on purpose: paper text is untrusted, so
 
 - `GET /api/library/map` groups an owner's finished papers by topic and relates them. `PaperMapService` (`src/services/paper_map_service.py`) makes one Messages API call with structured output. It needs no tools, so it is not a managed agent: its model and prompt are in that file and need no `ant apply`.
 - Claude gets the titles and abstracts, and which papers name another one's title in their text.
-- The map is saved as `<owner>/map.json` and drawn again, and paid for again, only when the set of finished papers changed. `ProcessingManager` starts that when an owner's last queued paper has ended, so papers queued together cost one drawing. Until then the page gets the saved map. Opening the map catches up on a drawing that failed or that a restart cut off. To force a new one, delete the file.
+- The map is saved as `<owner>/map.json` and drawn again, and paid for again, only when the set of finished papers changed. `ProcessingManager` starts that when an owner's last queued paper has ended, so papers queued together cost one drawing. Until then the page gets the saved map. Opening the map catches up on a drawing that failed or that a restart cut off. **Redraw** on the page (`POST`) draws, and pays, in any case, except while a drawing is running: it then waits for that one.
 - The page lays the map out itself and measures the covers to draw the lines. Screens under 1024px get no lines.
 
 ### Paper chat

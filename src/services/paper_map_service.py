@@ -49,18 +49,22 @@ class PaperMapService:
         self._papers_dir = papers_dir
         self._locks: defaultdict[str, Lock] = defaultdict(Lock)
 
-    def get(self, owner: str, more_coming: bool = False) -> PaperMap:
+    def get(
+        self, owner: str, more_coming: bool = False, redraw: bool = False
+    ) -> PaperMap:
         """The owner's map. Claude draws it again only when the finished papers changed.
 
         With more papers coming, a saved map stays: they are drawn together.
+        `redraw` always draws, unless a drawing is already running.
         """
         path = f"{owner}/map.json"
+        redraw = redraw and not self._locks[owner].locked()
         # A second request waits for the first one's map instead of paying for its own.
         with self._locks[owner]:
             papers = self._library.catalogue(owner)
             if len(papers) < 2:
                 return PaperMap(topics=[], relations=[])
-            if self._artifacts.exists(path):
+            if not redraw and self._artifacts.exists(path):
                 saved = PaperMap.model_validate_json(self._artifacts.download(path))
                 finished = {paper["arxiv_id"] for paper in papers}
                 if more_coming or _paper_ids(saved) == finished:

@@ -93,8 +93,8 @@ export async function fetchBoard(arxivId: string): Promise<Board | null> {
   return request<Board | null>(`/api/library/${encodeURIComponent(arxivId)}/board`);
 }
 
-export async function fetchPaperMap(): Promise<PaperMap> {
-  return request<PaperMap>('/api/library/map');
+export async function fetchPaperMap(redraw: boolean): Promise<PaperMap> {
+  return request<PaperMap>('/api/library/map', { method: redraw ? 'POST' : 'GET' });
 }
 
 export async function updateListenStatus(

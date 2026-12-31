@@ -61,6 +61,7 @@ export const addToChat = (item: Locator): Locator =>
 export const libraryView = (page: Page, name: 'Covers' | 'Map'): Locator =>
   page.getByRole('group', { name: 'View' }).getByRole('button', { name });
 export const topic = (page: Page, name: string): Locator => page.getByRole('region', { name });
+export const redrawMap = (page: Page): Locator => page.getByRole('button', { name: 'Redraw' });
 export const mapPaper = (within: Locator, label: string): Locator =>
   within.getByRole('button', { name: label });
 
