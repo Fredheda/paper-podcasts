@@ -85,10 +85,7 @@ def test_a_map_is_paid_for_only_when_the_papers_change(tmp_path: Path) -> None:
         )
 
     library = create_autospec(PaperLibrary, instance=True)
-    library.catalogue.return_value = [
-        _paper("1", "Attention Is All You Need"),
-        _paper("2", "Second"),
-    ]
+    library.catalogue.return_value = [_paper("1", "Attention Is All You Need")]
     library.read.side_effect = lambda _owner, arxiv_id: ChatPaper(
         arxiv_id, "", "As shown in Attention is all\nyou need [1]"
     )
@@ -102,6 +99,10 @@ def test_a_map_is_paid_for_only_when_the_papers_change(tmp_path: Path) -> None:
         tmp_path,
     )
 
+    service.get("fred")
+    assert not requests, "One paper has nothing to relate to"
+
+    library.catalogue.return_value += [_paper("2", "Second")]
     drawn = service.get("fred")
     assert service.get("fred") == drawn
     assert len(requests) == 1

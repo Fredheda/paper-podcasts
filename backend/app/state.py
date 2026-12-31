@@ -71,7 +71,8 @@ async def lifespan(_: object):
             papers_dir=papers_dir,
             blob_service=state.blob_service,
             metadata_service=state.metadata_service,
-        )
+        ),
+        on_idle=state.paper_map.get,
     )
     state.chat_agent = PaperChatAgent.from_lock_file(
         anthropic_client, state.paper_library, AGENT_LOCK_FILE

@@ -55,6 +55,8 @@ class PaperMapService:
         # A second request waits for the first one's map instead of paying for its own.
         with self._locks[owner]:
             papers = self._library.catalogue(owner)
+            if len(papers) < 2:
+                return PaperMap(topics=[], relations=[])
             if self._artifacts.exists(path):
                 saved = PaperMap.model_validate_json(self._artifacts.download(path))
                 if _paper_ids(saved) == {paper["arxiv_id"] for paper in papers}:
