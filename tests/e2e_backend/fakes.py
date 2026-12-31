@@ -14,6 +14,7 @@ from typing import Any, Optional
 from src.models.board import Board
 from src.models.narration import Language, Narration
 from src.models.paper import Author, Paper
+from src.models.paper_map import PaperMap
 from src.services.arxiv_service import ArxivService
 from src.services.paper_chat_agent import (
     ChatTurn,
@@ -25,6 +26,7 @@ from src.services.paper_chat_agent import (
     SessionStarted,
 )
 from src.services.paper_library import ChatPaper
+from src.services.paper_map_service import PaperMapService
 from src.services.speech_service import Speech, SpeechService, html_to_speech_text
 from src.services.summary_service import Summary, SummaryService
 
@@ -163,6 +165,30 @@ def _stream_answer(
     yield "Third chunk."
 
 
+def _draw(
+    _: PaperMapService, papers: list[dict[str, Any]], _mentions: list[dict[str, str]]
+) -> PaperMap:
+    ids = [paper["arxiv_id"] for paper in papers]
+    return PaperMap.model_validate(
+        {
+            "topics": [
+                {
+                    "name": "Fixtures",
+                    "papers": [{"arxiv_id": id_, "label": f"No. {id_}"} for id_ in ids],
+                }
+            ],
+            "relations": [
+                {
+                    "source": max(ids),
+                    "target": min(ids),
+                    "kind": "builds_on",
+                    "reason": "The later fixture extends the earlier one.",
+                }
+            ],
+        }
+    )
+
+
 def install_fakes() -> None:
     fakes: list[tuple[type, str, Any]] = [
         (ArxivService, "search_by_topic", _search_by_topic),
@@ -170,6 +196,7 @@ def install_fakes() -> None:
         (SummaryService, "summarize", _summarize),
         (SpeechService, "generate_audio", _generate_audio),
         (PaperChatAgent, "stream_answer", _stream_answer),
+        (PaperMapService, "_draw", _draw),
     ]
     for cls, name, fake in fakes:
         setattr(cls, name, fake)

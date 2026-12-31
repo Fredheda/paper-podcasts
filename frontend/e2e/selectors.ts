@@ -57,6 +57,13 @@ export const summaryScripts = (within: Locator): Locator => within.locator('scri
 export const addToChat = (item: Locator): Locator =>
   item.getByRole('checkbox', { name: 'Add to chat' });
 
+// Map of papers
+export const libraryView = (page: Page, name: 'Covers' | 'Map'): Locator =>
+  page.getByRole('group', { name: 'View' }).getByRole('button', { name });
+export const topic = (page: Page, name: string): Locator => page.getByRole('region', { name });
+export const mapPaper = (within: Locator, label: string): Locator =>
+  within.getByRole('button', { name: label });
+
 // Player
 export const audio = (page: Page): Locator => page.locator('audio');
 export const audioError = (page: Page): Locator =>

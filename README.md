@@ -15,6 +15,7 @@ Private deployment behind authentication, not publicly accessible.
 - Read an audio-friendly summary for each paper, rendered in the app. An arXiv paper also opens on arXiv.
 - Watch a whiteboard draw itself in time with the audio, or just listen.
 - Play the generated audio while you move around the app, change its speed, and mark papers as listened.
+- See on a map how the papers in a library relate, and why.
 - Give each person who signs in their own library and queue.
 - Chat with the whole library, or with papers you select; answers stream in and are grounded in the extracted paper text.
 
@@ -29,6 +30,7 @@ flowchart LR
     P --> X["PDF to markdown<br/>(markitdown)"]
     P --> L["LLM summary<br/>(Claude Managed Agents)"]
     P --> T["Text-to-speech<br/>(ElevenLabs)"]
+    API --> M["Map of related papers<br/>(Claude Messages API)"]
     API --> S[("Artifacts + metadata<br/>local, or Blob Storage + Azure SQL")]
     P --> S
     API -->|"SSE stream"| C["Paper chat<br/>(Claude Managed Agents)"]
@@ -49,6 +51,7 @@ The browser only ever talks to the web server that serves the React app, which p
 - **Python 3.13, FastAPI, uvicorn**: API, job queue and chat streaming (server-sent events).
 - **python-statemachine**: the paper-processing state machine.
 - **Claude Managed Agents**: paper summaries with their whiteboards, and paper chat.
+- **Claude Messages API**: the map of related papers.
 - **ElevenLabs API**: text-to-speech audio.
 - **markitdown**: PDF to markdown extraction.
 - **React, TypeScript, Vite, Tailwind CSS**: the web UI.

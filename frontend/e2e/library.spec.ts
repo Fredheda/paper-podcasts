@@ -9,6 +9,8 @@ import {
   justListen,
   languageSelect,
   libraryFilter,
+  libraryView,
+  mapPaper,
   markListened,
   openPaper,
   panel,
@@ -26,10 +28,11 @@ import {
   summaryScripts,
   tab,
   text,
+  topic,
   voiceSelect,
   whiteboard
 } from './selectors';
-import { queueByApi, test } from './support';
+import { queueByApi, releaseGate, test } from './support';
 
 test('search, queue, read and play a paper in the chosen language and voice', async ({ page, request }) => {
   await page.goto('/');
@@ -173,6 +176,24 @@ test('listen status survives a reload', async ({ page, request }) => {
   await expect(card(page, 'Scripted Paper One')).toBeVisible();
   await libraryFilter(page, 'To hear').click();
   await expect(card(page, 'Scripted Paper One')).toHaveCount(0);
+});
+
+test('the map shows how papers relate and leads from one to the next', async ({ page, request }) => {
+  await queueByApi(request, 'Scripted Paper One');
+  await queueByApi(request, 'HOLD Scripted Paper Three');
+  await releaseGate(request);
+  await page.goto('/');
+  await tab(page, 'Library').click();
+  await expect(badge(card(page, 'Scripted Paper One'), 'New')).toBeVisible({ timeout: 30_000 });
+  await expect(badge(card(page, 'HOLD Scripted Paper Three'), 'New')).toBeVisible({ timeout: 30_000 });
+
+  await libraryView(page, 'Map').click();
+  await mapPaper(topic(page, 'Fixtures'), 'No. 2501.00001').click();
+  await expect(panelTitle(page, 'Scripted Paper One')).toBeVisible();
+  await expect(text(panel(page), 'Built on by')).toBeVisible();
+  await mapPaper(panel(page), 'The later fixture extends the earlier one.').click();
+  await expect(panelTitle(page, 'HOLD Scripted Paper Three')).toBeVisible();
+  await expect(text(panel(page), 'Builds on')).toBeVisible();
 });
 
 test('each person has their own library', async ({ page, browser, request }) => {
