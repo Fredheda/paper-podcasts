@@ -10,6 +10,7 @@ vi.mock('./api', async (importOriginal) => {
   return {
     ...actual,
     searchPapers: vi.fn(),
+    enqueuePapers: vi.fn(),
     fetchJobs: vi.fn(),
     fetchLibrary: vi.fn(),
     fetchLibraryContent: vi.fn(),
@@ -104,6 +105,24 @@ describe('App', () => {
     await user.click(searchSubmitButton());
 
     expect(await screen.findByText('Request failed (500).')).toBeInTheDocument();
+  });
+
+  it('keeps a successful enqueue when the next queue refresh fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.searchPapers).mockResolvedValue([
+      { arxiv_id: '2501.00001', title: 'Alpha', authors: [], abstract: '', published: '2025-01-01' }
+    ]);
+    vi.mocked(api.enqueuePapers).mockImplementationOnce(async () => {
+      vi.mocked(api.fetchJobs).mockRejectedValueOnce(new Error('Offline'));
+      return { queued_count: 1, skipped_count: 0 };
+    });
+    render(<App />);
+    await user.click(searchSubmitButton());
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Alpha' }));
+    await user.click(screen.getByRole('button', { name: 'Queue 1 paper' }));
+
+    expect(await screen.findByRole('heading', { name: 'Queue' })).toBeInTheDocument();
+    expect(screen.getByText('Queued 1 paper')).toBeInTheDocument();
   });
 
   it('filters the library by text', async () => {

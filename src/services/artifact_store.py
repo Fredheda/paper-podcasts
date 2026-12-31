@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 class ArtifactStore(ABC):
-    """Stores each paper's files under `<owner>/<cleaned_title>/...` paths."""
+    """Stores each paper's files under `<owner>/<name>/` as defined by PaperArtifacts."""
 
     @abstractmethod
     def upload_file(self, path: str, local_path: Path) -> None:

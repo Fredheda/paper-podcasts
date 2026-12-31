@@ -1,10 +1,10 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 
 const backend = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? '8100'}`;
 
 // Test routes live on the backend itself (not behind server.js), so these calls
 // go to it directly.
-export async function resetBackend(request: APIRequestContext): Promise<void> {
+async function resetBackend(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${backend}/__reset`);
   expect(response.ok()).toBeTruthy();
 }
@@ -42,9 +42,17 @@ export function makePdf(text: string): Buffer {
   );
 }
 
-// Every test fails on a page error or a console.error. Call once per test and
-// assert the returned list is empty in afterEach.
-export function watchPageErrors(page: Page): () => string[] {
+export const test = base.extend({
+  page: async ({ page, request }, runTest) => {
+    await resetBackend(request);
+    const errors = watchPageErrors(page);
+    await runTest(page);
+    await releaseGate(request);
+    expect(errors()).toEqual([]);
+  }
+});
+
+function watchPageErrors(page: Page): () => string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {

@@ -106,12 +106,12 @@ Everyone who signs in has their own library and queue. The owner is their Entra 
 
 `ArtifactStore` and `MetadataStore` (`src/services/artifact_store.py`, `metadata_store.py`) are chosen once in `backend/app/state.py` by `STORAGE_BACKEND`: `local` is `LocalFileStorageService` (`data/papers/`) plus `SqliteMetadataService` (`data/podcasts.db`, table created on first use); `azure` is `BlobStorageService` plus `AzureSqlMetadataService`.
 
-- Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there.
-- Per-paper layout: `data/papers/<owner>/<cleaned_title>/` holds the PDF, `extracted/<paper>.md`, `summaries/summary_<paper>.txt`, `audio/<paper>.mp3` and `board/<paper>.json` (`null` without a board).
+- Artifacts are always written to local disk first, then persisted through the store (a no-op for `local`, a Blob upload for `azure`). The container disk is ephemeral, so Blob Storage is what survives there. A failed artifact or metadata write stops the job. Recording the failure itself is best effort.
+- Per-paper layout: `data/papers/<owner>/<name>/` holds `<name>.pdf`, `extracted/<name>.md`, `summaries/summary_<name>.txt`, `audio/<name>.mp3` and `board/<name>.json` (`null` without a board).
 
 ## Gotchas
 
-- Within an owner's folder, papers are identified on disk by `cleaned_title`, not `arxiv_id` (uploads: their ID). `arxiv_id` has its version suffix stripped in `__post_init__`; `cleaned_title` is at most 200 characters.
+- Read files using the row’s `cleaned_title` and `PaperArtifacts`. Older rows contain a title-based folder. New runs store `arxiv-<versionless ID>` for arXiv papers and the upload ID for PDFs. Reprocessing an old paper leaves its previous folder in place.
 - Listen state (`listen_status` "unlistened" / "listened", `last_listened_at`) is persisted by `state.metadata_service.update_listen_status(...)` from `POST /api/library/{arxiv_id}/listen`, not by a `Paper` method. Processing a paper again resets it to "unlistened".
 - No CORS middleware, on purpose: the browser only talks to its own origin, and `frontend/server.js` (prod) or `server.proxy` in `frontend/vite.config.ts` (dev) proxies `/api`. Prod backend has internal ingress only.
 - `frontend/server.js` listens on `127.0.0.1` unless `HOST` is set; `frontend/Dockerfile` sets `HOST=0.0.0.0` so the container is reachable. Every local server binds loopback only.

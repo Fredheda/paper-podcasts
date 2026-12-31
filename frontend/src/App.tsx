@@ -1,11 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  enqueuePapers,
-  fetchJobs,
-  fetchLibraryContent,
-  searchPapers,
-  updateListenStatus
-} from './api';
+import { enqueuePapers, searchPapers, updateListenStatus } from './api';
 import { AppHeader } from './components/AppHeader';
 import type { Tab } from './components/NavBar';
 import { PlayerBar } from './components/PlayerBar';
@@ -19,7 +13,7 @@ import { DEFAULT_NARRATION } from './lib/narration';
 import { LibraryPage, type LibraryFilter } from './pages/LibraryPage';
 import { QueuePage } from './pages/QueuePage';
 import { SearchPage } from './pages/SearchPage';
-import type { EnqueueResponse, LibraryContent, LibraryItem, Paper } from './types';
+import type { EnqueueResponse, LibraryItem, Paper } from './types';
 
 type ToastState = { tone: ToastTone; message: string };
 
@@ -39,12 +33,10 @@ export default function App(): JSX.Element {
   const uploads = useUploads();
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
 
-  const { jobsData, setJobsData, library, setLibrary, connection, wakePolling } = useBackendData();
+  const { jobsData, library, setLibrary, connection, wakePolling } = useBackendData();
 
   const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>('all');
   const [librarySearchQuery, setLibrarySearchQuery] = useState<string>('');
-  const [contentByPaperId, setContentByPaperId] = useState<Record<string, LibraryContent>>({});
-  const [contentLoadingIds, setContentLoadingIds] = useState<Set<string>>(new Set());
   const [listenUpdatingIds, setListenUpdatingIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<ToastState | null>(null);
   const [selectedForChat, setSelectedForChat] = useState<Set<string>>(new Set());
@@ -144,33 +136,35 @@ export default function App(): JSX.Element {
     }
   }
 
-  async function showQueue({ queued_count, skipped_count }: EnqueueResponse): Promise<void> {
+  function showQueue({ queued_count, skipped_count }: EnqueueResponse): void {
     setQueueMessage(`Queued ${queued_count}, skipped ${skipped_count} already active/queued.`);
     setToast({ tone: 'success', message: `Queued ${formatPaperCount(queued_count)}` });
-    setJobsData(await fetchJobs());
+    wakePolling();
     setTab('queue');
   }
 
   async function onEnqueue(): Promise<void> {
     if (!selectedPapers.length) return;
 
-    wakePolling();
+    setSearchError(null);
+    setQueueMessage(null);
     try {
       const result = await enqueuePapers(selectedPapers, narration);
       setSelectedIds(new Set());
-      await showQueue(result);
+      showQueue(result);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to enqueue papers.';
-      setQueueMessage(message);
+      setSearchError(message);
       setToast({ tone: 'error', message });
     }
   }
 
   async function onUpload(): Promise<void> {
     const { result, error } = await uploads.send(narration);
-    wakePolling();
-    if (error) setToast({ tone: 'error', message: error });
-    else await showQueue(result).catch(() => setTab('queue'));
+    if (error) {
+      wakePolling(); // Some files may have succeeded.
+      setToast({ tone: 'error', message: error });
+    } else showQueue(result);
   }
 
   function toggleSelection(arxivId: string): void {
@@ -181,56 +175,6 @@ export default function App(): JSX.Element {
       return next;
     });
   }
-
-  async function loadContentForPaper(arxivId: string): Promise<void> {
-    // Only skip once we actually have summary text: the content endpoint
-    // returns summary_text: null (200, not 404) whenever the summary blob
-    // doesn't exist yet, which is true from right after the download stage
-    // (papers are upserted into the metadata store per-stage, well before
-    // summarize runs) -- caching that null forever would mean a paper's
-    // summary never appears once it's ready, short of a full page reload.
-    if (contentByPaperId[arxivId]?.summary_text) return;
-    if (contentLoadingIds.has(arxivId)) return;
-
-    setContentLoadingIds((previous) => new Set(previous).add(arxivId));
-
-    try {
-      const content = await fetchLibraryContent(arxivId);
-      setContentByPaperId((previous) => ({ ...previous, [arxivId]: content }));
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to load paper content.';
-      setToast({ tone: 'error', message });
-    } finally {
-      setContentLoadingIds((previous) => {
-        const next = new Set(previous);
-        next.delete(arxivId);
-        return next;
-      });
-    }
-  }
-
-  // Keyed off id:status pairs, not just ids -- a status change (e.g. a paper
-  // advancing past the summarize stage) needs to re-trigger the fetch below,
-  // since that's when summary_text actually becomes available.
-  const libraryContentKey = (library ?? []).map((item) => `${item.arxiv_id}:${item.status}`).join(',');
-
-  useEffect(() => {
-    // Keyed off a stable string, not the `library` array itself -- the 2.5s
-    // poll (POLL_INTERVAL_MS) replaces `library` with a new array reference
-    // every tick even when its contents haven't changed, which would
-    // otherwise re-run this effect constantly. loadContentForPaper's own
-    // cache/in-flight guards make repeat calls for papers that already have
-    // summary text a no-op regardless, but keying off id:status avoids even
-    // attempting those.
-    if (!libraryContentKey) return;
-    for (const entry of libraryContentKey.split(',')) {
-      const arxivId = entry.slice(0, entry.lastIndexOf(':'));
-      void loadContentForPaper(arxivId);
-    }
-    // loadContentForPaper is recreated every render; depending on it would
-    // re-run this effect on each poll tick, which the stable key avoids.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [libraryContentKey]);
 
   async function onToggleListenStatus(item: LibraryItem): Promise<void> {
     const nextStatus = item.listen_status === 'listened' ? 'unlistened' : 'listened';
@@ -313,8 +257,6 @@ export default function App(): JSX.Element {
             onSearchQueryChange={setLibrarySearchQuery}
             filter={libraryFilter}
             onFilterChange={setLibraryFilter}
-            contentByPaperId={contentByPaperId}
-            contentLoadingIds={contentLoadingIds}
             listenUpdatingIds={listenUpdatingIds}
             onToggleListenStatus={onToggleListenStatus}
             selectedForChat={selectedForChat}
