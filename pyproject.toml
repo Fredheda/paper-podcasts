@@ -20,18 +20,18 @@ package-mode = false
 optional = true
 
 [tool.poetry.group.backend.dependencies]
-fastapi = "0.165.1"
-uvicorn = {version = "0.55.0", extras = ["standard"]}
+fastapi = "0.168.3"
+uvicorn = {version = "0.58.0", extras = ["standard"]}
 azure-storage-blob = "12.31.1"
 azure-identity = "1.27.1"
-mssql-python = "1.19.0"
-python-multipart = "0.0.34"
+mssql-python = "1.20.0"
+python-multipart = "0.0.37"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "9.2.0"
 httpx = "0.29.0"
 honcho = "2.0.0"
-ruff = "0.17.6"
+ruff = "0.17.8"
 pyright = "1.1.414"
 
 [tool.pytest.ini_options]
